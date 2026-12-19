@@ -15,7 +15,7 @@ const redirects = {
   '/pages/about-us': '/team/', '/pages/contact': '/book/', '/pages/book-now': '/book/', '/pages/toronto-consultation': '/book/toronto/', '/pages/vancouver-consultation': '/book/vancouver/',
   '/pages/membership': '/membership/', '/pages/botox-membership': '/membership/', '/pages/all-treatments': '/treatments/', '/pages/facial-treatments': '/treatments/facials/',
   '/pages/gallery': '/results/', '/pages/gallery-1': '/results/', '/pages/faq': '/consultation/', '/pages/privacy-policy': '/privacy/',
-  '/policies/privacy-policy': '/privacy/', '/policies/terms-of-service': '/terms/', '/policies/refund-policy': '/refunds/',
+  '/policies/privacy-policy': '/privacy/', '/policies/terms-of-service': '/terms/', '/policies/refund-policy': '/refunds/', '/cookies': '/privacy/',
 };
 
 const hostRules = {

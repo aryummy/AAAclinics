@@ -21,19 +21,16 @@ const p = team.find((x) => x.id === c.who), other = clinics.find((x) => x.id !==
       <p>No commitment and no credit card. The clinic usually confirms within a few hours.</p>
       <p class="soft small">To move or cancel, please give 24 hours of notice. The calendar is run for us by an outside booking service.</p>
       <div class="alt"><strong>No time that suits you?</strong><p>Call or message us and we will find one.</p><div class="row"><a class="btn" href={`tel:${c.tel}`}><span>Call {c.phone}</span></a><a class="btn line" href={c.whatsapp}><span>WhatsApp</span></a></div></div>
-      <p class="small" data-alone hidden><a class="mark set" href={c.booking}>Open the calendar in its own page</a></p></div>
+    </div>
     <div class="cal">
-      <form id="cal-gate" novalidate><h3 class="t4">Before the calendar opens</h3>
-        <dl><div><dt>Who runs it</dt><dd>LeadConnector, a booking service from HighLevel, a company in the United States.</dd></div>
+      <div id="cal-gate"><h3 class="t4">Before the calendar opens</h3>
+        <dl><div><dt>Where it opens</dt><dd>In a new tab, on the website of LeadConnector, a booking service from HighLevel, a company in the United States.</dd></div>
           <div><dt>What it gets</dt><dd>The details you enter, the time you choose and your IP address. Please leave health details for your visit.</dd></div>
-          <div><dt>On your device</dt><dd>A security cookie and visit IDs{c.stripe && ', plus fraud-prevention cookies from Stripe that last up to 400 days'}. <a class="mark set" href="/cookies/">Cookie Policy</a></dd></div></dl>
-        <label class="agree"><input type="checkbox" name="agree" required aria-describedby="cal-err" /><span>I agree that AAA Clinics and its booking service may use the details I enter to book and manage my visit, as the <a class="mark set" href="/privacy/">Privacy Policy</a> explains.</span></label>
+          <div><dt>Cookies</dt><dd>Our website sets none. Theirs sets its own.</dd></div></dl>
+        <label class="agree"><input type="checkbox" name="agree" autocomplete="off" aria-describedby="cal-err" /><span>I agree that AAA Clinics and its booking service may use the details I enter to book and manage my visit, as the <a class="mark set" href="/privacy/">Privacy Policy</a> explains.</span></label>
         <p id="cal-err" class="err" role="alert"><span data-err hidden>Please tick the box first, or call us to book.</span></p>
-        <button class="btn" type="submit"><span data-go>Allow cookies and show the calendar</span></button>
-        <p class="small soft">Ticking this does not sign you up for offers. Prefer not to? Call or message us and we will book you in.</p>
-        <noscript><p>The calendar needs scripts. You can <a class="mark set" href={c.booking}>open it on the booking service’s own page</a>, which sets cookies, or call us.</p></noscript></form>
-      <div id="cal-slot"></div>
-      <template id="cal"><iframe src={c.booking} title={`Booking calendar, AAA Clinics ${c.city}`} tabindex="-1"></iframe></template>
+        <a class="btn" data-go href={c.booking} target="_blank" rel="noopener noreferrer"><span>Open the calendar</span></a>
+        <p class="small soft">Ticking this does not sign you up for offers. Prefer not to? Call or message us and we will book you in.</p></div>
     </div>
   </div></section>
 
@@ -58,14 +55,13 @@ const p = team.find((x) => x.id === c.who), other = clinics.find((x) => x.id !==
   .lead-b { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(24px, 4vw, 80px); align-items: end; padding-top: clamp(112px, 14vh, 160px); padding-bottom: clamp(28px, 4vw, 60px); }
   .say { display: grid; gap: 22px; justify-items: start; } .crumb { font-weight: 540; } .say h1 { font-size: clamp(3.4rem, 11.4vw, 13rem); margin-left: -.03em; } .say .t4 { max-width: 25em; } .open { font-weight: 600; color: var(--fg-2); } .open.is-open { color: #17714a; }
   figure img { width: 100%; aspect-ratio: 4 / 4.7; object-fit: cover; object-position: 50% 20%; border-radius: 4px; } figcaption { display: grid; padding-top: 12px; }
-  .times { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 72px); padding-block: clamp(40px, 5vw, 84px); scroll-margin-top: 0; } .alt { display: grid; gap: 8px; border-block: 1px solid var(--line); padding: 18px 0 20px; margin-block: 4px; } .alt .row { margin-top: 8px; gap: 10px; } .side { display: grid; gap: 16px; align-content: start; position: sticky; top: 100px; } iframe { width: 100%; height: 820px; border: 0; background: #fff; border-radius: 4px; }
+  .times { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 72px); padding-block: clamp(40px, 5vw, 84px); scroll-margin-top: 0; } .alt { display: grid; gap: 8px; border-block: 1px solid var(--line); padding: 18px 0 20px; margin-block: 4px; } .alt .row { margin-top: 8px; gap: 10px; } .side { display: grid; gap: 16px; align-content: start; position: sticky; top: 100px; }
   #times { scroll-margin-top: 56px; }
-  .cal { min-width: 0; } #cal-gate { display: grid; gap: 20px; justify-items: start; border: 1px solid var(--line); border-top: 2px solid var(--fg); background: var(--mist); padding: clamp(20px, 2.8vw, 40px); } #cal-gate[hidden] { display: none; } #cal-gate dl { width: 100%; } #cal-gate dl div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); } #cal-gate dt { font-weight: 600; }
+  .cal { min-width: 0; } #cal-gate { display: grid; gap: 20px; justify-items: start; border: 1px solid var(--line); border-top: 2px solid var(--fg); background: var(--mist); padding: clamp(20px, 2.8vw, 40px); } #cal-gate dl { width: 100%; } #cal-gate dl div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); } #cal-gate dt { font-weight: 600; }
   .agree { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; cursor: pointer; padding-block: 6px; } .agree input { width: 28px; height: 28px; margin: 0; accent-color: #416372; } .agree input[aria-invalid] { outline: 2px solid var(--red); outline-offset: 2px; } .err { color: var(--red); font-weight: 600; margin-top: -8px; } .err:has([hidden]) { display: none; } #cal-gate .btn { max-width: 100%; text-align: center; }
   @media (max-width: 560px) { #cal-gate dl div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
-  :global(html:not(.js)) #cal-gate :is(.agree, .btn) { display: none; }
   .there { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(24px, 4vw, 72px); } .there > div, .last > div { display: grid; gap: 16px; align-content: start; border-top: 2px solid var(--fg); padding-top: 18px; } address { font-style: normal; } dl div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .dots li { position: relative; padding: 4px 0 4px 22px; } .dots li::before { content: ''; position: absolute; left: 2px; top: .95em; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
   .night blockquote { font-size: clamp(2.2rem, 4.4vw, 5rem); } .bio { display: grid; gap: 20px; } .last { display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(24px, 4vw, 72px); }
-  @media (max-width: 559px) { .lead-b { grid-template-columns: minmax(0, 1fr); } .lead-b figure { max-width: 300px; } } @media (max-width: 900px) { .times, .there, .last { grid-template-columns: minmax(0, 1fr); } .side { position: static; } iframe { height: 760px; margin-inline: calc(var(--pad) * -.6); width: calc(100% + var(--pad) * 1.2); } }
+  @media (max-width: 559px) { .lead-b { grid-template-columns: minmax(0, 1fr); } .lead-b figure { max-width: 300px; } } @media (max-width: 900px) { .times, .there, .last { grid-template-columns: minmax(0, 1fr); } .side { position: static; } }
 </style>

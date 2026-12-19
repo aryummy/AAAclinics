@@ -3,7 +3,6 @@ import '../styles/global.css';
 import fontUrl from '@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2?url';
 import serifUrl from '@fontsource/bellefair/files/bellefair-latin-400-normal.woff2?url';
 import Logo from '../components/Logo.astro';
-import Consent from '../components/Consent.astro';
 import { clinics, email, hoursText, nav, navMore } from '../data/site.js';
 const { title, desc, tone = 'day', stage = false, schema = null, noindex = false, image = '/img/og.jpg' } = Astro.props;
 const full = title.includes('AAA Clinics') ? title : `${title} | AAA Clinics`;
@@ -40,7 +39,6 @@ const org = { '@context': 'https://schema.org', '@graph': clinics.map((c) => ({ 
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <Consent />
   <header class="top">
     <a href="/" aria-label="AAA Clinics, home"><Logo /></a>
     <nav aria-label="Main"><ul>{nav.map(([t, h]) => <li><a class="mark" href={h} aria-current={here.startsWith(h) ? 'page' : undefined}>{t}</a></li>)}</ul></nav>
@@ -66,7 +64,7 @@ const org = { '@context': 'https://schema.org', '@graph': clinics.map((c) => ({ 
       <div><h3>Pages</h3><ul class="soft">{[...nav, ...navMore.slice(2)].map(([t, h]) => <li><a class="mark" href={h}>{t}</a></li>)}</ul></div>
     </div>
     <div class="big"><Logo word={false} /></div>
-    <div class="legal"><p>Results vary from person to person. This site is general information. It does not replace an assessment by a licensed clinician.</p><ul class="rules"><li><a class="mark" href="/privacy/">Privacy</a></li><li><a class="mark" href="/terms/">Terms</a></li><li><a class="mark" href="/refunds/">Refunds</a></li><li><a class="mark" href="/cookies/">Cookies</a></li><li><button class="mark" type="button" data-consent-open>Cookie settings</button></li></ul><p>© {new Date().getFullYear()} AAA Clinics. <a class="mark" href="/terms/#credits">Credits</a></p></div>
+    <div class="legal"><p>Results vary from person to person. This site is general information. It does not replace an assessment by a licensed clinician.</p><ul class="rules"><li><a class="mark" href="/privacy/">Privacy</a></li><li><a class="mark" href="/terms/">Terms</a></li><li><a class="mark" href="/refunds/">Refunds</a></li></ul><p>© {new Date().getFullYear()} AAA Clinics. <a class="mark" href="/terms/#credits">Credits</a></p></div>
   </footer>
 
   <script>import '../scripts/base.js';</script>

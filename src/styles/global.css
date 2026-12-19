@@ -124,7 +124,6 @@ main > section { position: relative; }
 .foot .legal { display: flex; flex-wrap: wrap; gap: 10px 32px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 22px; font-size: .875rem; color: var(--fg-2); }
 .foot .legal p { max-width: 74ch; }
 .foot .rules { display: flex; flex-wrap: wrap; gap: 4px 20px; } .foot .rules li { padding: 0; }
-html:not(.js) [data-consent-open] { display: none; }
 
 /* Shared blocks for inner pages */
 .page-top { padding: clamp(150px, 21vh, 240px) var(--pad) clamp(40px, 6vw, 88px); }

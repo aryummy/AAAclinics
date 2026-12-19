@@ -1,6 +1,5 @@
 import Lenis from 'lenis';
 import './transit.js';
-import './consent.js';
 import { askDates, clinics, hours } from '../data/site.js';
 
 const root = document.documentElement; root.dataset.ready = '';

@@ -212,6 +212,11 @@
       "source": "/policies/refund-policy/",
       "destination": "/refunds/",
       "permanent": true
+    },
+    {
+      "source": "/cookies/",
+      "destination": "/privacy/",
+      "permanent": true
     }
   ]
 }

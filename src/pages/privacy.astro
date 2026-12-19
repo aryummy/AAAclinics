@@ -2,7 +2,7 @@
 import Legal from '../layouts/Legal.astro';
 import { clinics, email } from '../data/site.js';
 const short = [
-  'This website has no ads, no analytics and no tracking of its own.',
+  'This website sets no cookies. It has no ads, no analytics and no tracking.',
   'Our assessment brief and LVL self-check run in your browser. Your answers are not sent to us.',
   'We get your details when you book, call, write or visit, and we use them to look after you.',
   'We do not sell your information. We send offers only if you ask for them.',
@@ -17,9 +17,10 @@ const short = [
     <tr><th scope="row">Open a page</th><td data-l="Used">Your IP address, browser type and the page you asked for. Our web host, Vercel, needs these to send you the page and protect the site. We do not use them to identify you.</td><td data-l="Kept">As set by the host</td></tr>
     <tr><th scope="row">Build an assessment brief</th><td data-l="Used">What you tick. It stays on the page.</td><td data-l="Kept">Gone when you leave the page</td></tr>
     <tr><th scope="row">Do the LVL self-check</th><td data-l="Used">Your answers. They stay in that browser tab.</td><td data-l="Kept">Up to 30 minutes after your last answer, or until you close the tab or choose “Start again”</td></tr>
-    <tr><th scope="row">Make a cookie choice</th><td data-l="Used">Yes or no, and the date. It stays on your device.</td><td data-l="Kept">12 months</td></tr>
-    <tr><th scope="row">Open the booking calendar</th><td data-l="Used">What you type there, your IP address and the calendar’s cookies. It loads only after you agree.</td><td data-l="Kept">See “Who else sees it”</td></tr>
-  </tbody></table></div><p>If you copy or print a brief or a result, that copy is yours. We see it only if you show it to us. The <a class="mark set" href="/cookies/">Cookie Policy</a> lists everything stored on your device.</p></div></section>
+    <tr><th scope="row">Open the booking calendar</th><td data-l="Used">Nothing on this website. The calendar opens on the booking service’s own website, which gets what you type there and your IP address, and sets its own cookies.</td><td data-l="Kept">See “Who else sees it”</td></tr>
+  </tbody></table></div><p>If you copy or print a brief or a result, that copy is yours. We see it only if you show it to us.</p></div></section>
+
+  <section id="cookies"><h2>Cookies</h2><div><p>This website sets none, so there is no cookie banner.</p><p>It keeps three small notes in your browser so that pages work. They stay on your device, they are never sent to us, and they do not identify you: your place in the LVL self-check, if you start it; a note that lasts a few seconds for the transition between pages; and a note that your device can show the 3D head. Closing the tab clears all three.</p><p>The booking calendar, WhatsApp and Google Maps are other companies’ websites. They open only when you choose them, and they set their own cookies.</p></div></section>
 
   <section><h2>When you book or visit</h2><div><p>We ask only for what we need to book you, treat you safely and keep proper records:</p>
     <ul><li>Your name, contact details and date of birth</li><li>Your medical history and treatment preferences, with your consent</li><li>Your appointments, the services you had and what was paid</li><li>What you tell us by phone, email or WhatsApp</li></ul>
@@ -28,10 +29,10 @@ const short = [
   <section><h2>How we use it</h2><div><ul><li>To book, confirm and remind you about visits</li><li>To assess you, and to plan and give treatment</li><li>To take payment and keep records</li><li>To answer your questions</li><li>To send offers, only if you asked for them. You can stop them at any time.</li></ul><p>We will ask again before using your information for anything new. Agreeing to offers is never a condition of booking or treatment.</p></div></section>
 
   <section><h2>Who else sees it</h2><div><p>We do not sell your information. These companies handle some of it for us or with you:</p>
-    <ul><li><strong>HighLevel (LeadConnector)</strong> runs our booking calendar. <a class="mark set" href="https://www.gohighlevel.com/privacy-policy">Its privacy policy</a></li><li><strong>Stripe</strong> is the payment service built into the Toronto calendar. <a class="mark set" href="https://stripe.com/privacy">Its privacy policy</a></li><li><strong>Vercel</strong> hosts this website. <a class="mark set" href="https://vercel.com/legal/privacy-notice">Its privacy notice</a></li><li><strong>WhatsApp</strong> carries your messages if you choose to write to us there. <a class="mark set" href="https://www.whatsapp.com/legal/privacy-policy">Its privacy policy</a></li><li><strong>Google</strong> supplies fonts and files inside the booking calendar, and Google Maps opens if you choose “Directions”. <a class="mark set" href="https://policies.google.com/privacy">Its privacy policy</a></li></ul>
+    <ul><li><strong>HighLevel (LeadConnector)</strong> runs our booking calendar. <a class="mark set" href="https://www.gohighlevel.com/privacy-policy">Its privacy policy</a></li><li><strong>Stripe</strong> is the payment service built into the Toronto booking calendar. <a class="mark set" href="https://stripe.com/privacy">Its privacy policy</a></li><li><strong>Vercel</strong> hosts this website. <a class="mark set" href="https://vercel.com/legal/privacy-notice">Its privacy notice</a></li><li><strong>WhatsApp</strong> carries your messages if you choose to write to us there. <a class="mark set" href="https://www.whatsapp.com/legal/privacy-policy">Its privacy policy</a></li><li><strong>Google</strong> supplies fonts and files inside the booking calendar, and Google Maps opens if you choose “Directions”. <a class="mark set" href="https://policies.google.com/privacy">Its privacy policy</a></li></ul>
     <p>These companies may handle information outside Canada, including in the United States. Courts, police and security agencies there may be able to get access to it under their own laws.</p><p>Otherwise we share your information only if you agree or the law requires it.</p></div></section>
 
-  <section><h2>Your consent</h2><div><p>Health information is sensitive, so we ask for your clear consent before we collect it. You can change your mind at any time by writing to us. If we need the information to treat you safely, we may not be able to go ahead without it, and we will tell you so.</p><p>You can change your cookie choice here: <button class="mark set" type="button" data-consent-open>Cookie settings</button></p></div></section>
+  <section><h2>Your consent</h2><div><p>Health information is sensitive, so we ask for your clear consent before we collect it. You can change your mind at any time by writing to us. If we need the information to treat you safely, we may not be able to go ahead without it, and we will tell you so.</p></div></section>
 
   <section><h2>How long we keep it</h2><div><p>We keep treatment records for as long as the law and professional rules require. We keep other information only for as long as we need it for the reason you gave it to us.</p></div></section>
 
