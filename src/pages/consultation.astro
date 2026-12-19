@@ -26,7 +26,8 @@ const good = [
   </section>
   {look.map(([id, col, h, t, q]) => (
     <section id={`c-${id}`} class={`look ${col}`} data-tone="day"><div class="over wrap"><div class="col"><h2>{h}</h2><p class="t4">{t}</p><p class="q"><span class="soft">The question</span><strong class="t4">{q}</strong></p>
-      {id === 'lig' && <p><a class="mark set" href="/lvl/">See all eight on the LVL page</a></p>}</div></div></section>
+      {id === 'lig' && <p><a class="mark set" href="/lvl/">See all eight on the LVL page</a></p>}
+      {id === 'lft' && <p><a class="mark set" href="/lvl/self-check/">Find your own LVL level before you come</a></p>}</div></div></section>
   ))}
   <section class="cover night sec" data-tone="night"><div class="wrap split">
     <div class="stick"><h2 data-in>Then you get an answer.</h2></div>

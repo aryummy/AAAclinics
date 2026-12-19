@@ -16,10 +16,11 @@ const art = {
   hailey: { alt: 'Hailey Mirsoltani at the front desk, arms folded, under the lit AAA Clinics sign', sign: [548, 252, 208],
     wide: [[1.2, -38, 130], [1.46, -38, 94]], tall: [[1.2, -20, 100], [1.46, -20, 76]] },
   azita: { alt: 'Azita Sharifyian at the clinic desk, arms folded, the lit ring of the clinic sign behind her', sign: [300, 255, 252],
-    wide: [[1.2, 188, 124], [1.46, 188, 89]], tall: [[1.2, -42, 66], [1.46, -42, 60]] },
-  // Jaimie's photo keeps a clean edge, so on a wide screen her sign's rings carry on past that edge and across the paper.
+    wide: [[1.2, 188, 124], [1.46, 188, 89]], tall: [[1.2, -42, 66], [1.46, -59, 28]] }, // the outer upright arc stops short of her quote
+  // Jaimie's sign is an upright oval in her photo (a fourth number is its vertical radius). Her photo is daylight, so only
+  // the light is kept: the sign's pool on the wall and her. The arcs sit on the wall to the upper left of the sign.
   jaimie: { alt: 'Jaimie Porter leaning on the reception counter beside the lit AAA Clinics sign', sign: [290, 201, 142, 172],
-    wide: [[1.3, 190, 64], [1.9, 190, 64], [2.5, 190, 64], [3.1, 190, 64]], tall: [[1.2, 205, 100], [1.46, 205, 72]] },
+    wide: [[1.2, 204, 104], [1.46, 204, 76]], tall: [[1.2, 205, 100], [1.46, 205, 72]] },
 };
 const pt = (cx, cy, rx, ry, a) => [cx + rx * Math.cos((a * Math.PI) / 180), cy + ry * Math.sin((a * Math.PI) / 180)].map((n) => n.toFixed(1)).join(' ');
 const arc = ([cx, cy, rx, ry = rx], [k, mid, span]) => `M ${pt(cx, cy, rx * k, ry * k, mid - span / 2)} A ${(rx * k).toFixed(1)} ${(ry * k).toFixed(1)} 0 0 1 ${pt(cx, cy, rx * k, ry * k, mid + span / 2)}`;
@@ -27,31 +28,31 @@ const arc = ([cx, cy, rx, ry = rx], [k, mid, span]) => `M ${pt(cx, cy, rx * k, r
 const lines = (name) => { const w = name.split(' '); const last = w.pop(); return [w.join(' '), last]; };
 ---
 <Base title="Dr. Reza Akef and the team, Toronto and Vancouver | AAA Clinics" desc="Meet Dr. Reza Akef and the team who run your assessment and treatment at AAA Clinics in Toronto and North Vancouver." tone="night">
-  <section class="lead night" id="akef" data-tone="night">
+  <section class="lead night" id="akef" data-tone="night" data-sp>
     <img src="/img/akef.webp" alt="Dr. Reza Akef in a white coat at the clinic, the lit ring of the clinic sign behind him" width="1600" height="1600" />
     <div class="wrap"><h1 class="t1">{akef.name}</h1><p class="t4">{akef.role}. He trains other injectors and works from anatomy outward.</p></div>
   </section>
   <section class="cover day sec said" data-tone="day"><div class="wrap split"><blockquote class="t2" data-in>{akef.quote}</blockquote><div class="txt" data-in>{akef.bio.map((b) => <p class="t4">{b}</p>)}</div></div></section>
-  {[['night', rest.slice(0, 4)], ['day', rest.slice(4)]].map(([tone, list]) => <section class={`cover ${tone} people ${tone === 'day' ? 'paper' : ''}`} data-tone={tone}>
-    {list.map((p) => { const a = art[p.id] ?? { alt: `${p.name} at AAA Clinics` }; const [first, last] = lines(p.name); return (
+  <section class="cover night people" data-tone="night">
+    {rest.map((p) => { const a = art[p.id] ?? { alt: `${p.name} at AAA Clinics` }; const [first, last] = lines(p.name); return (
       <article class={`p p-${art[p.id] ? p.id : 'plain'}`} id={p.id}>
-        <figure class="ph">
+        <figure class="ph" data-sp>
           <span class="pl"><img src={`/img/team/${p.id}.webp`} alt={a.alt} width="1000" height="1013" loading="lazy" decoding="async" /></span>
-          {a.sign && <svg class="halo" viewBox="0 0 1000 1013" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
+          {a.sign && <svg class="halo" viewBox="0 0 1000 1013" preserveAspectRatio="xMinYMin slice" aria-hidden="true" style={`--ox:${a.sign[0]}px;--oy:${a.sign[1]}px`}>
             <g class="w">{a.wide.map((r) => <path pathLength="1" d={arc(a.sign, r)} />)}</g>
             <g class="t">{a.tall.map((r) => <path pathLength="1" d={arc(a.sign, r)} />)}</g>
           </svg>}
         </figure>
-        <div class="tx">
+        <div class="tx" data-sp>
           <h2><span>{first}</span> <span>{last}</span></h2>
           <p class="role t4">{p.role}{p.cred && `, ${p.cred}`}</p>
           <p class="where">{p.where}</p>
           <div class="bio">{p.bio.map((b) => <p>{b}</p>)}</div>
-          <blockquote>{p.quote}</blockquote>
+          <blockquote data-sp>{p.quote}</blockquote>
         </div>
       </article>
     ); })}
-  </section>)}
+  </section>
   <Cta title="Your first conversation is with one of them." />
 </Base>
 
@@ -107,7 +108,6 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
 
   /* The team. One family, five compositions. Each photo runs off the page or melts into it, and the name crosses its edge. */
   .people { display: grid; gap: clamp(88px, 12vw, 200px); padding-block: clamp(64px, 9vw, 150px) clamp(88px, 11vw, 190px); overflow: hidden; overflow: clip; }
-  .people.day { padding-block: 0; }
   .p { position: relative; isolation: isolate; scroll-margin-top: 8px; }
   .ph { position: absolute; z-index: -1; margin: 0; width: var(--s); aspect-ratio: 1000 / 1013; pointer-events: none; }
   /* .pl is the photo plus anything laid over it (a cover for desk clutter); the fades are cut into both together */
@@ -123,7 +123,6 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
   .role { margin-top: 8px; max-width: 20em; }
   .where { font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 14px; }
   .where::before { content: ''; flex: none; width: 44px; height: 1px; background: currentColor; opacity: .7; }
-  .day .where { color: #7b5b37; }
   .bio { display: grid; gap: 14px; align-content: start; color: var(--fg-2); max-width: 34em; margin-top: 6px; }
   .p blockquote { font-family: var(--serif); font-size: clamp(1.5rem, 2.25vw, 2.5rem); line-height: 1.12; letter-spacing: -.01em; max-width: 15em; margin-top: 14px; text-wrap: balance; }
   .p blockquote::before { content: '\201C'; position: absolute; translate: -.5em 0; color: var(--gold); }
@@ -133,6 +132,22 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
   .p-hoss .pl::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 62% 58% at 100% 100%, var(--bg) 73%, transparent); }
   /* Hailey's cover is the colour of the wall in her photo and starts just past her sleeve; it fades out with the photo */
   .p-hailey .pl::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0e1011 56%, #131414 82%); clip-path: polygon(53.3% 58%, 53.3% 72.6%, 53.65% 74%, 53.95% 76%, 54.15% 78%, 54.35% 80%, 54.65% 84%, 54.7% 88%, 54.5% 90%, 54.1% 92%, 53.5% 94%, 52.6% 95.7%, 50% 97.2%, 50% 100%, 100% 100%, 100% 58%); -webkit-mask-image: linear-gradient(transparent 60.5%, #000 68%); mask-image: linear-gradient(transparent 60.5%, #000 68%); }
+
+  /* Jaimie's photo was taken in daylight, so only the light is kept: the pool the sign throws on the wall, and her. The
+     rest falls away into the dark in five layers, read from the last: an ellipse around her body (its solid core holds
+     both arms), cut by a ramp on the left that takes the sofa down, joined with a second ellipse around her head and
+     hair and with the sign's pool, and all of it faded at the top and bottom (--f0 to --f1, set per layout). Every
+     falloff is eased, so it reads as light thinning out and not as a feathered shape. Nothing here ever fades her face. */
+  .p-jaimie .pl {
+    --fd: calc(var(--f1, 96%) - var(--f0, 72%));
+    --m-v: linear-gradient(transparent, rgb(0 0 0 / .1) 1.8%, rgb(0 0 0 / .5) 4.5%, rgb(0 0 0 / .9) 7.2%, #000 9%, #000 var(--f0, 72%), rgb(0 0 0 / .905) calc(var(--f0, 72%) + var(--fd) * .2), rgb(0 0 0 / .655) calc(var(--f0, 72%) + var(--fd) * .4), rgb(0 0 0 / .345) calc(var(--f0, 72%) + var(--fd) * .6), rgb(0 0 0 / .095) calc(var(--f0, 72%) + var(--fd) * .8), transparent var(--f1, 96%));
+    --m-pool: radial-gradient(ellipse 28.5% 31% at 29% 20%, #000 46%, rgb(0 0 0 / .905) 56.8%, rgb(0 0 0 / .655) 67.6%, rgb(0 0 0 / .345) 78.4%, rgb(0 0 0 / .095) 89.2%, transparent);
+    --m-head: radial-gradient(ellipse 34% 36% at 50% 26%, #000 57%, rgb(0 0 0 / .905) 65.6%, rgb(0 0 0 / .655) 74.2%, rgb(0 0 0 / .345) 82.8%, rgb(0 0 0 / .095) 91.4%, transparent);
+    --m-ramp: linear-gradient(90deg, transparent 4%, rgb(0 0 0 / .095) 7.2%, rgb(0 0 0 / .345) 10.4%, rgb(0 0 0 / .655) 13.6%, rgb(0 0 0 / .905) 16.8%, #000 20%);
+    --m-body: radial-gradient(ellipse 52% 66% at 51.5% 67%, #000 60%, rgb(0 0 0 / .905) 68%, rgb(0 0 0 / .655) 76%, rgb(0 0 0 / .345) 84%, rgb(0 0 0 / .095) 92%, transparent);
+    -webkit-mask-image: var(--m-v), var(--m-pool), var(--m-head), var(--m-ramp), var(--m-body); mask-image: var(--m-v), var(--m-pool), var(--m-head), var(--m-ramp), var(--m-body);
+    -webkit-mask-composite: source-in, source-over, source-over, source-in; mask-composite: intersect, add, add, intersect;
+  }
 
   @media (min-width: 981px) {
     .p { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(14px, 2vw, 34px); padding-inline: var(--pad); min-height: var(--h); align-content: start; }
@@ -189,30 +204,22 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-azita h2 { grid-column: 1 / 7; grid-row: 1 / span 4; margin-top: calc(var(--s) * .56); }
     .p-azita blockquote { grid-column: 1 / 5; grid-row: 5; }
 
-    /* Jaimie: her photo is daylight, so the page turns to paper for her and the photo is not melted at all. It is a clean
-       panel, the full height of her section, running off the right edge. Her name crosses its edge onto the sofa and the
-       sign's rings carry on past the edge across the paper. Her words sit in a column that always ends before the photo. */
-    .p-jaimie { --s: min(60vw, calc(var(--sv) * 98)); --h: calc(var(--s) * 1.013); --name: max(3.6rem, min(calc(var(--s) * .11), 8.4rem)); overflow: hidden; overflow: clip; }
-    .p-jaimie .ph { right: calc(var(--s) * -.13); top: 0; height: 100%; aspect-ratio: auto; }
-    .p-jaimie .pl { -webkit-clip-path: inset(0 0 0 4.2%); clip-path: inset(0 0 0 4.2%); }
-    .p-jaimie .pl img { object-fit: cover; object-position: 0 0; }
-    .p-jaimie .halo { stroke: #7b5b37; stroke-width: 1.3; }
-    .p-jaimie .halo path { opacity: .5; }
-    .p-jaimie .halo path:nth-child(3) { opacity: .42; }
-    .p-jaimie .halo path:nth-child(4) { opacity: .3; }
-    .p-jaimie .tx { grid-column: 1 / -1; width: min(30rem, calc(100% + var(--pad) - var(--s) * .828 - 40px)); margin-left: max(0px, calc(100% + var(--pad) - var(--s) * .828 - 40px - 30rem)); grid-template-rows: calc(var(--s) * .522 - 5.7rem) auto auto auto auto; padding-bottom: clamp(22px, 2.6vw, 44px); }
-    .p-jaimie blockquote { grid-row: 1; align-self: start; margin-top: calc(var(--s) * .1); font-size: clamp(1.7rem, 2.7vw, 3.1rem); max-width: 10.5em; }
-    .p-jaimie .role { grid-row: 2; margin-top: 0; }
-    .p-jaimie .where { grid-row: 3; }
-    .p-jaimie .bio { grid-row: 5; }
-    .p-jaimie h2 { grid-row: 4; white-space: nowrap; justify-self: end; margin-right: calc(var(--s) * -.173 - 40px); }
+    /* Jaimie, the last of them: from the right edge, lit by the sign. Her label, name and role are set flush right against
+       that light, the name reaching a little way into the dark where it begins. Her story sits under them in a column that
+       always ends before the photo, and her line closes the page, set wide under the photo once it has gone dark. */
+    .p-jaimie { --s: min(60vw, calc(var(--sv) * 90)); --h: 0px; --name: max(3.6rem, min(calc(var(--s) * .11), 8.4rem)); --q: max(1.7rem, min(2.9vw, 3.4rem)); --mr: calc(var(--s) * .87 + 20px - var(--pad)); --jut: calc(var(--s) * .82 - var(--pad)); }
+    .p-jaimie .ph { right: calc(var(--s) * -.13); top: 0; }
+    .p-jaimie .tx { grid-column: 1 / -1; grid-template-rows: auto auto auto 1fr auto; padding-top: calc(var(--s) * .29); min-height: calc(var(--s) * .955 + var(--q) * 2.3); }
+    .p-jaimie .where { grid-row: 1; justify-self: end; margin-right: var(--jut); flex-direction: row-reverse; }
+    .p-jaimie h2 { grid-row: 2; justify-self: end; margin-right: var(--jut); white-space: nowrap; }
     .p-jaimie h2 span { display: inline; }
-    .p-jaimie .bio { max-width: 100%; }
+    .p-jaimie .role { grid-row: 3; justify-self: end; margin-right: var(--jut); margin-top: 2px; text-align: right; }
+    .p-jaimie .bio { grid-row: 4; justify-self: end; margin-right: var(--mr); width: min(30rem, calc(100% - var(--mr))); max-width: none; margin-top: clamp(14px, 2vw, 30px); }
+    .p-jaimie blockquote { grid-row: 5; align-self: end; margin-top: clamp(20px, 3vw, 44px); margin-left: max(0px, calc(100% - var(--mr) - 30rem)); font-size: var(--q); max-width: 24em; }
   }
 
   @media (max-width: 980px) {
     .people { gap: clamp(72px, 14vw, 130px); padding-top: clamp(28px, 6vw, 60px); }
-    .people.day { padding-block: 0; }
     .p { --name: clamp(2.9rem, 11.4vw, 6.2rem); }
   }
 
@@ -249,11 +256,8 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-azita .where::before, .p-azita .where::after { content: ''; flex: 0 100 44px; min-width: 14px; height: 1px; background: currentColor; opacity: .7; }
     .p-azita blockquote { margin-inline: auto; }
 
-    /* Jaimie: daylight. The photo starts clean at the top of her section, the poster at its right is cropped away,
-       and her name stands on the paper under it, right aligned. */
-    .p-jaimie { --k: 1.2; --x: -4vw; --f0: 60%; --f1: 80%; --lap: .2; padding-bottom: clamp(56px, 10vw, 100px); }
-    .p-jaimie .pl { -webkit-mask-image: linear-gradient(#000 var(--f0), transparent var(--f1)); mask-image: linear-gradient(#000 var(--f0), transparent var(--f1)); }
-    .p-jaimie .halo { stroke: #7b5b37; }
+    /* Jaimie: the largest crop, so the poster at the right of her photo is off the page; her name stands under her, right aligned */
+    .p-jaimie { --k: 1.2; --x: -4vw; --f0: 72%; --f1: 91%; --lap: .095; }
     .p-jaimie h2 { justify-self: end; text-align: right; }
     .p-jaimie .role { justify-self: end; text-align: right; }
     .p-jaimie .where { justify-self: end; flex-direction: row-reverse; }
@@ -302,9 +306,8 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .tx { grid-column: 2; padding-block: clamp(12px, 3vw, 28px); }
     .p h2 { font-size: clamp(2.4rem, 6.4vw, 4.4rem); }
     .p h2 span { display: inline; }
-    .p-jaimie .ph { width: calc(var(--s) * .84); height: 100%; aspect-ratio: auto; }
-    .p-jaimie .pl { -webkit-mask-image: none; mask-image: none; }
-    .p-jaimie .pl img { object-fit: cover; object-position: 0 0; }
+    /* Jaimie keeps her own melt here, with one more fade at the right that ends past her elbow and takes the poster with it */
+    .p-jaimie .pl { -webkit-mask-image: linear-gradient(90deg, #000 81.5%, transparent 91%), var(--m-v), var(--m-pool), var(--m-head), var(--m-ramp), var(--m-body); mask-image: linear-gradient(90deg, #000 81.5%, transparent 91%), var(--m-v), var(--m-pool), var(--m-head), var(--m-ramp), var(--m-body); -webkit-mask-composite: source-in, source-in, source-over, source-over, source-in; mask-composite: intersect, intersect, add, add, intersect; }
   }
 
   /* Arrival. Only when the script has marked a plate as waiting, only on screen, only if motion is welcome. */
@@ -318,6 +321,43 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p.wait:not(.lit) .halo { opacity: 0; }
     .p.wait:not(.on) .tx > * { opacity: 0; translate: 0 22px; }
   }
+  /* Motion that follows the scroll. scripts/base.js gives every [data-sp] element --sp, its own progress through the
+     screen: -1 as it comes in at the bottom, 0 when it is centred, 1 as it leaves at the top. Everything below is a small
+     transform of that number and nothing else, so with no script, with reduced motion and in print (--sp is never set,
+     or this block does not apply) each element is exactly where the layout put it. Arrival uses translate, scale and
+     opacity; this uses transform, so the two never fight. --a scales every distance down on small screens. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .lead, .people { --a: 1; }
+    /* Dr. Akef: as the page leaves him the photo falls behind and grows a touch, and his name rises ahead of it */
+    .lead { --hy: 4.5%; --hz: .05; }
+    .lead img { transform-origin: 70% 30%; transform: translate3d(0, calc(var(--sp, 0) * var(--hy)), 0) scale(calc(1 + var(--sp, 0) * var(--hz))); }
+    .lead h1 { transform: translate3d(0, calc(var(--sp, 0) * -44px * var(--a)), 0); }
+    /* each photo hangs back a little against its words; the two arcs turn slowly about the sign, in opposite directions */
+    .ph { transform: translate3d(0, calc(var(--sp, 0) * var(--py, 18px) * var(--a)), 0); }
+    .halo path { transform-box: view-box; transform-origin: var(--ox) var(--oy); transform: rotate(calc(var(--sp, 0) * 7deg * var(--a))); }
+    .halo path + path { transform: rotate(calc(var(--sp, 0) * -9deg * var(--a))); }
+    /* names and quotes travel up or down only, so a name never leaves the edge it shares with the words under it. A name
+       follows the progress of its whole block of words (.tx), a quote its own. --ny and --qy are the distance over a whole pass. */
+    .p h2 { transform: translate3d(0, calc(var(--sp, 0) * var(--ny, 0px) * var(--a)), 0); }
+    .p blockquote { transform: translate3d(calc(var(--sp, 0) * var(--qx, 0px) * var(--a)), calc(var(--sp, 0) * var(--qy, 0px) * var(--a)), 0); }
+    /* Hoss: on a wide screen his outer arc ends exactly where his name begins, so those two are never moved apart. His
+       photo grows a touch about that very point as it comes and goes, and only the inner arc turns. */
+    .p-hoss { --qy: -10px; }
+    .p-hoss .ph { transform-origin: 85.8% 49.5%; transform: scale(calc(1 + max(var(--sp, 0), var(--sp, 0) * -1) * .04 * var(--a))); }
+    .p-hoss .halo path + path { transform: none; }
+    .p-nosrati { --py: 24px; --ny: -14px; --qy: -18px; }
+    .p-hailey { --ny: 10px; --qy: -8px; }
+    .p-azita { --py: 14px; --ny: -16px; --qy: -6px; }
+    .p-jaimie { --qy: -10px; }
+  }
+  /* Jaimie on a wide screen: her label, name and role lean toward the light together, reach it when she is centred and
+     draw back; her closing line slides a little way under her as it rises. */
+  @media screen and (prefers-reduced-motion: no-preference) and (min-width: 981px) {
+    .p-jaimie { --qy: 0px; --qx: -22px; }
+    .p-jaimie h2, .p-jaimie .role, .p-jaimie .where { transform: translate3d(calc(max(var(--sp, 0), var(--sp, 0) * -1) * -20px), 0, 0); }
+  }
+  @media screen and (prefers-reduced-motion: no-preference) and (max-width: 980px) { .lead, .people { --a: .55; } }
+  @media screen and (prefers-reduced-motion: no-preference) and (orientation: portrait) { .lead { --hy: 0%; --hz: .035; } .lead img { transform-origin: 60% 18%; } }
   /* the arcs draw themselves once; when the drawing ends the dashes are dropped, so at rest they are plain solid lines */
   @keyframes team-arc { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
   @media print {

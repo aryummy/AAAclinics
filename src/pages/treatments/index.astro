@@ -13,7 +13,7 @@ const usable = concerns.filter((c) => c.may.length);
   <section class="page-top"><h1 class="t1 tt">Treatments</h1><p>Grouped by what they do, not by brand. If you are not sure where you fit, that is what the free assessment is for.</p>
     <div class="filter"><label for="f">Show what may come up for</label><select id="f"><option value="">Everything</option>{usable.map((c) => <option value={c.id}>{c.short}</option>)}</select><span class="small soft" role="status" id="fs"></span></div></section>
   {groups.map((g) => (
-    <section class="group" data-tone="day"><div class="wrap split">
+    <section class="group" data-tone="day" data-sp><div class="wrap split">
       <div class="g-head"><h2 class="t3">{g.title}</h2><p class="soft">{g.text}</p><Disc slugs={treatments.filter((t) => t.group === g.id && !t.rx).map((t) => t.slug)} lazy /></div>
       <ul>{treatments.filter((t) => t.group === g.id).map((t) => (
         <li data-helps={helps(t.slug).join(' ')} data-s={products[t.slug] && !t.rx ? t.slug : undefined}><a href={`/treatments/${t.slug}/`}><span class="name t3">{t.name}</span><span class="line soft">{t.line}</span><span class={`tag ${tag[t.layer][0]}`}>{t.rx ? 'In person' : tag[t.layer][1]}</span></a></li>

@@ -98,6 +98,11 @@ const faq = [
         <p class="step">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p>
         <h3>{l.question}</h3><p class="soft">{l.id === 'ligaments' ? 'If support has gone, anything added on top has less to rest on.' : l.id === 'volume' ? 'If nothing is missing, nothing is added.' : 'If it needs moving, filling it will not help.'}</p></li>))}</ol>
     <p class="small soft order-note">The marks show the idea, not exact positions.</p>
+    <div class="check-in" data-in>
+      <div class="ci-say"><h3 id="check-in">Where do you stand on each layer?</h3><p>Nine mirror checks, about three minutes. You get a level for ligaments, volume and lift, and the questions to bring to your assessment.</p></div>
+      <ul class="ci-lv" aria-hidden="true">{[['blue', 'L', 1], ['gold', 'V', 2], ['ink', 'L', 0]].map(([c, l, n]) => <li class={c}><b>{l}</b>{[1, 2, 3].map((i) => <i class={i <= n ? 'on' : ''}></i>)}</li>)}</ul>
+      <a class="btn" href="/lvl/self-check/"><span>Find your LVL level</span></a>
+    </div>
     <div class="faq-wrap"><Faq items={faq} /></div>
   </div></section>
   <Cta title="See which layers matter for you." photo />
@@ -225,6 +230,12 @@ if (head) { dispatchEvent(new Event('resize')); document.fonts?.ready.then(() =>
   .js .order li:not(.in) :is(.dr, .pt, .gl, .was, .cap) { opacity: 0; } .js .order li:not(.in) .dr { stroke-dashoffset: 1; } .js .order li:not(.in) .pt { scale: .2; } .js .order li:not(.in) .swell { scale: .72; }
   @media (max-width: 700px) { .card .ln, .card .pt, .card .gl, .cap { --t: calc(.2s + var(--d, 0s)); } } /* in the swipe row a card starts as soon as it arrives */
   @media (prefers-reduced-motion: no-preference) { .lum { animation: lum 7s ease-in-out calc(var(--i) * -2.3s) infinite alternate; } @keyframes lum { to { opacity: .8; } } }
+  /* The way in to the self-check (/lvl/self-check/). The three small meters are the form its result takes, not anyone's result. */
+  .check-in { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 24px clamp(28px, 4.4vw, 80px); margin-top: clamp(48px, 6vw, 96px); padding-top: clamp(24px, 2.8vw, 40px); border-top: 2px solid var(--fg); }
+  .ci-say { display: grid; gap: 10px; } .check-in h3 { font-family: var(--serif); font-weight: 400; font-stretch: 100%; font-size: clamp(1.9rem, 3.1vw, 3.1rem); line-height: 1.04; letter-spacing: -.012em; } .ci-say p { max-width: 33em; color: var(--fg-2); }
+  .ci-lv { display: grid; gap: 9px; } .ci-lv li { display: flex; align-items: center; color: var(--c); } .ci-lv .blue { --c: #416372; } .ci-lv .gold { --c: var(--gold); } .ci-lv .ink { --c: var(--fg); } .ci-lv b { width: 1.05em; font-family: var(--serif); font-weight: 400; font-size: 1.9rem; line-height: .8; }
+  .ci-lv i { position: relative; width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; } .ci-lv i + i { margin-left: 12px; } .ci-lv i + i::before { content: ''; position: absolute; right: 100%; top: 50%; width: 12px; height: 1.5px; margin-top: -.75px; background: currentColor; opacity: .5; } .ci-lv i.on { box-shadow: inset 0 0 0 7px currentColor; }
+  @media (max-width: 860px) { .check-in { grid-template-columns: minmax(0, 1fr) auto; } .check-in .btn { grid-column: 1 / -1; justify-self: start; } } @media (max-width: 560px) { .check-in { grid-template-columns: minmax(0, 1fr); } .ci-lv { display: flex; gap: 22px; } }
   .faq-wrap { margin-top: clamp(80px, 11vw, 180px); }
   @media (max-width: 900px) and (min-height: 521px), (max-width: 559px) { #l-top { min-height: 100svh; } #l-top .page-top { padding-top: 116px; } #l-top .t1 { font-size: 34vw; } #l-top .sub { max-width: 16em; margin-top: 30px; font-size: 1.5rem; } #l-top .row { margin-top: 22px !important; } .l-still { position: static; width: 80vw; }
     #compare, .layer { padding: 52svh 0 12vh; min-height: 0; align-items: flex-end; } #compare .over, .layer .over { background: linear-gradient(transparent, var(--bg) 44px); padding-top: 40px; padding-bottom: 28px; transition: background-color .7s; }

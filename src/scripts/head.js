@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { REST } from './rest.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { skinMaterial, MORPH, MORPH_PARS, OPENED, fetchBin } from './skin.js';
+import { skinMaterial, bunMaterial, MORPH, MORPH_PARS, OPENED, fetchBin } from './skin.js';
 import { loadTissue, tissueMaterials } from './tissue.js';
 
 const INK = '#21160d', WHITE = new THREE.Color('#ffffff');
@@ -77,9 +77,12 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(0, 0);
 
-  const [geometry, marks] = await Promise.all([
+  // painted skin; if a picture does not load the head is drawn in one plain skin colour
+  const paint = (name, colour) => new Promise((ok) => new THREE.TextureLoader().load(`${base}${name}.webp`, (t) => { if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, () => ok(null)));
+  const [geometry, marks, skinMap, skinRelief, skinMix] = await Promise.all([
     loadGeometry(`${base}head-${hi ? 'hi' : 'lo'}.bin`),
     fetch(`${base}marks.json`).then((r) => r.json()),
+    paint(hi ? 'skin' : 'skin-lo', true), paint('skin-n'), paint('skin-m'),
   ]);
 
   const scene = new THREE.Scene();
@@ -106,9 +109,9 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
   // --- skin
   const u = {
     uHol: { value: 0 }, uSag: { value: 0 }, uVol: { value: 0 }, uOpen: { value: 0 }, uMask: { value: [1, 1, 1, 1, 1] }, uRed: { value: new THREE.Color('#c0101a') },
-    uFade: { value: new THREE.Vector2(-17.6, -9.5) },
+    uFade: { value: new THREE.Vector2(-17.6, -9.5) }, uKeyI: { value: 0 }, uKey: { value: new THREE.Vector3(-26, 30, 34).normalize() },
   };
-  const skin = skinMaterial(u);
+  const skin = skinMaterial(u, { map: skinMap, normal: skinRelief, m: skinMix });
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -130,6 +133,21 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
       .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.a *= smoothstep(-8., -5., vY);`);
   };
   inner.renderOrder = 2.5; inner.frustumCulled = false; head.add(inner);
+
+  // the hair is gathered in a low bun; only drawn when the painted skin (and so the hair) is there
+  if (skinMap && skinMix) {
+    const g = new THREE.SphereGeometry(1, hi ? 56 : 36, hi ? 40 : 26), p = g.attributes.position, ring = new Float32Array(p.count * 3), along = new Float32Array(p.count * 3);
+    const out = new THREE.Vector3(0, -0.16, -1).normalize(), ex = new THREE.Vector3(1, 0, 0), ey = new THREE.Vector3().crossVectors(ex, out), q = new THREE.Vector3(), t = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      q.fromBufferAttribute(p, i); const lon = Math.atan2(q.z, q.x), lat = Math.acos(THREE.MathUtils.clamp(q.y, -1, 1)), turn = lat + 0.16 * Math.sin(lon + 1) + 0.07 * Math.sin(lon * 3);
+      const r = (1 + 0.05 * Math.sin(turn * 6.2)) * (0.95 + 0.05 * Math.sin(lon * 2 + 0.6)) * (1 - 0.16 * Math.exp(-lat * lat * 9)), s = Math.sin(lat) * r, c = Math.cos(lat) * r;       // y of the ball points out of the head
+      t.set(0, 3.3, -9.3).addScaledVector(ex, Math.cos(lon) * s * 2.95).addScaledVector(ey, Math.sin(lon) * s * 2.6).addScaledVector(out, c * 1.95);
+      p.setXYZ(i, t.x, t.y, t.z); ring.set([turn, Math.cos(lon), Math.sin(lon)], i * 3);
+      t.set(0, 0, 0).addScaledVector(ex, -Math.sin(lon)).addScaledVector(ey, Math.cos(lon)); along.set([t.x, t.y, t.z], i * 3);
+    }
+    g.setAttribute('aRing', new THREE.BufferAttribute(ring, 3)); g.setAttribute('aAlong', new THREE.BufferAttribute(along, 3)); g.computeVertexNormals();
+    const bun = new THREE.Mesh(g, bunMaterial(u)); bun.castShadow = bun.receiveShadow = true; bun.frustumCulled = false; bun.renderOrder = 2.8; head.add(bun);
+  }
 
   // --- marks that sit on the skin and move with it
   const morph = (a, out, off = 0) => { const h = Math.max(0, cur.hollow); return out.set(
@@ -228,7 +246,7 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
     head.rotation.set(cur.pitch + pointer.cy * 0.07, cur.yaw + pointer.cx * 0.16 + (still || calm ? 0 : Math.sin(time * 0.45) * 0.035 * cur.fog), 0);
     key.target.position.copy(rig.position); key.position.set(rig.position.x - 26, rig.position.y + 30, 34);
     const d = cur.dark;
-    key.intensity = 2.7 - d * 1.6; fill.intensity = 0.55 - d * 0.35; scene.environmentIntensity = 0.34 - d * 0.2;
+    key.intensity = 2.7 - d * 1.6; u.uKeyI.value = key.intensity; fill.intensity = 0.55 - d * 0.35; scene.environmentIntensity = 0.34 - d * 0.2;
     rimL.intensity = rimR.intensity = cur.halo * (1.1 + d * 4.2);
     u.uLig.value = cur.lig; under.visible = loaded && cur.open > 0.002;
     liftMat.uniforms.uT.value = cur.lift; liftMat.uniforms.uC.value.set(INK).lerp(WHITE, d);

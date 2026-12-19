@@ -55,3 +55,30 @@ document.querySelectorAll('[data-open]').forEach((n) => {
   if (t && h < t[0]) { n.textContent = `Opens today at ${clock(t[0])}`; return; }
   for (let i = 1; i < 8; i++) { const x = hours[(d + i) % 7]; if (x) { if (ask(i)) return call(); n.textContent = `Opens ${i === 1 ? 'tomorrow' : names[(d + i) % 7]} at ${clock(x[0])}`; return; } }
 });
+
+// Scroll-linked motion. Any element marked data-sp gets --sp, its own progress through the screen: -1 as its top edge
+// comes in at the bottom, 0 when it is centred, 1 as its bottom edge leaves at the top. The stylesheets turn that number
+// into small transforms (always var(--sp, 0), so with no script, with reduced motion and in print everything is at rest).
+// Positions are measured once (and again when the page changes size), never per frame; only elements near the screen are
+// updated, once per frame, from Lenis's own scroll where it runs and from a passive scroll listener everywhere else.
+const movers = [...document.querySelectorAll('[data-sp]')];
+if (movers.length && !calm.matches && 'IntersectionObserver' in window && 'ResizeObserver' in window) {
+  const near = new Set(), at = new Map(); let vh = innerHeight, queued = false;
+  const paint = () => {
+    queued = false; const mid = (window.__lenis ? window.__lenis.scroll : scrollY) + vh / 2;
+    for (const n of near) { const m = at.get(n); if (!m) continue; const v = Math.max(-1, Math.min(1, (mid - m.mid) / m.reach)).toFixed(3); if (v !== m.v) n.style.setProperty('--sp', m.v = v); }
+  };
+  const measure = () => {
+    vh = innerHeight;
+    for (const n of movers) { let y = 0; for (let e = n; e; e = e.offsetParent) y += e.offsetTop; const h = n.offsetHeight; at.set(n, { mid: y + h / 2, reach: (vh + h) / 2, v: at.get(n)?.v }); }
+    paint();
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  const seen = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? near.add(e.target) : near.delete(e.target))); ask(); }, { rootMargin: '30% 0px' });
+  movers.forEach((n) => seen.observe(n));
+  document.documentElement.classList.add('sp'); // lets a rule that has a resting value other than none apply only while this is running
+  if (window.__lenis) window.__lenis.on('scroll', paint); else addEventListener('scroll', ask, { passive: true });
+  let again = 0; const remeasure = () => { cancelAnimationFrame(again); again = requestAnimationFrame(measure); };
+  new ResizeObserver(remeasure).observe(document.querySelector('main')); addEventListener('resize', remeasure); addEventListener('load', remeasure);
+  measure();
+}

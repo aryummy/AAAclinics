@@ -17,7 +17,7 @@ const belief = 'We believe in harnessing evidence-based regenerative medicine to
 const words = ['Prevent', 'Renew', 'Refine'];
 ---
 <Base title="AAA Clinics | Academic Anti Aging in Toronto and Vancouver" desc="Modern beauty treatments designed to enhance your natural beauty, with elegant and refined results. AAA Clinics in Toronto and North Vancouver." stage>
-  <section id="hero" class="cover" data-tone="day">
+  <section id="hero" class="cover" data-tone="day" data-sp>
     <picture><source media="(max-width: 900px) and (min-height: 521px), (max-width: 559px)" srcset="/img/model/hero-tall.webp" width="1290" height="1850" /><img class="shot" src="/img/model/hero.webp" alt="A woman with her eyes closed and her chin lifted, with fine lines of light along her jaw and neck" width="2280" height="1282" fetchpriority="high" /></picture>
     <svg class="glow wide" viewBox="0 0 2280 1282" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g transform="translate(550 130)"><path pathLength="1" d="M962 597 C1055 613 1150 607 1205 578 C1240 556 1256 520 1268 487" /><path pathLength="1" d="M1112 628 C1158 700 1172 800 1140 905" /><path pathLength="1" d="M1226 596 C1262 690 1236 805 1172 912" /></g></svg>
     <svg class="glow tall" viewBox="0 0 1290 1850" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(-535 698)"><path pathLength="1" d="M962 597 C1055 613 1150 607 1205 578 C1240 556 1256 520 1268 487" /><path pathLength="1" d="M1112 628 C1158 700 1172 800 1140 905" /><path pathLength="1" d="M1226 596 C1262 690 1236 805 1172 912" /></g></svg>
@@ -41,7 +41,7 @@ const words = ['Prevent', 'Renew', 'Refine'];
     <div class="wrap rail-foot"><a class="btn" href="/results/"><span>Explore full gallery</span></a><p class="small soft">Individual results may vary.</p></div>
   </section>
 
-  <section id="signature" class="cover night" data-tone="night">
+  <section id="signature" class="cover night" data-tone="night" data-sp>
     <div class="shots" aria-hidden="true"><div class="ring">{signature.map(([slug], i) => <img src={`/img/products/${slug}.webp`} alt="" width={packs[slug][0]} height={packs[slug][1]} data-c={slug} class={`${packs[slug][1] > packs[slug][0] ? 'tall' : ''} ${i === 0 ? 'on' : ''}`} loading="lazy" />)}</div></div>
     <div class="over wrap">
       <h2 class="t4">Explore our signature treatments</h2>
@@ -61,7 +61,7 @@ const words = ['Prevent', 'Renew', 'Refine'];
   </section>
 
   <section id="unique" class="cover night" data-tone="night">
-    <div class="room"><img src="/img/clinic.webp" alt="Reception at AAA Clinics, with the lit logo on a dark wall" width="1800" height="1013" loading="lazy" /></div>
+    <div class="room" data-sp><img src="/img/clinic.webp" alt="Reception at AAA Clinics, with the lit logo on a dark wall" width="1800" height="1013" loading="lazy" /></div>
     <div class="wrap split room-text"><h2 data-in>What makes our clinic truly unique</h2>
       <div data-in><p class="t4">At AAA Clinics, what truly sets us apart is our dedication to delivering premium aesthetic care that’s accessible to everyone.</p><p class="soft">Every procedure is performed by CBAM-certified professionals, ensuring precision, natural results, and the highest medical standards, all within an ethical and affordable system that redefines beauty care.</p><a class="btn" href="/team/"><span>Learn more about us</span></a></div></div>
   </section>

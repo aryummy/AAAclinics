@@ -1,0 +1,53 @@
+---
+// A line drawing of a face for the LVL self-check, in the marks of the three LVL cards: rings for ligaments, dashed fields for volume, arrows for lift.
+// `show` is the id of one check (data/selfcheck.js): the drawing marks where to look. `map` draws every area instead, each hidden until the result script turns it on (data-a).
+// It is a diagram of where things are, not a portrait and not a measurement.
+const { show = '', map = false, label = '' } = Astro.props;
+const f = (n) => +n.toFixed(1), X = (s, x) => (s === 1 ? x : 240 - x), both = (fn) => fn(1) + fn(-1);
+const flip = (d) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${f(240 - +x)} ${y}`);
+const half = { // the left half; the right is its mirror
+  jaw: 'M50 104C48.5 130 50 154 55 174C58 187 63.5 198 72.5 208.5C84 222 101 247.5 120 247.5',
+  hairline: 'M50 104C50.5 79 59 60 76 50C90 42.5 105 40 120 40',
+  hair: 'M49.5 110C44 84 46 58 58 40C71 21 94 11 120 11',
+  ear: 'M50.5 126C42 119 38.5 131 41.5 143C43.5 151 48 157 53.5 156',
+  brow: 'M68 115C78 107.5 93 107 104 112.5',
+  eye: 'M71 131C79 137 94 137 102.5 131',
+  lash: 'M73 133.5C80 139.5 93 139.5 100.5 133.5',
+  bridge: 'M112.5 122C112 138 110.5 152 108.5 162',
+  ala: 'M108.5 166C104 171 104.5 179.5 112.5 180',
+  neck: 'M86 224C86.5 250 84 270 74 292',
+};
+const mid = ['M113 181.5C117.5 185 122.5 185 127 181.5', 'M99.5 205C108 197.5 114.5 197.5 120 200.5C125.5 197.5 132 197.5 140.5 205', 'M98 205.5C108 203 113 206 120 205.5C127 206 132 203 142 205.5', 'M103 209C110 219 130 219 137 209'];
+const faint = ['hair', 'lash', 'bridge', 'neck'];
+const peg = (x, y) => `<circle class="ring" cx="${x}" cy="${y}" r="4.6"/><circle class="dot" cx="${x}" cy="${y}" r="1.5"/>`;
+const tip = (x, y) => `<circle class="ring" cx="${x}" cy="${y}" r="6.2"/><circle class="dot" cx="${x}" cy="${y}" r="2.2"/>`; // a fingertip
+const arrow = (x0, y0, cx, cy, x1, y1) => { const t = Math.atan2(y1 - cy, x1 - cx), c = Math.cos(t), s = Math.sin(t), p = (a, o) => `${f(x1 + c * a - s * o)} ${f(y1 + s * a + c * o)}`; return `<path d="M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}"/><path class="dot" d="M${p(4, 0)}L${p(-5, 3.6)}L${p(-3, 0)}L${p(-5, -3.6)}Z"/>`; };
+const temple = both((s) => `<ellipse class="wash" cx="${X(s, 61)}" cy="103" rx="7.5" ry="14" transform="rotate(${s * 8} ${X(s, 61)} 103)"/>`);
+const under = both((s) => `<path class="wash" d="M${X(s, 74)} 142C${X(s, 82)} 147 ${X(s, 96)} 147 ${X(s, 105)} 140C${X(s, 101)} 152 ${X(s, 82)} 154 ${X(s, 74)} 142Z"/>`);
+const fold = (s) => `<path class="dots" d="M${X(s, 104)} 181C${X(s, 97)} 190 ${X(s, 95)} 199 ${X(s, 95)} 207"/>`; // the fold from the nose to the corner of the mouth
+// where to look, for each check
+const checks = {
+  's-jaw': both((s) => `<path d="M${X(s, 71)} 207C${X(s, 73)} 228 ${X(s, 88)} 241 ${X(s, 103)} 236"/><path class="dots" d="M${X(s, 98)} 209C${X(s, 95.5)} 217 ${X(s, 95.5)} 225 ${X(s, 98.5)} 232"/>${peg(X(s, 62.5), 196)}${peg(X(s, 100), 234)}`),
+  's-down': both((s) => `<path class="ghost" d="M${X(s, 62)} 196C${X(s, 70)} 222 ${X(s, 88)} 246 ${X(s, 106)} 252"/>${arrow(X(s, 78), 168, X(s, 77), 182, X(s, 79), 198)}${arrow(X(s, 93), 212, X(s, 92), 222, X(s, 94), 234)}`),
+  's-back': both((s) => `${fold(s)}${arrow(X(s, 92), 196, X(s, 80), 190, X(s, 70), 174)}${arrow(X(s, 96), 232, X(s, 80), 224, X(s, 68), 204)}`),
+  'v-temple': temple, 'v-eye': under,
+  'v-cheek': both((s) => `<ellipse class="wash" cx="${X(s, 80)}" cy="168" rx="15" ry="17" transform="rotate(${s * -14} ${X(s, 80)} 168)"/>`),
+  'f-cheek': `${fold(1)}${arrow(64, 150, 60, 138, 52, 126)}${tip(66, 154)}`,
+  'f-jaw': `<path class="bold" d="M56.5 180C59.5 192 65 201 72.5 208.5C81 219 92 234 104 242"/>${arrow(57, 170, 54, 158, 48, 147)}${tip(58, 174)}`,
+  'f-brow': `${arrow(70, 100, 69, 92, 67, 82)}${tip(71, 104)}`,
+};
+// the areas of data/lvl.js that the checks can reach: ligament areas by id, volume areas by id, lift directions by name
+const areas = [
+  ['l', 'jawline', both((s) => peg(X(s, 88), 230.5))], ['l', 'jaw-angle', both((s) => peg(X(s, 62.5), 196))], ['l', 'middle', both((s) => peg(X(s, 85), 166))], ['l', 'mouth', both((s) => peg(X(s, 96), 211))],
+  ['v', 'temple', temple], ['v', 'under-eye', under],
+  ['v', 'nose', both((s) => `<ellipse class="wash" cx="${X(s, 97)}" cy="172" rx="5" ry="9" transform="rotate(${s * 16} ${X(s, 97)} 172)"/>`)],
+  ['v', 'side', both((s) => `<ellipse class="wash" cx="${X(s, 68)}" cy="168" rx="9.5" ry="19" transform="rotate(${s * -10} ${X(s, 68)} 168)"/>`)],
+  ['i', 'Cheek', both((s) => arrow(X(s, 93), 192, X(s, 76), 186, X(s, 64), 160))], ['i', 'Jawline', both((s) => arrow(X(s, 102), 240, X(s, 78), 230, X(s, 61), 202))], ['i', 'Brow', both((s) => arrow(X(s, 88), 103, X(s, 78), 100, X(s, 70), 90))],
+];
+const kind = { s: 'l', v: 'v', f: 'i' }[show[0]];
+---
+<svg class="cface" viewBox="0 0 240 300" fill="none" stroke-linecap="round" stroke-linejoin="round" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'}>
+  <g class="skin">{Object.entries(half).map(([k, d]) => <><path class:list={{ faint: faint.includes(k) }} d={d} /><path class:list={{ faint: faint.includes(k) }} d={flip(d)} /></>)}{mid.map((d) => <path d={d} />)}</g>
+  {show && checks[show] && <g class={`mk ${kind}`} set:html={checks[show]} />}
+  {map && areas.map(([k, id, d]) => <g class={`mk ${k}`} data-a={`${k}:${id}`} set:html={d} />)}
+</svg>

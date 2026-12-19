@@ -4,6 +4,19 @@ import numpy as np, os
 D=os.environ.get('ICT','').rstrip('/')+'/'; HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'..','..','public','models')
 CACHE=os.environ.get('CACHE','/tmp')
 NF,NV=11144,11248                         # face + head and neck only
+# hairline, as (degrees round the head from the nose, cm up); it keeps clear of the window that shows the anatomy
+HAIR=[(0,11.0),(8,11.12),(18,11.05),(28,10.85),(36,10.5),(43,9.95),(48.5,9.3),(53,8.55),(57,7.75),(60,6.95),(63,5.95),(65.5,4.95),(67.5,3.85),(68.8,2.75),(69.3,1.95),(70.3,1.65),(71,2.4),(71.6,3.6),(73,4.6),(77,5.1),(83,5.0),(88,4.4),(91.5,3.2),(93,1.6),(93.5,0),(94,-1.4),(97,-2.4),(105,-3.0),(120,-3.5),(150,-3.9),(190,-3.8),(190,17),(-5,17),(-5,11.0)]
+HK=.16                                    # cm for each degree, near enough
+BUN=(0,3.3,-9.3)                          # where the hair is gathered
+def hair_sd(ath,y):
+    """cm inside the hairline (negative outside) for points given as |degrees|, height"""
+    q=np.array(HAIR,float)*[HK,1]; px=np.asarray(ath,np.float32)*HK; py=np.asarray(y,np.float32); d=np.full(px.shape,1e9,np.float32); ins=np.zeros(px.shape,bool)
+    for i,((x0,y0),(x1,y1)) in enumerate(zip(q,np.roll(q,-1,0))):
+        ex,ey=x1-x0,y1-y0; t=np.clip(((px-x0)*ex+(py-y0)*ey)/(ex*ex+ey*ey+1e-9),0,1)
+        if not len(q)-4<=i<=len(q)-2: d=np.minimum(d,np.hypot(px-x0-t*ex,py-y0-t*ey))      # the last sides only close the shape over the top of the head
+        ins^=((y0>py)!=(y1>py))&(px<x0+(py-y0)/(ey if abs(ey)>1e-9 else 1e-9)*ex)
+    return np.where(ins,d,-d)
+def hair_rise(sd,y): return .09*sstep(-.05,.3,sd)+.42*sstep(0.,2.4,sd)+.5*sstep(1.5,6.5,sd)*sstep(5.,10.5,y)   # how far the hair stands off the scalp, cm; fuller over the crown
 AW,AH=3072,2048                           # atlas: face tile 2048 px square, head and neck tile 1024 px square on its right
 def save(name,blob):
     import gzip
@@ -17,7 +30,15 @@ def load():
     F=[[int(x.split('/')[0])-1 for x in q] for q in f]; T=[[int(x.split('/')[1])-1 for x in q] for q in f]
     uv=vt.copy(); h=vt[:,0]>1.0005                # to atlas space, v up
     uv[~h,0]=vt[~h,0]*2048/AW; uv[h,0]=(2048+(vt[h,0]-1)*1024)/AW; uv[h,1]=1-(1-vt[h,1])*.5
-    return v[:NV],uv,F,T
+    return shape(v[:NV]),uv,F,T
+XS=.935                                   # the whole head is this much narrower than the scan average
+def shape(v):
+    """A finer face than the average of the scans: narrower, a lighter jaw and neck, a slimmer nose, the corners of the mouth a touch higher."""
+    x,y,z=v[:,0],v[:,1],v[:,2]; ax=np.abs(x)
+    s=XS-.07*np.exp(-((y+4.7)/2.5)**2)*sstep(-6.,-1.,z)-.035*sstep(-9.,-13.,y)
+    s=s-.06*np.exp(-((y+.3)/1.3)**2)*sstep(2.9,1.6,ax)*sstep(8.5,10.5,z)
+    up=.12*np.exp(-((ax-2.3)/.8)**2-((y+3.1)/.75)**2)*sstep(7.,9.,z)
+    return np.c_[x*s,y+up,z]
 def tris(F): return np.array([[q[0],q[i],q[i+1]] for q in F for i in range(1,len(q)-1)])
 def normals(v,t):
     n=np.zeros_like(v); c=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])

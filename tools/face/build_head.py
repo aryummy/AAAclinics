@@ -5,6 +5,7 @@ from mesh import *
 import json
 from anatomy_data import LIGS,WINDOW,ISLANDS
 v,UV,F,T=load(); T0=tris(F); NN=normals(v,T0)
+VH=v+NN*hair_rise(hair_sd(np.abs(np.degrees(np.arctan2(v[:,0],v[:,2]+1))),v[:,1]),v[:,1])[:,None]   # the same head with the thickness of its hair; marks and the layers beneath are fitted to the bare skin
 def ray(th,y):
     """outermost skin hit, ray from the head's vertical axis"""
     o=np.array([0,y,-1.]); th=np.radians(th); d=np.array([np.sin(th),0,np.cos(th)])
@@ -104,6 +105,6 @@ def marks():
     out["anchors"]={k:attach([ray(*c)])[0] for k,c in{"forehead":(0,9),"glabella":(0,5.2),"crow":(-33,3.4),"undereye":(-13,1.2),"temple":(-42.5,6.1),"cheek":(-24,-.6),"smile":(-12,-1.8),"lips":(0,-3),"chin":(0,-6),"jaw":(-27,-5),"neck":(-12,-10),"skin":(-19,-3),"hair":(-20,12.5)}.items()}
     json.dump(out,open(f'{OUT}/marks.json','w'),separators=(',',':')); print('marks',os.path.getsize(f'{OUT}/marks.json')//1024,'KB')
 if __name__=='__main__':
-    write('head-lo',v,T0,UV[tris(T)])
-    v1,F1,C1=cc(v,F,T,UV); write('head-hi',v1,np.concatenate([F1[:,[0,1,2]],F1[:,[0,2,3]]]),np.concatenate([C1[:,[0,1,2]],C1[:,[0,2,3]]]))
+    write('head-lo',VH,T0,UV[tris(T)])
+    v1,F1,C1=cc(VH,F,T,UV); write('head-hi',v1,np.concatenate([F1[:,[0,1,2]],F1[:,[0,2,3]]]),np.concatenate([C1[:,[0,1,2]],C1[:,[0,2,3]]]))
     marks()

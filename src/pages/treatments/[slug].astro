@@ -17,7 +17,7 @@ const others = treatments.filter((x) => x.group === t.group && x.slug !== t.slug
 const schema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 ---
 <Base title={`${t.name} in Toronto and North Vancouver | AAA Clinics`} desc={`${t.line} Who it may suit and what to weigh up first. AAA Clinics, Toronto and North Vancouver.`} schema={schema}>
-  <section class="hero-t wrap">
+  <section class="hero-t wrap" data-sp>
     <div><p class="crumb"><a class="mark" href="/treatments/">Treatments</a> <span class="soft">/ {group.title}</span></p>
       <h1 class="t1">{t.name}</h1><p class="t4">{t.line}</p>
       <div class="row"><a class="btn" href="/book/"><span>Ask about it, free</span></a></div></div>

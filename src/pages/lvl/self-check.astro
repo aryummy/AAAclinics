@@ -1,0 +1,157 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import Faq from '../../components/Faq.astro';
+import CheckFace from '../../components/CheckFace.astro';
+import { layers } from '../../data/lvl.js';
+import { clinics } from '../../data/site.js';
+import { about, care, caution, checks, guide, safety, setup, steps, unsure } from '../../data/selfcheck.js';
+const of = (c) => layers.find((l) => l.id === c.layer), nth = (c) => checks.filter((x) => x.layer === c.layer).indexOf(c) + 1;
+const faq = [
+  ['How is the level worked out?', 'Each check scores 0, 1 or 2. The three checks for a layer add up to its level: no clear sign, early, moderate or marked. \u201cNot sure\u201d is left out. It never counts as zero.'],
+  ['Is this a medical test?', 'No. Clinicians grade these signs in person, with trained eyes and photo scales. Nobody has studied a self-check like this one, so treat your level as the start of a conversation.'],
+  ['Why these nine checks?', 'Looking down and lying back show how much your face moves with gravity. An older photo shows what has changed. Lifting with a fingertip shows whether tissue has moved or gone. An assessment looks at more: all eight support areas and all five volume areas.'],
+  ['What if I have had treatment before?', 'Say so in the check. Filler can hide a hollow, and threads or surgery change where tissue sits, so your level is less certain. It is still worth bringing.'],
+  ['When is this not a question for us?', safety],
+  ['Is anything saved?', 'Your answers stay in this browser tab for up to half an hour, or until you close it or start again. Nothing is sent to us.'],
+];
+---
+<Base title="Your LVL level: a three-minute self-check" desc="Nine mirror checks, about three minutes. See where you stand on ligaments, volume and lift, and what to ask at your free assessment. Nothing is sent anywhere.">
+  <section id="sc" class="sc" data-tone="day"><div class="wrap">
+    <form id="sc-form" class="sc-form" data-at="start" novalidate>
+      <div class="sc-bar"><h1 class="sc-name">LVL self-check</h1>
+        <ol class="sc-rail" aria-hidden="true">{layers.map((l) => <li class={l.colour} data-layer={l.id}><b>{l.letter}</b><span>{l.name}</span>{checks.filter((c) => c.layer === l.id).map((c) => <i data-dot={c.id}></i>)}</li>)}</ol></div>
+      <p class="sc-off">This page needs scripts to work out your level. You can still use it as a checklist: note your answers and bring them to your assessment. <a class="mark set" href="/book/">Book a free assessment</a></p>
+      <div class="sc-stage">
+        <section class="sc-step sc-start on" data-step="start" aria-labelledby="sc-h-start">
+          <div class="sc-say"><h2 id="sc-h-start" tabindex="-1">Where do you stand on each layer?</h2>
+            <p class="t4">Nine mirror checks, about three minutes. You get a level for ligaments, volume and lift, and the questions to bring to your assessment.</p>
+            <div class="row sc-go"><button class="btn" type="button" data-start><span>Start the check</span></button><p class="small soft">Each answer takes you to the next check. You can go back at any time.</p></div>
+            <p class="small soft">{guide}</p></div>
+          <div class="sc-need"><h3>Before you start</h3>
+            <ol>{setup.map(([a, b]) => <li><strong>{a}</strong><span class="soft">{b}</span></li>)}</ol>
+            <p class="small soft">{safety}</p></div>
+        </section>
+
+        <section class="sc-step sc-about" data-step="about" aria-labelledby="sc-h-about">
+          <div class="sc-say"><p class="sc-kick">About you</p><h2 id="sc-h-about" tabindex="-1">First, three things about you.</h2>
+            <p class="t4">None of them adds to your level. They change how the result should be read.</p>
+            <p class="small soft">{caution}</p></div>
+          <div class="sc-sets">{about.map((g) => <fieldset><legend>{g.q}{g.kind === 'many' && <span class="soft"> Choose any.</span>}</legend>
+            <div class="sc-chips">{g.options.map(([v, t, d]) => <label><input type={g.kind === 'many' ? 'checkbox' : 'radio'} name={g.id} value={v} /><span>{t}{d && <small>{d}</small>}</span></label>)}</div></fieldset>)}</div>
+        </section>
+
+        {checks.map((c, n) => { const l = of(c); return (
+          <section class={`sc-step sc-q ${l.colour}`} data-step={c.id} aria-labelledby={`sc-h-${c.id}`}>
+            <div class="sc-say"><p class="sc-kick"><b>{l.name}</b><span>{l.verb.toLowerCase()}</span><span>check {nth(c)} of 3</span></p>
+              <h2 id={`sc-h-${c.id}`} tabindex="-1">{c.q}</h2>
+              <div class="sc-how"><div id={`sc-how-${c.id}`}><p class="sc-label">How to check</p><p>{c.how}</p>{c.touch && <p class="small soft">{care}</p>}</div><CheckFace show={c.id} /></div></div>
+            <fieldset class="sc-opts" aria-describedby={`sc-how-${c.id}`}><legend class="sr">{c.q}</legend>
+              {steps.map((s, v) => <label class="sc-opt"><input type="radio" name={c.id} value={v} /><span><strong>{s}</strong>{c.opts[v]}<i class={`sc-pts p${v}`} aria-hidden="true"></i></span></label>)}
+              <label class="sc-opt quiet"><input type="radio" name={c.id} value="unsure" /><span><strong>{unsure.label}</strong>{unsure.text}</span></label>
+            </fieldset>
+          </section>); })}
+      </div>
+      <div class="sc-nav"><button class="btn line" type="button" data-back><span>Back</span></button><p class="sc-count"></p><button class="btn" type="submit" data-next><span>Next</span></button></div>
+    </form>
+
+    <article id="sc-result" class="sr-out" aria-labelledby="sr-h" hidden>
+      <p class="sr-print">AAA Clinics, LVL self-check. {clinics.map((c) => `${c.city} ${c.phone}`).join('. ')}. aaaclinics.com</p>
+      <header class="sr-head"><div><p class="sc-kick"><b>Your result</b><span data-r="date"></span><span data-r="code"></span></p><h2 id="sr-h" tabindex="-1">Your LVL level</h2></div>
+        <div class="row sr-top"><button class="mark set" type="button" data-change>Change an answer</button><button class="mark set" type="button" data-again>Start again</button></div></header>
+      <ol class="sr-layers" data-r="layers"></ol>
+      <div class="sr-start"><div><p class="sc-kick"><b>Where the method would start</b></p><div data-r="start"></div><div class="sr-notes" data-r="notes"></div></div>
+        <figure><CheckFace map label="A face drawing with the areas you flagged marked on it" /><figcaption class="small soft" data-r="cap"></figcaption></figure></div>
+      <div class="sr-two"><section><h3>Ask at your assessment</h3><ol data-r="ask"></ol></section><section><h3>Tell us when you come</h3><ul data-r="tell"></ul></section></div>
+      <div class="sr-end"><div class="row sr-acts"><a class="btn" href="/book/"><span>Book a free assessment</span></a><button class="btn line" type="button" data-print><span>Print or save as PDF</span></button><button class="btn line" type="button" data-copy><span>Copy the summary</span></button></div>
+        <p class="small soft">{guide} The first visit is thirty minutes and free, in Toronto or North Vancouver.</p><p class="small soft">{safety}</p></div>
+    </article>
+    <p class="sr" role="status" aria-live="polite" id="sc-live"></p>
+  </div></section>
+  <section class="cover paper day sec sc-faq" data-tone="day"><div class="wrap"><Faq items={faq} title="How this check works" /></div></section>
+  <Cta title="Bring your level. We will look at all three layers." />
+</Base>
+<script>import '../../scripts/selfcheck.js';</script>
+<style is:global>
+  /* The LVL self-check. One screen for each step on a tablet held sideways. The steps share one grid cell, so the screen keeps its height and nothing jumps.
+     Without scripts every step shows, one under the other, as a checklist. */
+  .sc { --c: var(--blue); padding: clamp(96px, 12vh, 150px) 0 clamp(18px, 3vh, 72px); min-height: 100svh; display: grid; align-items: center; } .sc .blue { --c: #416372; } .sc .gold { --c: #7d5c38; } .sc .ink { --c: var(--fg); }
+  .sc-form, .sr-out { width: 100%; max-width: 1320px; margin-inline: auto; }
+  .sc-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 28px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .sc-name { font-size: 1.32rem; letter-spacing: .055em; text-transform: uppercase; color: var(--gold); line-height: 1; padding-bottom: 5px; }
+  .sc-rail { display: flex; gap: clamp(18px, 3vw, 44px); } .sc-rail li { display: flex; align-items: center; gap: 7px; color: var(--fg-2); transition: color .4s, opacity .4s; opacity: .55; } .sc-rail b { font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: .8; margin-right: 2px; } .sc-rail span { font-size: .875rem; font-weight: 560; margin-right: 4px; }
+  .sc-rail i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; transition: box-shadow .35s var(--ease); } .sc-rail i.on { box-shadow: inset 0 0 0 5px currentColor; } .sc-rail i.at { outline: 1.5px solid currentColor; outline-offset: 2.5px; }
+  .sc-rail li.live, .sc-rail li.done { color: var(--c); opacity: 1; }
+  .sc-off { display: none; margin-top: 22px; } html:not(.js) .sc-off { display: block; } html:not(.js) :is(.sc-nav, .sc-rail, .sc-go) { display: none; }
+  .sc-stage { margin-top: clamp(20px, 3.2vh, 44px); } .sc-step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 26px clamp(30px, 5vw, 96px); align-items: start; padding-bottom: 8px; }
+  html:not(.js) .sc-step { padding-block: 34px; border-bottom: 1px solid var(--line); }
+  .js .sc-stage { display: grid; } .js .sc-step { grid-area: 1 / 1; visibility: hidden; opacity: 0; translate: 18px 0; } .js .sc-step.on { visibility: visible; opacity: 1; translate: 0 0; transition: opacity .5s var(--ease), translate .6s var(--ease); } .js .sc-form.rev .sc-step:not(.on) { translate: -18px 0; }
+  .sc-say { display: grid; gap: 18px; justify-items: start; } .sc-step h2 { font-size: clamp(2rem, 3.35vw, 3.5rem); line-height: 1.04; outline: 0; max-width: 15em; } .sc-start h2 { font-size: clamp(2.6rem, 5.4vw, 5.6rem); line-height: .98; max-width: 7.5em; }
+  .sc-kick { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: .925rem; font-weight: 560; color: var(--fg-2); } .sc-kick b { font-weight: 640; color: var(--c); } .sc-kick span::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 14px .28em 0; border-radius: 50%; background: currentColor; opacity: .7; }
+  .sc-go { gap: 14px 20px; margin-top: 6px; } .sc-go p { max-width: 17em; }
+  .sc-need h3, .sr-two h3, .sc-sets legend { font-size: 1.08rem; } .sc-need ol { margin: 12px 0 18px; counter-reset: n; } .sc-need li { display: grid; grid-template-columns: 2.2em 1fr; padding: 13px 0 14px; border-top: 1px solid var(--line); counter-increment: n; line-height: 1.4; } .sc-need li:last-child { border-bottom: 1px solid var(--line); }
+  .sc-need li::before { content: counter(n); grid-row: span 2; font-family: var(--serif); font-size: 1.7rem; line-height: 1; color: var(--gold); } .sc-need strong { font-weight: 600; }
+  .sc-how { display: grid; grid-template-columns: minmax(0, 1fr) clamp(120px, 15.5vw, 210px); gap: clamp(16px, 2vw, 28px); align-items: start; width: 100%; padding-top: 16px; border-top: 1px solid var(--line); } .sc-how div { display: grid; gap: 6px; } .sc-label { font-size: .925rem; font-weight: 640; color: var(--c); }
+  /* The face drawing: ink hairlines, marks in the colour of their layer. */
+  .cface { width: 100%; height: auto; overflow: visible; } .cface .skin path { stroke: var(--fg); stroke-width: 1.25; opacity: .74; } .cface .skin .faint { opacity: .3; } .cface .mk { stroke: var(--k); color: var(--k); stroke-width: 1.7; } .cface .l { --k: #416372; } .cface .v { --k: #8f6c45; } .cface .i { --k: var(--fg); }
+  .cface .dot { fill: currentColor; stroke: none; } .cface .ring { fill: var(--bg); stroke-width: 1.5; } .cface .wash { fill: currentColor; fill-opacity: .17; stroke-dasharray: 2.2 3.2; stroke-width: 1.3; } .cface .dots { stroke-dasharray: 1.5 4; } .cface .ghost { opacity: .5; stroke-dasharray: 2.5 3.5; } .cface .bold { stroke-width: 2.2; }
+  .cface [data-a] { opacity: 0; transition: opacity .6s var(--ease); } .cface [data-a].on { opacity: 1; }
+  /* Answers: real radio buttons under a card. The two small dots at the right are the points the answer carries. */
+  .sc-opts, .sc-sets fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } .sc-opts { display: grid; gap: 8px; }
+  .sc-opt { position: relative; display: block; cursor: pointer; } .sc-opt input, .sc-chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .sc-opt > span { position: relative; display: grid; gap: 1px; align-content: center; min-height: 72px; padding: 12px 58px 13px 54px; border-radius: 4px; background: rgb(255 255 255 / .46); color: var(--fg-2); font-size: .98rem; line-height: 1.36; transition: background-color .25s, box-shadow .25s; } .sc-opt strong { color: var(--fg); font-size: 1.08em; font-weight: 600; }
+  .sc-opt > span::before { content: ''; position: absolute; left: 20px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fg-2); transition: box-shadow .25s var(--ease); }
+  .sc-opt:hover > span { background: rgb(255 255 255 / .72); } .sc-opt input:checked + span { background: #fff; box-shadow: inset 0 0 0 1.5px var(--c); } .sc-opt input:checked + span::before { box-shadow: inset 0 0 0 5px var(--c); } .sc-opt input:focus-visible + span, .sc-chips input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .sc-opt.quiet > span { min-height: 50px; background: none; box-shadow: inset 0 0 0 1px var(--line); grid-template-columns: auto 1fr; gap: 0 10px; align-items: baseline; padding-right: 18px; } .sc-opt.quiet input:checked + span { background: rgb(255 255 255 / .6); box-shadow: inset 0 0 0 1.5px var(--fg-2); } .sc-opt.quiet input:checked + span::before { box-shadow: inset 0 0 0 5px var(--fg-2); }
+  .sc-pts { position: absolute; right: 20px; top: 50%; width: 22px; height: 8px; margin-top: -4px; color: var(--c); background: radial-gradient(circle at 4px 50%, transparent 2.4px, currentColor 2.6px 3.9px, transparent 4.1px), radial-gradient(circle at 18px 50%, transparent 2.4px, currentColor 2.6px 3.9px, transparent 4.1px); opacity: .8; }
+  .sc-pts.p1 { background: radial-gradient(circle at 4px 50%, currentColor 3.9px, transparent 4.1px), radial-gradient(circle at 18px 50%, transparent 2.4px, currentColor 2.6px 3.9px, transparent 4.1px); } .sc-pts.p2 { background: radial-gradient(circle at 4px 50%, currentColor 3.9px, transparent 4.1px), radial-gradient(circle at 18px 50%, currentColor 3.9px, transparent 4.1px); }
+  .sc-sets { display: grid; gap: clamp(16px, 2.6vh, 30px); } .sc-sets legend { padding: 0; margin-bottom: 11px; font-weight: 600; } .sc-sets legend span { font-weight: 400; }
+  .sc-chips { display: flex; flex-wrap: wrap; gap: 8px; } .sc-chips label { position: relative; cursor: pointer; } .sc-chips span { display: grid; align-content: center; min-height: 46px; padding: 8px 14px 9px; font-size: .98rem; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--line); background: rgb(255 255 255 / .3); font-weight: 540; line-height: 1.25; transition: background-color .25s, color .25s, box-shadow .25s; } .sc-chips small { font-size: .84rem; font-weight: 400; opacity: .8; }
+  .sc-chips label:hover span { box-shadow: inset 0 0 0 1.5px var(--fg); } .sc-chips input:checked + span { background: var(--fg); color: var(--bg); box-shadow: none; }
+  .sc-nav { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: clamp(12px, 2vh, 30px); padding-block: 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); } .sc-nav .btn { width: auto; min-width: 128px; } .sc-count { font-size: .925rem; font-weight: 560; color: var(--fg-2); text-align: center; }
+  .sc-form[data-at='start'] .sc-nav { visibility: hidden; } .sc-nav [aria-disabled='true'] { opacity: .38; } .sc-count.nudge { color: var(--fg); animation: sc-nudge .5s var(--ease); } @keyframes sc-nudge { 30% { translate: 7px 0; } 60% { translate: -4px 0; } }
+  .sc [hidden] { display: none !important; }
+
+  /* The result. Three columns, one for each letter, then where the method would start, then what to ask. */
+  .sr-out { outline: 0; padding-top: clamp(8px, 1.6vh, 24px); } .sr-print { display: none; } .sr-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 2px solid var(--fg); } .sr-head > div:first-child { display: grid; gap: 8px; } .sr-head h2 { font-size: clamp(2.3rem, 4.6vw, 4.6rem); outline: 0; } .sr-top { gap: 8px 26px; font-weight: 560; font-size: .98rem; } .sr-top button { min-height: 44px; }
+  .sr-layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(22px, 3.4vw, 60px); } .sr-layers > li { display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; padding: clamp(20px, 2.6vw, 36px) 0 0; align-content: start; }
+  .sr-letter { font-family: var(--serif); font-weight: 400; font-size: clamp(5.4rem, 10.5vw, 10.5rem); line-height: .74; color: var(--c); margin: 0 0 18px -.03em; } .sr-layers .gold .sr-letter { color: var(--gold); }
+  .sr-layers h3 { font-size: 1.08rem; display: flex; gap: 12px; align-items: baseline; } .sr-layers h3 span { font-weight: 400; color: var(--fg-2); font-size: .925rem; }
+  .sr-level { display: flex; align-items: center; gap: 14px; margin-top: 12px; max-width: none; } .sr-level strong { font-family: var(--serif); font-weight: 400; font-size: clamp(1.7rem, 2.5vw, 2.5rem); line-height: 1; letter-spacing: -.012em; color: var(--c); }
+  .sr-pegs { display: flex; align-items: center; flex: none; } .sr-pegs i { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--c); } .sr-pegs i + i { margin-left: 13px; position: relative; } .sr-pegs i + i::before { content: ''; position: absolute; right: 100%; top: 50%; width: 13px; height: 1.5px; margin-top: -.75px; background: var(--c); opacity: .5; } .sr-pegs i.on { box-shadow: inset 0 0 0 8px var(--c); } .sr-pegs.none i { box-shadow: none; border: 1.5px dashed var(--fg-2); }
+  .sr-says { margin-top: 12px; padding-bottom: 18px; } .sr-rows { border-top: 1px solid var(--line); } .sr-rows li { border-bottom: 1px solid var(--line); } .sr-rows button { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 8px 0 9px; line-height: 1.25; font-size: .98rem; } .sr-rows em { font-style: normal; font-weight: 600; white-space: nowrap; } .sr-rows button:hover span:first-child { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .sr-where { padding-top: 12px; color: var(--fg-2); font-size: var(--small); line-height: 1.45; } .sr-where b { color: var(--fg); font-weight: 600; }
+  .sr-start { display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 23vw, 300px); gap: 24px clamp(28px, 5vw, 96px); align-items: center; margin-top: clamp(30px, 4vw, 60px); padding: clamp(22px, 2.8vw, 40px) 0; border-block: 1px solid var(--line); } .sr-start > div { display: grid; gap: 12px; } .sr-start h3 { font-family: var(--serif); font-weight: 400; font-stretch: 100%; font-size: var(--t3); letter-spacing: -.012em; line-height: 1.06; max-width: 17em; text-wrap: balance; } .sr-start [data-r='start'] { display: grid; gap: 12px; } .sr-start [data-r='start'] p { font-size: var(--t4); line-height: 1.4; max-width: 34em; }
+  .sr-notes { display: grid; gap: 10px; } .sr-notes:empty { display: none; } .sr-notes p { padding-left: 18px; border-left: 2px solid var(--gold); max-width: 60ch; } .sr-notes .less { border-color: var(--fg); } .sr-notes strong { font-weight: 600; }
+  .sr-start figure { display: grid; gap: 8px; justify-items: center; text-align: center; } .sr-start figcaption { max-width: 16em; }
+  .sr-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px clamp(28px, 5vw, 96px); padding-block: clamp(26px, 3.4vw, 48px); } .sr-two ol, .sr-two ul { margin-top: 10px; } .sr-two li { padding: 11px 0 12px; border-top: 1px solid var(--line); line-height: 1.4; } .sr-two ol { counter-reset: q; } .sr-two ol li { display: grid; grid-template-columns: 2em 1fr; counter-increment: q; font-size: var(--t4); font-weight: 540; letter-spacing: -.012em; line-height: 1.25; } .sr-two ol li::before { content: counter(q); font-family: var(--serif); font-weight: 400; color: var(--gold); }
+  .sr-end { display: grid; gap: 14px; padding-top: clamp(20px, 2.6vw, 34px); border-top: 2px solid var(--fg); } .sr-end p { max-width: 78ch; } .sr-acts { margin-bottom: 8px; }
+  .sc.done { align-items: start; } .sc.done .sc-form { display: none; } .sr-start.solo { grid-template-columns: minmax(0, 1fr); } .sr-out:not([hidden]) { animation: sr-in .7s var(--ease); } @keyframes sr-in { from { opacity: 0; translate: 0 14px; } }
+
+  @media (max-width: 899px) {
+    .sc { padding-top: 96px; align-items: start; min-height: 0; } .sc-step, .sr-start { grid-template-columns: minmax(0, 1fr); } .js .sc-stage { display: block; } .js .sc-step { display: none; } .js .sc-step.on { display: grid; }
+    .sc-rail span { display: none; } .sc-rail { gap: 16px; } .sc-rail b { font-size: 1.7rem; } .sc-name { font-size: 1.12rem; white-space: nowrap; }
+    .sc-nav { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); } .sc-nav .btn { min-width: 104px; }
+    .sr-layers { grid-template-columns: minmax(0, 1fr); } .sr-layers > li { grid-row: auto; grid-template-rows: none; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; padding-bottom: 8px; } .sr-layers > li > * { grid-column: 2; } .sr-layers > li > .sr-letter { grid-column: 1; grid-row: 1 / span 3; font-size: 5.6rem; margin: 4px 0 0; min-width: .62em; } .sr-layers > li > :is(.sr-rows, .sr-where) { grid-column: 1 / -1; } .sr-says { padding-bottom: 16px; }
+    .sr-two { grid-template-columns: minmax(0, 1fr); } .sr-start figure { grid-template-columns: 132px minmax(0, 1fr); align-items: center; text-align: left; justify-items: start; gap: 18px; } .sr-acts .btn { width: 100%; }
+  }
+  @media (min-width: 600px) and (max-width: 899px) { .sc { padding-top: 116px; } .sr-start figure { grid-template-columns: 210px minmax(0, 1fr); gap: 28px; } .sc-q, .sc-about, .sc-start { gap: 30px; } .sc-how { grid-template-columns: minmax(0, 1fr) 170px; } .sc-start { padding-top: 12px; } .sr-layers > li > .sr-letter { font-size: 7rem; } .sr-acts .btn { width: auto; } }
+  @media (max-width: 599px) { .sc-name { font-size: .95rem; } .sc-rail { gap: 11px; } .sc-rail li { gap: 5px; } .sc-rail b { font-size: 1.5rem; margin-right: 1px; } .sc-rail i { width: 8px; height: 8px; } .sc-how { grid-template-columns: minmax(0, 1fr) 104px; gap: 14px; } .sc-step h2 { font-size: 1.86rem; } .sc-start h2 { font-size: 2.7rem; } .sc-opt > span { min-height: 62px; padding: 10px 46px 11px 46px; } .sc-opt > span::before { left: 15px; } .sc-pts { right: 14px; } .sc-opt.quiet > span { grid-template-columns: 1fr; padding-right: 14px; } .sc-say { gap: 14px; } .sc-stage { margin-top: 20px; } .sc-step { gap: 20px; } }
+  @media (min-width: 900px) and (max-height: 860px) { .sc-opt > span { min-height: 66px; padding-block: 10px 11px; } .sc-need li { padding-block: 10px 11px; } }
+  /* Print and "save as PDF": the result alone, on one sheet. A sheet is narrower than 900px, so the three columns are set again here by hand. */
+  @page { margin: 13mm 14mm; }
+  @media print {
+    .sc-form, .sc-faq, .cta, .sr-top, .sr-acts { display: none !important; } .sc { padding: 0; min-height: 0; display: block; } .sc .wrap { padding: 0; max-width: none; } .sr-out { max-width: none; padding: 0; font-size: 9pt; line-height: 1.32; animation: none !important; }
+    .sr-print { display: block; max-width: none; font-size: 8pt; padding-bottom: 5pt; } .sr-head { padding-bottom: 5pt; } .sr-head > div:first-child { gap: 3pt; } .sr-head h2 { font-size: 21pt; } .sr-head .sc-kick { font-size: 8.5pt; }
+    .sr-layers { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 18pt !important; } .sr-layers > li { grid-row: span 6 !important; grid-template-rows: subgrid !important; grid-template-columns: none !important; padding: 9pt 0 0 !important; }
+    .sr-layers > li > * { grid-column: auto !important; grid-row: auto !important; } .sr-layers > li > .sr-letter { font-size: 38pt !important; margin: 0 0 5pt !important; min-width: 0; } .sr-layers h3 { font-size: 10.5pt; } .sr-layers h3 span { font-size: 8.5pt; }
+    .sr-level { margin-top: 5pt; gap: 8pt; } .sr-level strong { font-size: 15pt; } .sr-pegs i { width: 9pt; height: 9pt; } .sr-pegs i + i { margin-left: 8pt; } .sr-pegs i + i::before { width: 8pt; } .sr-pegs i.on { box-shadow: inset 0 0 0 5pt var(--c); } .sr-says { margin-top: 4pt; padding-bottom: 6pt !important; }
+    .sr-rows button { min-height: 0; padding: 2.5pt 0; font-size: 8.5pt; } .sr-where { padding-top: 4pt; font-size: 8pt; }
+    .sr-start { grid-template-columns: minmax(0, 1fr) 104pt !important; gap: 0 24pt; margin-top: 8pt; padding: 8pt 0; break-inside: avoid; } .sr-start > div, .sr-start [data-r='start'] { gap: 5pt; } .sr-start .sc-kick { font-size: 8.5pt; } .sr-start h3 { font-size: 15pt; } .sr-start [data-r='start'] p { font-size: 9.5pt; max-width: none; } .sr-notes { gap: 4pt; } .sr-notes p { padding-left: 9pt; max-width: none; }
+    .sr-start figure { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 4pt !important; justify-items: center !important; text-align: center !important; } .sr-start figcaption { font-size: 7.5pt; max-width: none; }
+    .sr-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 24pt; padding-block: 8pt; break-inside: avoid; } .sr-two h3 { font-size: 10pt; } .sr-two ol, .sr-two ul { margin-top: 4pt; } .sr-two li { padding: 3pt 0; } .sr-two ol li { font-size: 9.5pt; grid-template-columns: 1.6em 1fr; }
+    .sr-end { padding-top: 6pt; gap: 3pt; break-inside: avoid; } .sr-end p { font-size: 7.5pt; max-width: none; }
+    .sr-pegs i, .sr-pegs i.on, .sr-pegs i + i::before, .cface .wash, .sr-notes p { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .cface [data-a] { transition: none; }
+  }
+  @media (forced-colors: active) { .sc-opt > span, .sc-chips span { border: 1px solid; } .sc-opt input:checked + span, .sc-chips input:checked + span { background: Highlight !important; color: HighlightText !important; forced-color-adjust: none; } .sr-pegs i.on { background: CanvasText; } }
+</style>
