@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Cta from '../components/Cta.astro';
+import Pair from '../components/Pair.astro';
+import { results } from '../data/results.js';
+import { bySlug } from '../data/treatments.js';
+const kinds = [...new Set(results.map((r) => r.t))];
+---
+<Base title="Before and after photos, Toronto and North Vancouver | AAA Clinics" desc="Before and after photos of AAA Clinics patients, by treatment. Results vary from person to person.">
+  <section class="page-top"><h1 class="t1 tt">Results</h1><p>Patients of this clinic, shown with their eyes covered or cropped. Lighting differs between some photos, and your result will be your own.</p>
+    <div class="row" role="group" aria-label="Filter by treatment" id="fl"><button class="mark t4 on" data-k="" aria-pressed="true">All</button>{kinds.map((k) => <button class="mark t4" data-k={k} aria-pressed="false">{bySlug[k].name}</button>)}</div></section>
+  <section class="wrap"><ul class="grid">{results.map((r) => <li data-k={r.t}><Pair r={r} /></li>)}</ul></section>
+  <Cta title="What would a plan for you look like?" />
+</Base>
+<script>const bs = [...document.querySelectorAll('#fl button')]; bs.forEach((b) => b.addEventListener('click', () => { bs.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); document.querySelectorAll('.grid li').forEach((l) => { l.hidden = !!b.dataset.k && l.dataset.k !== b.dataset.k; }); }));</script>
+<style>.tt { font-size: clamp(3rem, 13vw, 14rem); } #fl { margin-top: 40px; gap: 14px 30px; } #fl button { min-height: 44px; } .grid { columns: 3; column-gap: clamp(14px, 2vw, 32px); } .grid li { break-inside: avoid; margin-bottom: 44px; } .grid li[hidden] { display: none; } @media (max-width: 1000px) { .grid { columns: 2; } } @media (max-width: 600px) { .grid { columns: 1; } }</style>

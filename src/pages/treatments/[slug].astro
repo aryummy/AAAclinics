@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import Faq from '../../components/Faq.astro';
+import Pair from '../../components/Pair.astro';
+import Disc from '../../components/Disc.astro';
+import { treatments, groups } from '../../data/treatments.js';
+import { concerns } from '../../data/concerns.js';
+import { results } from '../../data/results.js';
+export const getStaticPaths = () => treatments.map((t) => ({ params: { slug: t.slug }, props: { t } }));
+const { t } = Astro.props;
+const group = groups.find((g) => g.id === t.group);
+const where = { v: 'In LVL, this belongs to volume. It is considered only where an assessment shows volume is missing.', i: 'In LVL, this belongs to lift. It is considered when tissue has dropped and needs moving, not filling.', skin: 'Skin is assessed alongside the three LVL layers. This works on the skin, so it will not fix a hollow or sagging.' }[t.layer];
+const rel = concerns.filter((c) => c.may.includes(t.slug));
+const pairs = results.filter((r) => r.t === t.slug).slice(0, 6);
+const others = treatments.filter((x) => x.group === t.group && x.slug !== t.slug);
+const schema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+---
+<Base title={`${t.name} in Toronto and North Vancouver | AAA Clinics`} desc={`${t.line} Who it may suit and what to weigh up first. AAA Clinics, Toronto and North Vancouver.`} schema={schema}>
+  <section class="hero-t wrap">
+    <div><p class="crumb"><a class="mark" href="/treatments/">Treatments</a> <span class="soft">/ {group.title}</span></p>
+      <h1 class="t1">{t.name}</h1><p class="t4">{t.line}</p>
+      <div class="row"><a class="btn" href="/book/"><span>Ask about it, free</span></a></div></div>
+    {!t.rx && <Disc slugs={[t.slug]} />}
+  </section>
+  <section class="cover paper day sec" data-tone="day"><div class="wrap">
+    <dl class="facts" data-in>{t.facts.map(([k, v]) => <div><dt class="soft">{k}</dt><dd class="t4">{v}</dd></div>)}</dl>
+    <div class="split body"><p class="t3 intro" data-in>{t.intro}</p>
+      <div class="info" data-in>
+        {!t.rx && t.group !== 'care' && <div><h2 class="t4">Where it sits in LVL</h2><p>{where} <a class="mark set" href="/lvl/">About LVL</a></p></div>}
+        {t.suits.length > 0 && <div><h2 class="t4">It may suit you if</h2><ul class="dots">{t.suits.map((s) => <li>{s}</li>)}</ul></div>}
+        <div class="weigh"><h2 class="t4">Weigh this up first</h2><ul class="dots">{t.weigh.map((s) => <li>{s}</li>)}</ul></div>
+        {t.areas.length > 0 && <div><h2 class="t4">Areas we treat</h2><p>{t.areas.join(', ')}.</p></div>}
+        {rel.length > 0 && <div><h2 class="t4">People often come in saying</h2><ul class="say">{rel.map((c) => <li><a class="mark set" href={`/assessment/?c=${c.id}`}>{c.say}</a></li>)}</ul></div>}
+      </div></div>
+  </div></section>
+  <section class="cover day sec" data-tone="day"><div class="wrap"><h2 data-in>{t.rx ? 'How it works here' : 'On the day'}</h2>
+    <ol class="steps-t">{t.steps.map(([a, b]) => <li data-in><h3>{a}</h3><p class="soft">{b}</p></li>)}</ol></div></section>
+  {pairs.length > 0 && <section class="cover day res" data-tone="day"><div class="wrap"><h2 data-in>Patients treated here</h2><ul class="pairs">{pairs.map((r) => <li class={r.dir}><Pair r={r} link={false} /></li>)}</ul><p class="small soft">Results vary, and lighting differs between some photos.</p></div></section>}
+  <section class="cover paper day sec" data-tone="day"><div class="wrap"><Faq items={t.faq} title="Questions" />
+    {others.length > 0 && <p class="others t4" data-in><span class="soft">Also in this group:</span> {others.map((o) => <a class="mark set" href={`/treatments/${o.slug}/`}>{o.name}</a>)}</p>}</div></section>
+  <Cta title={t.rx ? 'Ask us in person.' : 'Find out if it is right for your face.'} />
+</Base>
+<style>
+  .hero-t { --d: min(30vw, 54svh); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px clamp(24px, 4vw, 72px); padding-top: clamp(130px, 18vh, 200px); min-height: 78svh; } .hero-t > div { padding-bottom: clamp(48px, 8vh, 96px); display: grid; gap: 26px; justify-items: start; }
+  .hero-t h1 { font-size: clamp(2.7rem, 8vw, 9rem); } .hero-t .t4 { max-width: 25em; } .hero-t :global(.disc) { margin: 0 13px clamp(48px, 8vh, 96px) 0; } .crumb { font-weight: 540; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px clamp(20px, 3vw, 48px); } .facts div { border-top: 2px solid var(--fg); padding-top: 14px; } .facts dd { font-weight: 540; line-height: 1.22; }
+  .body { margin-top: clamp(56px, 8vw, 130px); } .intro { line-height: 1.14; letter-spacing: -.025em; text-wrap: pretty; } .info { display: grid; gap: 34px; } .info > div { display: grid; gap: 10px; }
+  .dots li { position: relative; padding: 4px 0 4px 24px; } .dots li::before { content: ''; position: absolute; left: 2px; top: .95em; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); } .weigh .dots li::before { background: var(--red); } .say li { padding: 5px 0; }
+  .steps-t { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 48px); margin-top: clamp(36px, 5vw, 72px); } .steps-t li { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 8px; align-content: start; }
+  .res { padding-bottom: clamp(72px, 10vw, 170px); } .pairs { columns: 3; column-gap: clamp(14px, 2vw, 30px); margin: clamp(36px, 5vw, 64px) 0 16px; } .pairs li { break-inside: avoid; margin-bottom: 34px; }
+  .others { margin-top: clamp(56px, 7vw, 110px); display: flex; flex-wrap: wrap; gap: 10px 24px; max-width: none; }
+  @media (max-width: 900px) { .hero-t { --d: min(58vw, 44svh, 340px); grid-template-columns: 1fr; min-height: 0; } .hero-t :global(.disc) { justify-self: center; order: -1; margin: 0; } .hero-t > div { padding-bottom: 48px; } .facts, .steps-t { grid-template-columns: 1fr 1fr; } .pairs { columns: 2; } } @media (max-width: 560px) { .steps-t { grid-template-columns: 1fr; } .pairs { columns: 1; } }
+</style>

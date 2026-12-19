@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import Cta from '../components/Cta.astro';
+import Faq from '../components/Faq.astro';
+import { clinics } from '../data/site.js';
+const faq = [
+  ['Can I cancel?', 'The monthly plan can be cancelled with one month of notice. The annual plan runs for 12 months.'],
+  ['Why are the two clinics priced differently?', 'Costs differ between the two cities. The member price is $3.99 a unit in Toronto and $4.99 a unit in Vancouver.'],
+  ['Do I need to join to be assessed?', 'No. The consultation is free for everyone. Join only if the numbers work for you.'],
+  ['Who performs the injections?', 'Injectors certified by the Canadian Board of Aesthetic Medicine, which Dr. Akef chairs.'],
+];
+---
+<Base title="Membership in Toronto and North Vancouver | AAA Clinics" desc="AAA Clinics membership: $29 a month or $299 a year for member pricing on Botox. Work out whether it pays for itself.">
+  <section class="page-top"><h1 class="t1 tt">Membership</h1><p>One member price on Botox, all year. Here are the numbers, including when it is not worth it.</p></section>
+  <section class="wrap plans"><article><h2 class="t3">Monthly</h2><p class="big t1 num">$29</p><p class="soft">a month. Cancel with one month of notice.</p></article><article><h2 class="t3">Annual</h2><p class="big t1 num">$299</p><p class="soft">a year. $49 less than twelve monthly payments. Includes priority scheduling.</p></article></section>
+  <section class="cover paper day sec" data-tone="day"><div class="wrap split">
+    <div><h2 data-in>Does it pay for itself?</h2><p class="t4" data-in style="margin-top:24px">Set the units you expect to use in a year. If you do not know, ask at your free consultation before you join.</p></div>
+    <div class="calc" data-in><table><caption class="sr">Price per unit</caption><thead><tr><th scope="col">Botox, per unit</th><th scope="col">Regular</th><th scope="col">Member</th></tr></thead><tbody>{clinics.map((c) => <tr><th scope="row">{c.city}</th><td class="num">$7.99</td><td class="num"><strong>{c.memberUnit}</strong></td></tr>)}</tbody></table>
+      <label for="u">Units in a year <output id="uo" class="t3 num">60</output></label><input id="u" type="range" min="10" max="240" step="5" value="60" />
+      <fieldset><legend class="sr">Clinic</legend>{clinics.map((c, i) => <label class="r"><input type="radio" name="cl" value={c.memberUnit.slice(1)} checked={i === 0} /> {c.city}</label>)}</fieldset>
+      <dl class="num"><div><dt>Without membership</dt><dd id="a"></dd></div><div><dt>Annual plan plus member price</dt><dd id="b"></dd></div><div class="tot"><dt id="vt"></dt><dd id="v"></dd></div></dl>
+      <p class="small soft">Before any applicable tax. Prices from the clinic, December 2026.</p></div>
+  </div></section>
+  <section class="cover day sec" data-tone="day" style="padding-bottom:0"><div class="wrap"><Faq items={faq} title="Good to know" /></div></section>
+  <Cta title="Start with the free consultation." text="It is free whether or not you join." />
+</Base>
+<script>
+  const $ = (s) => document.querySelector(s) as any; const m = (n) => `$${n.toFixed(2)}`;
+  const run = () => { const u = +$('#u').value, p = +$('[name=cl]:checked').value, a = u * 7.99, b = 299 + u * p, d = a - b; $('#uo').textContent = u; $('#a').textContent = m(a); $('#b').textContent = m(b); $('#vt').textContent = d >= 0 ? 'You would save' : 'You would pay more, by'; $('#v').textContent = m(Math.abs(d)); $('.tot').classList.toggle('no', d < 0); };
+  document.querySelectorAll('#u, [name=cl]').forEach((n) => n.addEventListener('input', run)); run();
+</script>
+<style>
+  .tt { font-size: clamp(2.8rem, 11.5vw, 13rem); } .plans { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.4vw, 22px); padding-bottom: clamp(64px, 9vw, 140px); } .plans article { border-top: 2px solid var(--fg); padding-top: 20px; } .big { font-size: clamp(4.4rem, 13vw, 14rem); margin: 18px 0 14px; }
+  .calc { display: grid; gap: 26px; } table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 13px 0; border-bottom: 1px solid var(--line); font-weight: 480; } thead th { color: var(--fg-2); font-size: .95rem; } td, th:not(:first-child) { text-align: right; width: 24%; } td strong { font-size: 1.12em; }
+  label[for='u'] { display: flex; justify-content: space-between; align-items: baseline; font-weight: 560; } input[type='range'] { width: 100%; height: 44px; accent-color: #416372; margin: -20px 0 0; } fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 24px; } .r { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; } .r input { width: 20px; height: 20px; accent-color: #416372; }
+  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); } .tot { font-size: var(--t4); font-weight: 600; border-top: 2px solid var(--fg); } .tot dd { color: #17714a; } .tot.no dd { color: var(--red); } @media (max-width: 560px) { .plans { grid-template-columns: 1fr; gap: 48px; } }
+</style>

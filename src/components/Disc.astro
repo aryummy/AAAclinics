@@ -1,0 +1,11 @@
+---
+// One or more product pictures in a round sand disc. With several, the first shows and a page script swaps them (class "on").
+import { products } from '../data/products.js';
+const { slugs, lazy = false } = Astro.props;
+const list = slugs.filter((s) => products[s]);
+---
+{list.length > 0 && <figure class="disc" data-in>
+  {list.map((s, i) => { const p = products[s], [w, h] = p.cut || [1200, 1200], [ox, oy, z] = p.at || []; return (
+    <span class:list={['lens', { cut: p.cut, tall: p.cut && h > w, on: i === 0 }]} data-s={s}><img style={z ? `--ox:${ox}%;--oy:${oy}%;--z:${z}` : undefined} src={`/img/products/${s}.webp`} alt={list.length > 1 ? '' : p.alt} width={w} height={h} loading={lazy || i > 0 ? 'lazy' : undefined} /></span>
+  ); })}
+</figure>}

@@ -1,0 +1,254 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import Faq from '../../components/Faq.astro';
+import { layers, ligaments, zones, lifts } from '../../data/lvl.js';
+// marks on the three 740 x 925 card pictures, one woman per card, each set drawn to her own face
+const f = (n) => +n.toFixed(1), at = (x, y) => `left:${f(x / 7.4)}%;top:${f(y / 9.25)}%`;
+const two = (s) => { const w = s.split(' '), h = Math.ceil(w.length / 2); return w.length > 1 ? [w.slice(0, h).join(' '), w.slice(h).join(' ')] : [s]; }; // long names sit on two lines
+// 1 ligaments: the eight anchors in the order of data/lvl.js, then the fibres strung between them (from, to, bow): one run around the cheek and a branch under the eye
+const pegs = [[340, 238], [356, 316], [258, 366], [222, 414], [345, 412], [270, 504], [268, 586], [440, 530]];
+const ties = [[0, 1, -9], [1, 4, -12], [4, 7, -24], [7, 6, -18], [6, 5, 9], [1, 2, -20], [2, 3, 5]].map(([a, b, bow]) => {
+  const [x0, y0] = pegs[a], [x1, y1] = pegs[b], l = Math.hypot(x1 - x0, y1 - y0), s = Math.min(13, Math.max(7, l * .12)); // three strands that pinch together at each anchor
+  return [0, -1, 1].map((k) => `M${x0} ${y0}Q${f((x0 + x1) / 2 - (y1 - y0) / l * (bow + k * s))} ${f((y0 + y1) / 2 + (x1 - x0) / l * (bow + k * s))} ${x1} ${y1}`);
+});
+// 2 volume: each area is a soft outline around a high point, with contour rings stepping in toward it like a map of height
+const loop = (p) => p.map((b, i) => { const n = p.length, a = p[(i + n - 1) % n], c = p[(i + 1) % n], d = p[(i + 2) % n]; return `${i ? '' : `M${f(b[0])} ${f(b[1])}`}C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (d[0] - b[0]) / 6)} ${f(c[1] - (d[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; }).join('') + 'Z';
+const areas = [
+  [[262, 379], [1, .64, .34], [[208, 365], [240, 372], [276, 372], [308, 362], [322, 368], [300, 387], [262, 395], [226, 387]]], // under the eyes
+  [[194, 456], [1, .64, .34], [[184, 432], [197, 441], [209, 462], [211, 484], [201, 491], [190, 474], [182, 452]]], // around the nose
+  [[213, 549], [1, .64, .34], [[214, 524], [232, 535], [238, 560], [228, 586], [208, 598], [192, 589], [198, 566], [204, 542]]], // corner of the mouth and chin
+  [[344, 254], [1, .64, .34], [[338, 222], [358, 236], [365, 262], [356, 288], [338, 296], [326, 276], [328, 246]]], // temples
+  [[390, 448], [1, .74, .5, .27], [[378, 404], [400, 412], [418, 444], [424, 484], [414, 522], [396, 534], [376, 510], [364, 470], [364, 432]]], // side of the face
+].map(([[px, py], rings, pts]) => rings.map((t) => loop(pts.map(([x, y]) => [px + (x - px) * t, py + (y - py) * t]))));
+// 3 lift: tail, bend, head, then how far the two lower strands hang at the tail and at the bend. The lowest is dotted: where it was. The top one is where it goes.
+const arrows = [[214, 611, 345, 620, 448, 520, 4, 17], [296, 520, 372, 500, 424, 420, 12, 5], [232, 440, 312, 424, 380, 346, 12, 5], [236, 238, 292, 236, 330, 190, 10, 4]].map(([x0, y0, cx, cy, x1, y1, s0, s1]) => {
+  const t = Math.atan2(y1 - cy, x1 - cx), c = Math.cos(t), s = Math.sin(t), p = (along, out) => `${f(x1 + c * along - s * out)} ${f(y1 + s * along + c * out)}`; // the head follows the end of the curve
+  return { run: [0, 1, 2].map((k) => `M${x0} ${y0 + s0 * k}Q${cx} ${cy + s1 * k} ${x1} ${y1}`), head: `M${p(9, 0)}L${p(-14, 7.5)}L${p(-8, 0)}L${p(-14, -7.5)}Z`, x0, y0, x1, y1 };
+});
+// callouts: name, where it leaves the mark, the height of its shelf, where the shelf ends. Words over hair are white. 'dk' is for words on skin or backdrop, which need ink.
+const tags = [
+  [[ligaments[0][1], 340, 224, 184, 396], [ligaments[7][1], 440, 546, 612, 494, 'dk'], [ligaments[6][1], 268, 602, 692, 336, 'dk']],
+  [[zones[3][1], 346, 212, 174, 404], [zones[4][1], 398, 546, 598, 462]],
+  [[lifts[2], 344, 172, 156, 398], [lifts[1], 388, 322, 260, 420], [lifts[0], 350, 628, 680, 392, 'dk']],
+].map((c) => c.map(([name, x0, y0, y1, x2, cls = '']) => ({ words: two(name), d: `M${x0} ${y0}V${y1}H${x2}`, x: x2, y: y1, cls })));
+const faq = [
+  ['Is LVL a treatment?', 'It is a treatment plan that starts with an assessment.'],
+  ['Will I need all three layers treated?', 'Often not. Every patient is assessed in all three. The plan then follows your own type of ageing, and some layers may need nothing.'],
+  ['Does it replace a surgical facelift?', 'No. Non-surgical treatment has limits. If your assessment shows more sagging than it can help with, we will say so.'],
+  ['What is the evidence?', 'LVL is how we plan, so the evidence belongs to each treatment in your plan. Ask us about it for any of them. That is a fair question.'],
+];
+---
+<Base title="The LVL method: ligaments, volume, lift" desc="LVL is how we read a face before treating it: what holds it up, what it has lost and what has dropped. See each layer on a 3D face." stage>
+  {/* The tall, pinned sections belong to the page with the 3D head (html.head-on, set by the script below once the head is up). If the head already came up in this visit, start that way, so going back or reloading lands in the same place. */}
+  <script is:inline>try { if (sessionStorage.getItem('aaa-head')) document.documentElement.classList.add('head-on'); } catch (e) {}</script>
+  <section id="l-top" data-tone="day">
+    <div class="over wrap page-top"><h1 class="t1">LVL</h1><p class="t3 sub">Ligaments, volume, lift. Three layers, read in order, before anyone picks a treatment.</p>
+      <div class="row" style="margin-top:36px"><a class="btn" href="#ligaments"><span>See the three layers</span></a><a class="btn line" href="/book/"><span>Book an assessment</span></a></div></div>
+    <img class="still l-still" src="/img/head/ligaments.webp" alt="" width="900" height="1000" />
+  </section>
+
+  <section id="compare" data-tone="day">
+    <div class="over wrap"><div class="cmp">
+      <h2>Bigger is not the same as higher.</h2>
+      <p class="t4">It is a common mistake: treating volume loss everywhere, and adding more to chase a lift.<span class="try go"> Keep scrolling.</span><span class="try tap"> Try it.</span></p>
+      <div class="switch" role="radiogroup" aria-label="Compare approaches">
+        <label><input type="radio" name="cmp" value="now" checked /><span><strong>Before any treatment</strong>Some volume lost, some tissue dropped.</span></label>
+        <label><input type="radio" name="cmp" value="fill" /><span><strong>Filler only</strong>Fuller, rounder, and still low at the jaw.</span></label>
+        <label><input type="radio" name="cmp" value="lvl" /><span><strong>All three layers</strong>Support first, then volume where it is missing, then position.</span></label>
+      </div>
+      <p class="small soft">An exaggerated 3D illustration, made to show the idea. It is not a patient and not a predicted result.</p>
+    </div></div>
+  </section>
+
+  {layers.map((l, i) => { const all = [ligaments, zones][i], wide = all && all.length % 2 ? all.reduce((a, b) => (b[1].length > a[1].length ? b : a)) : null, list = all && [...all.filter((x) => x !== wide), ...(wide ? [wide] : [])], rows = list && Math.floor(list.length / 2); /* two columns that read down, then across. With an odd number of names the longest goes last and runs the full width. */ return (
+    <section id={l.id} class="layer" data-tone={i === 1 ? 'night' : 'day'}>
+      <div class="back" aria-hidden="true"><b class="giant">{l.letter}</b></div>
+      <div class="over wrap"><div class={`col ${l.colour}`}>
+        <p class="t4 verb">{l.verb}</p>
+        <h2>{l.name}</h2>
+        <p class="t4">{l.lead}</p>
+        <p>{l.body}</p>
+        <img class="still" src={`/img/head/${l.id}.webp`} alt={i === 0 ? 'Illustration of the muscles, tendons and ligaments under one side of the face' : `Face marked for ${l.name.toLowerCase()}`} width="900" height="1000" loading="lazy" />
+        {list && <ul class="pick" data-kind={i ? 'zone' : 'lig'} aria-label={i ? 'Where volume is lost' : 'The eight ligament areas'} style={`--rows:${rows}`}>{list.map(([id, t], n) => <li class:list={{ wide: list[n] === wide, end: n === list.length - 1 || (!wide && n === rows - 1) }}><button type="button" data-id={id}>{t}</button></li>)}</ul>}
+      </div></div>
+    </section>); })}
+
+  <section class="cover paper day sec" data-tone="day"><div class="wrap">
+    <h2 data-in>Three questions, in this order.</h2>
+    <ol class="order" tabindex="0" aria-label="The three questions">{layers.map((l, i) => (
+      <li data-in class={l.colour} style={`--i:${i}`}>
+        <div class="card"><img src={`/img/model/card-${l.id}.webp`} alt="" width="740" height="925" loading="lazy" />
+          <svg class="lum" viewBox="0 0 740 925" aria-hidden="true">
+            {i === 0 && <><defs><radialGradient id="lv-halo"><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".3" stop-color="#e6f6f7" stop-opacity=".34" /><stop offset="1" stop-color="#cfeef2" stop-opacity="0" /></radialGradient></defs>
+              {pegs.map(([x, y], n) => <circle class="gl" cx={x} cy={y} r="31" fill="url(#lv-halo)" style={`--d:${f(.7 + n * .08)}s`} />)}</>}
+            {i === 1 && <><defs><radialGradient id="lv-vol"><stop offset="0" stop-color="#fffaf0" stop-opacity=".76" /><stop offset=".55" stop-color="#ffe6b4" stop-opacity=".4" /><stop offset="1" stop-color="#ffd998" stop-opacity="0" /></radialGradient><filter id="lv-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter><filter id="lv-aura" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" /></filter></defs>
+              {areas.map((rings, n) => <g class="gl swell" style={`--d:${f(n * .16)}s`}><path class="aura" d={rings[0]} filter="url(#lv-aura)" /><path d={rings[0]} fill="url(#lv-vol)" filter="url(#lv-soft)" /></g>)}</>}
+            {i === 2 && <><defs><filter id="lv-trail" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>{arrows.map((a, n) => <linearGradient id={`lv-run${n}`} gradientUnits="userSpaceOnUse" x1={a.x0} y1={a.y0} x2={a.x1} y2={a.y1}><stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset=".4" stop-color="#fff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" /></linearGradient>)}</defs>
+              {arrows.map((a, n) => <path class="gl trail" d={a.run[0]} stroke={`url(#lv-run${n})`} filter="url(#lv-trail)" style={`--d:${f(.9 + n * .16)}s`} />)}</>}
+          </svg>
+          <svg class="plate" viewBox="0 0 740 925" aria-hidden="true"><defs><filter id={`lv-edge${i}`} filterUnits="userSpaceOnUse" x="0" y="0" width="740" height="925" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b" /><feFlood flood-color="#4a2408" flood-opacity={i === 2 ? '.7' : '.5'} /><feComposite in2="b" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter>{i === 1 && <linearGradient id="lv-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset=".55" stop-color="#fff3dc" stop-opacity=".72" /><stop offset="1" stop-color="#fff3dc" stop-opacity=".26" /></linearGradient>}</defs><text x="26" y="800">{l.letter}</text><g class="fx" filter={`url(#lv-edge${i})`}>
+            {i === 0 && <>{ties.map((strands, n) => strands.map((d, k) => <path class={`ln dr${k ? ' fine' : ''}`} pathLength="1" d={d} style={`--d:${f(n * .09 + (k ? .12 : 0))}s`} />))}
+              {pegs.map(([x, y], n) => <circle class="pt peg" cx={x} cy={y} r="5.4" style={`--d:${f(.55 + n * .08)}s`} />)}</>}
+            {i === 1 && areas.map((rings, n) => rings.map((d, k) => <path class="ln dr area" pathLength="1" d={d} stroke="url(#lv-rim)" style={`--d:${f(n * .14 + (rings.length - 1 - k) * .18)}s;--o:${f(.5 + .45 * k / (rings.length - 1))}`} />))}
+            {i === 2 && arrows.map((a, n) => <g class="arrow"><path class="ln was" d={a.run[2]} style={`--d:${f(n * .12)}s`} /><path class="ln dr fine" pathLength="1" d={a.run[1]} stroke={`url(#lv-run${n})`} style={`--d:${f(.4 + n * .16)}s`} /><path class="ln dr" pathLength="1" d={a.run[0]} stroke={`url(#lv-run${n})`} style={`--d:${f(.5 + n * .16)}s`} /><path class="pt" d={a.head} style={`--d:${f(1.2 + n * .16)}s`} /></g>)}
+            {tags[i].map((t, n) => <g class={`ldr ${t.cls}`}><path class="ln dr" pathLength="1" d={t.d} style={`--d:${f(1.2 + n * .14)}s`} /><circle class="pt" cx={t.x} cy={t.y} r="3.6" style={`--d:${f(1.6 + n * .14)}s`} /></g>)}
+          </g></svg>
+          {tags[i].map((t, n) => <span class={`cap ${t.cls}`} style={`${at(t.x, t.y)};--d:${f(1.6 + n * .14)}s`} aria-hidden="true">{t.words.map((w) => <span>{w}</span>)}</span>)}</div>
+        <p class="step">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p>
+        <h3>{l.question}</h3><p class="soft">{l.id === 'ligaments' ? 'If support has gone, anything added on top has less to rest on.' : l.id === 'volume' ? 'If nothing is missing, nothing is added.' : 'If it needs moving, filling it will not help.'}</p></li>))}</ol>
+    <p class="small soft order-note">The marks show the idea, not exact positions.</p>
+    <div class="faq-wrap"><Faq items={faq} /></div>
+  </div></section>
+  <Cta title="See which layers matter for you." photo />
+</Base>
+<script>
+import { mountStage, progress } from '../../scripts/stage.js';
+const R = { x: 0.2, y: 0.0, scale: 1.12 }, M = { x: 0, y: 0.215, scale: 0.6 }, L = { x: 0.275, y: 0.075, scale: 0.98 }, V = { x: 0.205, y: 0.07, scale: 0.72 };
+// Phones and upright tablets: the text of #compare and of each layer is held at the foot of the screen, so the head is sized to sit above it, as large as the width allows (w, in screen widths).
+// In screen heights, the crown is .379 x scale above the head's centre, the chin .191 x scale below it and the base of the neck about .41 x scale below it.
+const above = (el, x, w) => (H) => { const room = (innerHeight - document.querySelector(`${el} .over`).offsetHeight) / H, scale = Math.max(0.34, Math.min(0.8, w * innerWidth / H, (room - 0.055) / 0.7)); return { x, y: 0.445 - 0.379 * scale, scale }; };
+const CM = above('#compare', 0, 1.31), LM = above('#ligaments', 0.1, 1.17), VM = above('#volume', 0, 1.212), TM = above('#lift', 0.1, 1.17); // the layers leave room beside the head for their letter and, in Volume, for the ring
+// #compare in a wide window: the head stands beside the text at R. In a window that is tall for its width (an upright 12.9 inch iPad) R would put the cheek on the text and
+// the shoulder off the screen, so there the head is made smaller and moved until it fits between the text and the edge. From its centre, in scale x screen heights,
+// the near cheek reaches .2625 at its fullest and the far shoulder .33. The stylesheet uses the same .2625 to size the text column, so the usual windows keep R exactly.
+const tall = () => document.getElementById('stage').clientHeight || innerHeight;
+const CW = () => { const W = innerWidth, H = tall(), left = document.querySelector('.cmp').getBoundingClientRect().right + 16, scale = Math.max(0.5, Math.min(R.scale, (W - 12 - left) / (0.5925 * H))); return { ...R, yaw: -0.5, scale, x: Math.max(left + 0.2625 * scale * H, Math.min((0.5 + R.x) * W, W - 12 - 0.33 * scale * H)) / W - 0.5 }; };
+// A layer in a wide window: the head keeps its place beside the text. Where the window is tall for its width it is only made smaller, so that against the room beside
+// the text it is never bigger than on a 4:3 screen (k is that room over the head's size there). Wider windows keep the size given.
+// Volume's ring reaches .4 x scale screen heights from the head's centre (ring), and has to stop short of the text as well.
+const lay = (el, off, s, m, k, ring = 0) => ({ el, at: 0, off, m, get s() { const W = innerWidth, H = tall(), right = document.querySelector(`${el} .col`).getBoundingClientRect().right; return { ...s, scale: Math.min(s.scale, (W - right) / (k * H), ring ? ((0.5 + s.x) * W - right - 16) / (ring * H) : 9) }; } });
+// The layer keys count from the top of their section (at: 0), in screen heights. On a phone a layer is 160svh with its text held at the foot of the screen for the first 60svh, so every key lands while the text is still.
+const keys = [
+  { el: '#l-top', at: 0, s: { ...R, x: 0.22, yaw: 0.5, y: -0.06, fog: 0.8, halo: 0, open: 1, lig: 1 }, m: (H) => ({ x: 0.04, scale: 0.6, y: Math.min(-0.32, 0.5 - (document.querySelector('#l-top .row').getBoundingClientRect().bottom + scrollY + 14) / H - 13.9 * 0.6 / 36.67) }) },
+  { el: '#l-top', at: 1, off: 0.4, s: { ...R, yaw: 0, fog: 0.5 }, m: M },
+  { el: '#compare', at: 0, off: -0.15, get s() { return CW(); }, m: CM }, { el: '#compare', at: 1, off: 0.2, get s() { return CW(); }, m: CM }, // read again each time the stage measures
+  lay('#ligaments', -0.3, { ...L, yaw: 0.6, hollow: .7, sag: .7, open: 0.15, lig: 0 }, LM, 0.72), lay('#ligaments', 0.15, { ...L, yaw: 0.66, hollow: .7, sag: .7, open: 1, lig: 1 }, LM, 0.72), lay('#ligaments', 0.4, { ...L, yaw: 0.62, hollow: .7, sag: .7, open: 1, lig: 1 }, LM, 0.72),
+  lay('#volume', -0.3, { ...V, yaw: 0.62, hollow: 1, sag: 1, halo: 0.8 }, VM, 0.98, 0.4), lay('#volume', 0.15, { ...V, yaw: 0.68, hollow: 1, sag: 1, vol: 1, halo: 1 }, VM, 0.98, 0.4), lay('#volume', 0.4, { ...V, yaw: 0.6, hollow: 0, sag: 1, vol: 1, halo: 1 }, VM, 0.98, 0.4),
+  lay('#lift', -0.3, { ...L, yaw: 0.66, sag: 1 }, TM, 0.72), lay('#lift', -0.04, { ...L, yaw: 0.7, sag: 0.9, lift: 1 }, TM, 0.72), lay('#lift', 0.2, { ...L, yaw: 0.72, sag: 0, lift: 1 }, TM, 0.72), lay('#lift', 0.5, { ...L, yaw: 0.6, sag: 0, lift: 1 }, TM, 0.72), // the arrows rise first, then the skin follows them back up and stays there
+];
+const head = await mountStage(keys);
+const root = document.documentElement, secs = [...document.querySelectorAll('main > section')], held = [...document.querySelectorAll('#compare, .layer')];
+const states = { now: { hollow: 1, sag: 1 }, fill: { hollow: -1, sag: 1.08 }, lvl: { hollow: 0.05, sag: 0 } };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const cmp = document.querySelector('#compare'), radios = [...cmp.querySelectorAll('[name=cmp]')], mid = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * 0.75 && r.bottom > innerHeight * 0.45; };
+// Where the stylesheet pins #compare, scrolling chooses the option: each owns a third of the pinned stretch. Picking one by hand
+// scrolls to the middle of its third, and until the page gets there (or the reader scrolls) that pick is the one shown.
+let pinned = false, goal = -1, timer = 0, place = null;
+const size = () => held.forEach((s) => s.style.setProperty('--blk', `${s.querySelector('.over').offsetHeight}px`)); // the stylesheet keeps a held text block whole on a short screen with this
+const mode = () => { pinned = !!head && getComputedStyle(cmp.querySelector('.over')).position === 'sticky'; if (!pinned) { goal = -1; radios.forEach((r) => r.nextElementSibling.style.removeProperty('--f')); } };
+// The pinned sections change the height of the page when they come on (the head arrives) and when the screen is turned or resized. mark() notes the section under the middle
+// of the screen and how many screens the reader is into it; back() puts them there again if the page has changed height since. It only ever runs on those two occasions, never on a scroll.
+const mark = () => { const s = secs.find((n) => n.getBoundingClientRect().bottom > innerHeight / 2); place = s ? [s, -s.getBoundingClientRect().top / innerHeight, root.scrollHeight, pinned ? progress(cmp) : -1, s.offsetHeight / innerHeight] : null; };
+const jump = (y) => { if (window.__lenis) { window.__lenis.resize(); window.__lenis.scrollTo(y, { immediate: true, force: true }); } else scrollTo(0, y); };
+const back = () => {
+  if (!place || scrollY < 2 || Math.abs(root.scrollHeight - place[2]) < 2) return;
+  const [s, off, , p, was] = place, r = s.getBoundingClientRect(), screens = r.height / innerHeight;
+  const to = off <= 0 ? off // still arriving
+    : s === cmp && pinned ? (p < 0 ? (radios.findIndex((x) => x.checked) + 0.5) / 3 * (screens - 1) : p < 1 ? p * (screens - 1) : screens - 1 + Math.max(0, off - was + 1)) // the same option as before
+    : held.includes(s) ? Math.min(off, Math.max(0, screens - 1)) : off * screens / was;
+  jump(r.top + scrollY + to * innerHeight);
+};
+const step = () => {
+  if (!pinned) return;
+  const p = progress(cmp), at = Math.min(2, Math.floor(p * 3));
+  if (at === goal) goal = -1;
+  if (goal < 0 && !radios[at].checked) { const had = radios.includes(document.activeElement); radios[at].checked = true; if (had) radios[at].focus({ preventScroll: true }); } // keyboard focus goes with the option
+  radios.forEach((r, i) => r.nextElementSibling.style.setProperty('--f', Math.min(1, Math.max(0, p * 3 - i)).toFixed(3)));
+};
+const picks = [...document.querySelectorAll('.pick')]; let was = '';
+const sync = () => {
+  if (!head) return;
+  step();
+  if (mid(cmp)) { was = 'cmp'; head.focus(null); head.override(states[radios.find((r) => r.checked).value]); return; }
+  const list = picks.find((ul) => ul.querySelector('.on') && mid(ul.closest('section')));
+  if (list) { was = 'pick'; const on = list.querySelector('.on'); const k = list.dataset.kind; head.focus({ ligs: k === 'lig' ? [on.dataset.id] : [], zones: k === 'zone' ? [on.dataset.id] : [] }, 1.35); head.override(k === 'lig' ? { open: 1, lig: 1 } : { vol: 1 }); }
+  else if (was) { was = ''; head.focus(null); head.override({}); }
+};
+const drop = () => { if (goal < 0) return; goal = -1; clearTimeout(timer); requestAnimationFrame(sync); };
+radios.forEach((r, i) => r.addEventListener('change', () => {
+  if (pinned) {
+    const y = cmp.getBoundingClientRect().top + scrollY + (cmp.offsetHeight - innerHeight) * (i + 0.5) / 3;
+    goal = i; clearTimeout(timer); timer = setTimeout(drop, 2500);
+    if (window.__lenis) window.__lenis.scrollTo(y); else scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' });
+  }
+  sync();
+}));
+['wheel', 'touchmove', 'keydown'].forEach((e) => addEventListener(e, drop, { passive: true })); // the reader took over: follow the scroll again. Nothing here blocks or redirects it.
+picks.forEach((ul) => {
+  const set = (b) => { ul.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); sync(); }; let again = null;
+  ul.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && set(b)); b.addEventListener('focus', () => set(b)); b.addEventListener('pointerdown', (e) => { again = e.pointerType !== 'mouse' && b.classList.contains('on') ? b : null; }); b.addEventListener('click', () => { set(again === b ? null : b); again = null; }); if (!head) b.disabled = true; });
+  ul.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && !ul.contains(document.activeElement) && set(null));
+});
+// The head is up: turn the pinned sections on (see the note at the top of the page), keeping the reader's place. Without the head they stay ordinary sections.
+mark();
+if (head && !root.classList.contains('no-gl')) { root.classList.add('head-on'); try { sessionStorage.setItem('aaa-head', '1'); } catch {} } else root.classList.remove('head-on');
+const fit = () => { size(); mode(); back(); mark(); sync(); };
+addEventListener('scroll', () => { mark(); sync(); }, { passive: true }); addEventListener('resize', fit); fit();
+if (head) { dispatchEvent(new Event('resize')); document.fonts?.ready.then(() => dispatchEvent(new Event('resize'))); } // the stage measures again now the sections have their final heights, and once more when the fonts are in
+</script>
+<style is:global>
+  #l-top { min-height: 110svh; } #l-top .t1 { font-size: clamp(6rem, 21vw, 24rem); line-height: .78; } #l-top .sub { max-width: 15em; margin-top: 36px; line-height: 1.12; font-size: clamp(1.7rem, 2.7vw, 3rem); }
+  .l-still { position: absolute; right: 4vw; top: 120px; width: 42vw; }
+  .cmp, .layer .col { width: min(100%, 560px); display: grid; gap: 24px; justify-items: start; }
+  @media (min-width: 901px) and (min-height: 521px) { .js:not(.no-gl) .cmp { width: min(100%, 560px, max(340px, 70vw - 29.4svh - var(--pad) - 16px)); } } /* stops short of the head beside it, whose near cheek sits at 70vw - 29.4svh when it is at its fullest */
+  #compare { min-height: 130svh; display: flex; align-items: center; padding-block: 12vh; } #compare .over { width: 100%; }
+  .switch { display: grid; gap: 8px; width: 100%; margin-top: 8px; } .switch label { cursor: pointer; position: relative; } .switch input { position: absolute; opacity: 0; inset: 0; }
+  .switch span { display: grid; gap: 2px; padding: 17px 20px 18px 54px; border-radius: 4px; background: rgb(255 255 255 / .42); color: var(--fg-2); transition: background-color .3s, color .3s; } .switch strong { color: var(--fg); font-size: 1.08em; }
+  .switch span::before { content: ''; position: absolute; left: 20px; top: 24px; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fg-2); } .switch input:checked + span { background: #fff; } .switch input:checked + span::before { box-shadow: inset 0 0 0 5px var(--blue); } .switch input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .switch span::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 0 0 4px 4px; background: var(--blue); transform-origin: 0 50%; transform: scaleX(var(--f, 0)); } .switch input:checked + span { --f: 1; } /* a line under each option. Where the section is pinned the script fills it as the reader scrolls through that option. */
+  .try.go { display: none; }
+  .layer { padding-block: 22vh; min-height: 130svh; display: flex; align-items: center; } .layer .over { width: 100%; }
+  .back { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
+  .giant { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; margin-left: calc(var(--pad) + 560px + 1.6vw); font-size: min(120svh, 74vw); font-stretch: 125%; font-weight: 800; line-height: .72; letter-spacing: 0; text-indent: -.04em; color: #416372; }
+  #volume .giant { color: #c8a96e; font-size: min(92svh, 58vw); text-indent: -.01em; } #lift .giant { color: #21160d; }
+  @media (min-width: 901px) and (max-width: 1180px) { .layer .col { width: 420px; } .layer .pick { column-gap: 22px; } .giant { margin-left: calc(var(--pad) + 436px); font-size: min(112svh, 70vw); } }
+  .no-gl .giant { display: none; }
+  .layer h2 { font-size: clamp(3rem, 7vw, 7rem); margin-top: -14px; } .verb { color: var(--blue); } .gold .verb { color: var(--gold); } .ink .verb { color: var(--fg-2); }
+  /* The areas, names only: two columns of hairline rows that read down, then across. Every name sits behind a small ring, which says it can be chosen and fills for the one in use. */
+  .pick { width: 100%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: minmax(0, 1fr); column-gap: 32px; margin-top: 6px; } .pick li { border-top: 1px solid var(--line); } .pick .end { border-bottom: 1px solid var(--line); } .pick .wide { grid-area: calc(var(--rows) + 1) / 1 / auto / span 2; }
+  .pick button { position: relative; width: 100%; min-height: 46px; display: flex; align-items: center; padding: 10px 0 11px 20px; font-weight: 600; line-height: 1.25; text-align: left; transition: color .3s; } .pick button::before { content: ''; position: absolute; left: 1px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--fg-2); transition: box-shadow .3s var(--ease); }
+  .pick .on { color: var(--blue); } .pick .on::before { box-shadow: inset 0 0 0 4px currentColor; } .gold .pick .on { color: var(--gold); }
+  .order { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2vw, 34px); margin-top: clamp(36px, 4.4vw, 76px); }
+  .card { position: relative; border-radius: 4px; overflow: hidden; background: #e9dccd; container-type: inline-size; } .card img, .card svg { display: block; width: 100%; height: auto; } .card svg { position: absolute; inset: 0; }
+  .card text { font-family: var(--serif); font-size: 230px; fill: currentColor; } .order .blue { --c: #416372; } .order .gold { --c: var(--gold); } .order .ink { --c: var(--fg); } .card, .step { color: var(--c); } .order .gold .step { color: #7d5c38; }
+  .step { font-weight: 600; margin-top: 20px; } .order h3 { margin-top: 4px; max-width: 18em; } .order li > .soft { margin-top: 8px; } .order-note { margin-top: 26px; }
+  /* The marks on the cards. One drawing language for all three: light for the thing itself, hairlines for its shape, small capitals for its name. Each piece waits its turn with --d. */
+  .lum { mix-blend-mode: screen; } .card .ln, .card .pt, .card .gl, .cap { --t: calc(.25s + var(--i) * .1s + var(--d, 0s)); }
+  .ln { fill: none; stroke-width: 2.2; } .ln:not([stroke]) { stroke: #fff; } .ln.fine { stroke-width: 1.4; stroke-opacity: .62; } .ln.dr { stroke-dasharray: 1; transition: stroke-dashoffset 1.5s var(--ease) var(--t), opacity .3s linear var(--t); }
+  .pt { fill: #fff; transform-box: fill-box; transform-origin: center; transition: opacity .5s linear var(--t), scale .9s var(--ease) var(--t); } .gl { transform-box: fill-box; transform-origin: center; transition: opacity 1.4s linear var(--t), scale 1.8s var(--ease) var(--t); }
+  .peg { stroke: var(--c); stroke-width: 1.8; paint-order: stroke; } .blue .ln.fine { stroke: #d5eef1; } .area { stroke-width: 1.8; stroke-opacity: var(--o); } .aura { fill: #ffeccb; opacity: .7; }
+  .trail { fill: none; stroke-width: 18; stroke-linecap: round; opacity: .8; } .arrow .ln:not(.fine, .was) { stroke-width: 2.4; } .arrow .fine { stroke-opacity: .75; } .arrow .was { stroke-dasharray: .1 7; stroke-linecap: round; stroke-opacity: .8; transition: opacity 1s linear var(--t); }
+  .ldr .dr { transition-duration: .9s, .3s; } .ldr.dk .ln { stroke: #21160d; stroke-width: 1.9; } .ldr.dk .pt { fill: #21160d; }
+  .cap { position: absolute; z-index: 1; display: grid; translate: 0 -50%; padding-left: .75em; font-size: 11px; font-size: clamp(10.5px, 3.25cqw, 13.5px); font-weight: 620; font-stretch: 96%; line-height: 1.24; letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 0 2px rgb(60 28 6 / .5), 0 1px 9px rgb(60 28 6 / .6); pointer-events: none; transition: opacity .9s linear var(--t); }
+  .cap.dk { color: #21160d; text-shadow: 0 0 8px rgb(249 242 233 / .6); }
+  .js .order li:not(.in) :is(.dr, .pt, .gl, .was, .cap) { opacity: 0; } .js .order li:not(.in) .dr { stroke-dashoffset: 1; } .js .order li:not(.in) .pt { scale: .2; } .js .order li:not(.in) .swell { scale: .72; }
+  @media (max-width: 700px) { .card .ln, .card .pt, .card .gl, .cap { --t: calc(.2s + var(--d, 0s)); } } /* in the swipe row a card starts as soon as it arrives */
+  @media (prefers-reduced-motion: no-preference) { .lum { animation: lum 7s ease-in-out calc(var(--i) * -2.3s) infinite alternate; } @keyframes lum { to { opacity: .8; } } }
+  .faq-wrap { margin-top: clamp(80px, 11vw, 180px); }
+  @media (max-width: 900px) and (min-height: 521px), (max-width: 559px) { #l-top { min-height: 100svh; } #l-top .page-top { padding-top: 116px; } #l-top .t1 { font-size: 34vw; } #l-top .sub { max-width: 16em; margin-top: 30px; font-size: 1.5rem; } #l-top .row { margin-top: 22px !important; } .l-still { position: static; width: 80vw; }
+    #compare, .layer { padding: 52svh 0 12vh; min-height: 0; align-items: flex-end; } #compare .over, .layer .over { background: linear-gradient(transparent, var(--bg) 44px); padding-top: 40px; padding-bottom: 28px; transition: background-color .7s; }
+    #compare .over::after, .layer .over::after { content: ''; position: absolute; inset: 100% 0 auto; height: 44px; background: linear-gradient(var(--bg), transparent); pointer-events: none; } /* the block is as soft below as above when it rides up over the head */
+    .giant, #lift .giant, #volume .giant { position: absolute; top: 0; } .giant, #lift .giant { height: 52svh; margin-left: 10px; font-size: min(58svh, 118vw); } #volume .giant { left: 0; right: 0; height: 52svh; margin-left: 0; justify-content: center; font-size: min(50svh, 104vw); text-indent: 0; }
+    .layer .col, .cmp { width: 100%; gap: 16px; } .layer h2 { font-size: 3.1rem; margin-top: -10px; } .cmp .switch { order: 1; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; } .cmp .t4 { order: 2; } .cmp .small { order: 3; } .cmp h2 { font-size: 2.2rem; }
+    .switch span { padding: 12px 10px 13px; font-size: 0; height: 100%; align-content: center; } .switch strong { font-size: .98rem; line-height: 1.2; } .switch span::before { display: none; } .switch span::after { height: 3px; }
+    .layer .pick { order: -1; } .layer .verb { order: -3; } .layer h2 { order: -2; } .pick { display: flex; overflow-x: auto; gap: 8px; border: 0; margin: 0 calc(var(--pad) * -1); width: 100vw; padding: 2px var(--pad) 8px; scroll-snap-type: x proximity; scroll-padding-inline: var(--pad); scrollbar-width: none; } .pick::-webkit-scrollbar { display: none; } .pick li, .pick .end { flex: none; border: 0; scroll-snap-align: start; } .pick button { padding: 11px 15px 12px; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 3px; } .pick button::before { display: none; } .pick .on { box-shadow: inset 0 0 0 2px var(--blue); } .gold .pick .on { box-shadow: inset 0 0 0 2px var(--gold); } }
+  /* With the 3D head up (html.head-on, set by the script; never with .no-gl), text is held on screen while the head changes, so nothing is read over a moving face.
+     #compare is one screen plus 80svh for each of its three options and scrolling walks through them (the script reads the position). On phones and upright tablets each layer is 160svh.
+     In a window too short to hold the text, without WebGL, without scripts or before the head has loaded, none of this applies: they are ordinary sections and the options are pressed. */
+  @media (min-width: 901px) and (min-height: 700px) { .head-on:not(.no-gl) #compare { display: block; height: 340svh; min-height: 0; padding: 0; } .head-on:not(.no-gl) #compare .over { position: sticky; top: 0; height: 100svh; display: flex; align-items: center; padding-block: 116px 16px; } /* 116px clears the header when it comes back on the way up */
+    /* it all has to fit one screen under the header, so in a low window the spacing and the type give a little */
+    .js:not(.no-gl) .cmp { --k: clamp(11px, 5svh - 26px, 17px); gap: clamp(14px, 6.2svh - 31px, 24px); } .js:not(.no-gl) .cmp h2 { font-size: min(var(--t2), 8.6svh); } .js:not(.no-gl) .cmp .t4 { font-size: min(var(--t4), 3.2svh); } .js:not(.no-gl) .switch span { padding-block: var(--k) calc(var(--k) + 1px); } .js:not(.no-gl) .switch span::before { top: calc(var(--k) + 7px); } }
+  @media (min-width: 901px) and (min-height: 700px) and (max-height: 767px) { .js:not(.no-gl) .cmp { gap: 10px; } .js:not(.no-gl) .cmp .switch { gap: 6px; margin-top: 2px; } .head-on:not(.no-gl) #compare .over { padding-bottom: 12px; } }
+  @media (max-width: 900px) and (min-height: 540px) { .head-on:not(.no-gl) #compare { height: 340svh; } .head-on:not(.no-gl) .layer { height: 160svh; }
+    .head-on:not(.no-gl) :is(#compare, .layer) { padding-block: min(52svh, 100svh - var(--blk, 48svh)) 0; } .head-on:not(.no-gl) :is(#compare, .layer) .over { position: sticky; bottom: 0; } /* --blk is the height of the text block: on a short phone the head gives up room so the block is whole from the first pixel */
+    .head-on:not(.no-gl) :is(.giant, #lift .giant, #volume .giant) { position: sticky; } } /* the letter stays behind the head for as long as the text is held */
+  @media (min-width: 600px) and (max-width: 900px) and (min-height: 540px) { .head-on:not(.no-gl) :is(.giant, #lift .giant, #volume .giant) { height: 70svh; font-size: min(74svh, 118vw); } .head-on:not(.no-gl) #volume .giant { font-size: min(68svh, 104vw); } } /* on an upright tablet the head has more room and is bigger, and the letter grows with it */
+  @media (max-width: 900px) and (min-height: 540px), (min-width: 901px) and (min-height: 700px) { .head-on:not(.no-gl) .try.go { display: inline; } .head-on:not(.no-gl) .try.tap { display: none; } }
+  @media (max-width: 900px) and (min-height: 521px) and (max-height: 700px), (max-width: 559px) and (max-height: 700px) { .cmp { gap: 12px; } .cmp h2 { font-size: 1.9rem; } .cmp .t4 { font-size: 1.12rem; } #compare .over { padding-bottom: 18px; } }
+  @media (min-width: 600px) and (max-width: 900px) and (min-height: 521px) { .switch span { padding: 13px 14px 15px; gap: 4px; font-size: .9rem; line-height: 1.3; align-content: start; } .switch strong { font-size: 1rem; } } /* an upright tablet has room for each option's one line under its name */
+  .no-gl .try, .no-gl #compare .switch, .no-gl #compare .small { display: none; } .no-gl #compare, .no-gl .layer { padding-block: 60px; min-height: 0; } .no-gl .layer .still { max-width: min(100%, 420px); } .no-gl .layer .col { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 901px), (max-height: 520px) and (min-width: 560px) { .no-gl .pick button { padding-left: 0; } .no-gl .pick button::before { display: none; } } /* with no head to light, the rows are a plain list */
+  @media (max-height: 520px) and (min-width: 560px) { .layer .col, .cmp { width: 48%; } #l-top .t1 { font-size: 17vw; } .giant, #lift .giant, #volume .giant { margin-left: 54vw; font-size: 104svh; } }
+  @media (max-width: 700px) { .order { display: flex; overflow-x: auto; gap: 14px; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; } .order::-webkit-scrollbar { display: none; } .order li { flex: none; width: min(78vw, 340px); scroll-snap-align: start; } }
+</style>

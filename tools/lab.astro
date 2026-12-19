@@ -1,0 +1,10 @@
+---
+// Development only: renders one head state on a transparent background for tools/snap_head.mjs. Not part of the build.
+---
+<html><body style="margin:0"><style is:global>canvas{width:100vw;height:100vh}</style><canvas></canvas>
+<script>
+import { createHead, REST } from '../scripts/head.js';
+const q = new URLSearchParams(location.search), s = JSON.parse(q.get('s') || '{}');
+const h = await createHead(document.querySelector('canvas'), { still: true }); if (q.get('f')) h.focus(JSON.parse(q.get('f')), 1);
+await h.ready; h.set({ ...REST, ...s }, true); h.renderOnce(); document.title = 'ok';
+</script></body></html>

@@ -1,0 +1,6 @@
+---
+const { r, link = true } = Astro.props;
+---
+<figure><div class={`ba ${r.dir}`} data-blind><div><img src={`/img/ba/${r.id}-a.webp`} alt={`Before: ${r.area.toLowerCase()}`} loading="lazy" width={r.dir === 'side' ? 400 : 854} height={r.dir === 'side' ? 792 : 358} /><span>Before</span></div><div><img src={`/img/ba/${r.id}-b.webp`} alt={`After: ${r.area.toLowerCase()}`} loading="lazy" width={r.dir === 'side' ? 400 : 854} height={r.dir === 'side' ? 792 : 358} /><span>After</span></div></div>
+  <figcaption><strong>{r.area}</strong>{link ? <a class="mark soft" href={`/treatments/${r.t}/`}>{r.note}</a> : <span class="soft">{r.note}</span>}</figcaption></figure>
+<style>figcaption { display: grid; justify-items: start; gap: 4px; padding-top: 14px; }</style>

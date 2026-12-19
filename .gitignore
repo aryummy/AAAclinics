@@ -1,0 +1,12 @@
+# build output and installs
+node_modules/
+dist/
+.astro/
+.vercel/
+.DS_Store
+
+# kept on the Mac only, because this repository is public:
+# the owner's private checklist, working research (licensed stock originals, films, copies of the old site)
+OWNER-CHECKLIST.md
+research/
+unused/

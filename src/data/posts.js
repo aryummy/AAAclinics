@@ -1,0 +1,33 @@
+// Shortened and corrected from the two articles on aaaclinics.com. Original dates kept.
+export const posts = [
+  { slug: 'do-non-surgical-facelifts-work', old: 'the-truth-about-non-surgical-facelifts-do-they-really-work', title: 'Do non-surgical facelifts work?', date: '2026-04-16', shown: 'April 16, 2026', desc: 'What threads and collagen stimulators can do, what they cannot, and why the assessment matters more than the product.',
+    body: [
+      ['p', 'Sometimes, and it depends on what you mean by lift. The phrase covers several treatments that do different jobs. It is worth separating them before you book anything.'],
+      ['h', 'What people mean by it'],
+      ['p', 'A non-surgical facelift usually means a combination. Threads such as Aptos, Silhouette Soft and PDO reposition tissue. Sculptra and Radiesse prompt your skin to make collagen and give back some structure. None of them removes skin, which is what surgery does.'],
+      ['h', 'What it can do'],
+      ['p', 'For mild to moderate sagging, the right combination can give more definition along the jaw and the mid-face, and firmer skin over the following months. The change is usually modest. People may tell you that you look rested without knowing why.'],
+      ['h', 'What it cannot do'],
+      ['p', 'It will not match a surgical facelift, and it will not suit marked sagging. Filler on its own will not lift a face either. If tissue has dropped, adding volume can make it fuller and leave it just as low.'],
+      ['h', 'Why we assess first'],
+      ['p', 'We look at three layers: the ligaments that hold the face up, the volume it has lost, and how far the tissue has dropped. The plan follows from that. Some people need one thing. Some need a sequence. Some should wait.'],
+      ['h', 'What to ask'],
+      ['p', 'Ask which of your concerns is sagging and which is lost volume. Ask what happens if the first step is not enough. Ask to see results from this clinic, for a face like yours.'],
+    ] },
+  { slug: 'a-plain-guide-to-treatments', old: 'the-ultimate-guide-to-anti-aging-treatments-in-toronto-vancouver', title: 'A plain guide to treatments', date: '2026-05-27', shown: 'May 27, 2026', desc: 'What each type of treatment is for, in plain words, and how to tell which one your concern belongs to.',
+    body: [
+      ['p', 'There are many names and only a few jobs. If you know which job you need done, the list gets short.'],
+      ['h', 'Adding volume'],
+      ['p', 'Dermal fillers add volume on the day, and most can be dissolved. Sculptra builds volume slowly through your own collagen. Radiesse does some of both. These suit hollows and flattening, not sagging.'],
+      ['h', 'Repositioning'],
+      ['p', 'Thread lifts move tissue that has dropped and hold it while collagen forms. They suit mild to moderate sagging along the jaw, cheeks, neck or brow.'],
+      ['h', 'Improving the skin'],
+      ['p', 'Skin boosters, NCTF and mesotherapy work on hydration and tiredness. Microneedling and peels work on texture, scars and tone. PRP uses your own blood and is also used for hair. PDRN and exosomes are newer, so ask us about the evidence and how a product is authorized in Canada.'],
+      ['h', 'Expression lines and the chin'],
+      ['p', 'Some treatments for expression lines and fullness under the chin are prescription drugs. Canadian rules limit how clinics can advertise them, so we talk about those in person.'],
+      ['h', 'What you do at home'],
+      ['p', 'A good routine and daily sun protection support everything above. For some people, that is the whole plan for now.'],
+      ['h', 'How to choose'],
+      ['p', 'Start with what changed, not with a product. A 30-minute assessment is free, and you can bring this list with you.'],
+    ] },
+];

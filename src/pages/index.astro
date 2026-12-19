@@ -1,0 +1,206 @@
+---
+// The front page follows aaaclinics.com: same sections, same order, same information.
+import Base from '../layouts/Base.astro';
+import { clinics, hoursText } from '../data/site.js';
+import { front, results } from '../data/results.js';
+import { bySlug } from '../data/treatments.js';
+const photos = front.map(([id, text]) => ({ ...results.find((r) => r.id === id), text }));
+// product pictures for the signature treatments: width and height of each file in /img/products
+const packs = { sculptra: [900, 518], radiesse: [764, 900], 'aptos-threads': [900, 548], exosomes: [812, 741], pdrn: [324, 770], nctf: [900, 565] };
+const signature = [['sculptra', 'Sculptra'], ['radiesse', 'Radiesse'], ['aptos-threads', 'Aptos® Thread Lift'], ['exosomes', 'Exosome Therapy'], ['pdrn', 'PDRN Therapy'], ['nctf', 'NCTF Therapy']];
+const trust = [
+  ['Board-Certified Experts', 'Our treatments are administered by certified professionals from the Canadian Board of Aesthetic Medicine (CBAM), ensuring safety and precision.'],
+  ['Natural-Looking Results', 'We focus on enhancing your beauty, not changing it. Our techniques deliver subtle, radiant improvements that still look like you.'],
+  ['Personalized Treatment Plans', 'Every face is unique. That’s why we tailor your care plan to your goals, skin type, and lifestyle, for results that truly fit you.'],
+];
+const belief = 'We believe in harnessing evidence-based regenerative medicine to stimulate your body’s innate repair mechanisms. We do not mask the signs of aging. We activate your cells to restore structure, youth, and health from the inside out.'.split(' ');
+const words = ['Prevent', 'Renew', 'Refine'];
+---
+<Base title="AAA Clinics | Academic Anti Aging in Toronto and Vancouver" desc="Modern beauty treatments designed to enhance your natural beauty, with elegant and refined results. AAA Clinics in Toronto and North Vancouver." stage>
+  <section id="hero" class="cover" data-tone="day">
+    <picture><source media="(max-width: 900px) and (min-height: 521px), (max-width: 559px)" srcset="/img/model/hero-tall.webp" width="1290" height="1850" /><img class="shot" src="/img/model/hero.webp" alt="A woman with her eyes closed and her chin lifted, with fine lines of light along her jaw and neck" width="2280" height="1282" fetchpriority="high" /></picture>
+    <svg class="glow wide" viewBox="0 0 2280 1282" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g transform="translate(550 130)"><path pathLength="1" d="M962 597 C1055 613 1150 607 1205 578 C1240 556 1256 520 1268 487" /><path pathLength="1" d="M1112 628 C1158 700 1172 800 1140 905" /><path pathLength="1" d="M1226 596 C1262 690 1236 805 1172 912" /></g></svg>
+    <svg class="glow tall" viewBox="0 0 1290 1850" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(-535 698)"><path pathLength="1" d="M962 597 C1055 613 1150 607 1205 578 C1240 556 1256 520 1268 487" /><path pathLength="1" d="M1112 628 C1158 700 1172 800 1140 905" /><path pathLength="1" d="M1226 596 C1262 690 1236 805 1172 912" /></g></svg>
+    <div class="over wrap hero-text">
+      <h1 class="t1"><span><i>Academic</i></span> <span><i>Anti Aging</i></span></h1>
+      <p class="t4">Modern beauty treatments designed to enhance your natural beauty with elegant and refined results.</p>
+      <div class="row"><a class="btn" href="/book/"><span>Book now</span></a><a class="btn line" href="/treatments/"><span>Explore all treatments</span></a></div>
+      <p class="now">Now in <strong>Toronto</strong> &amp; <strong>Vancouver</strong></p>
+    </div>
+  </section>
+
+  <section id="results" class="cover paper day sec" data-tone="day">
+    <div class="wrap head-row"><div><h2 data-in>Natural results, beautifully refined.</h2><p class="t4 soft" data-in>Real patient results. Explore personalized treatment results designed to enhance balance, structure and natural-looking definition.</p></div>
+      <div class="arrows"><button type="button" class="btn line" data-rail="-1" aria-label="Previous results"><span>Back</span></button><button type="button" class="btn line" data-rail="1" aria-label="More results"><span>More</span></button></div></div>
+    <ul class="railx" tabindex="0" aria-label="Before and after photos">
+      {photos.map((r) => (
+        <li class={r.dir}><figure><div class={`ba ${r.dir}`} data-blind><div><img src={`/img/ba/${r.id}-a.webp`} alt={`Before: ${r.area.toLowerCase()}`} loading="lazy" /><span>Before</span></div><div><img src={`/img/ba/${r.id}-b.webp`} alt={`After: ${r.area.toLowerCase()}`} loading="lazy" /><span>After</span></div></div>
+          <figcaption><strong>{r.text}</strong></figcaption></figure></li>
+      ))}
+    </ul>
+    <div class="wrap rail-foot"><a class="btn" href="/results/"><span>Explore full gallery</span></a><p class="small soft">Individual results may vary.</p></div>
+  </section>
+
+  <section id="signature" class="cover night" data-tone="night">
+    <div class="shots" aria-hidden="true"><div class="ring">{signature.map(([slug], i) => <img src={`/img/products/${slug}.webp`} alt="" width={packs[slug][0]} height={packs[slug][1]} data-c={slug} class={`${packs[slug][1] > packs[slug][0] ? 'tall' : ''} ${i === 0 ? 'on' : ''}`} loading="lazy" />)}</div></div>
+    <div class="over wrap">
+      <h2 class="t4">Explore our signature treatments</h2>
+      <ul class="rows">
+        {signature.map(([slug, name], i) => (
+          <li><a href={`/treatments/${slug}/`} data-c={slug} class={i === 0 ? 'on' : ''}><span class="t2">{name}</span><img class="thumb" src={`/img/products/${slug}.webp`} alt="" width={packs[slug][0]} height={packs[slug][1]} loading="lazy" /><span class="say">{bySlug[slug].line} <em>Explore treatment</em></span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="trust" class="cover day" data-tone="day">
+    <h2 data-in>Trusted, affordable and <span class="l2"><span style="white-space:nowrap">science-led</span> rejuvenation.</span></h2>
+    <figure class="plate" data-in data-plate><div class="pic"><img src="/img/model/portrait-tall.webp" alt="A young woman with dark hair pulled back, smiling softly" width="1200" height="2208" loading="lazy" /></div></figure>
+    <ul class="visit">{trust.map(([t, d]) => <li data-in><h3 class="t3">{t}</h3><p class="soft">{d}</p></li>)}</ul>
+    <p class="lvl-line" data-in>We plan with the LVL method: ligaments, volume, lift. <a class="mark set" href="/lvl/">See how it works</a></p>
+  </section>
+
+  <section id="unique" class="cover night" data-tone="night">
+    <div class="room"><img src="/img/clinic.webp" alt="Reception at AAA Clinics, with the lit logo on a dark wall" width="1800" height="1013" loading="lazy" /></div>
+    <div class="wrap split room-text"><h2 data-in>What makes our clinic truly unique</h2>
+      <div data-in><p class="t4">At AAA Clinics, what truly sets us apart is our dedication to delivering premium aesthetic care that’s accessible to everyone.</p><p class="soft">Every procedure is performed by CBAM-certified professionals, ensuring precision, natural results, and the highest medical standards, all within an ethical and affordable system that redefines beauty care.</p><a class="btn" href="/team/"><span>Learn more about us</span></a></div></div>
+  </section>
+
+  <section id="belief" class="pin" data-tone="day">
+    <div class="front wrap">
+      <div class="belief-text"><h2>Our philosophy: regenerate, not just remodel.</h2>
+        <p class="t4 fill">{belief.map((w) => <span>{w} </span>)}</p></div>
+      <img class="still belief-still" src="/img/head/front.webp" alt="" width="900" height="1000" loading="lazy" />
+      <ol class="rail">{words.map((w) => <li><span>{w}</span><i></i></li>)}</ol>
+      <p class="small soft note">Illustration. Not a predicted result.</p>
+    </div>
+  </section>
+
+  <section id="end" data-tone="day">
+    <div class="behind-end wrap"><h2 class="t2"><span>Serving ageless beauty</span> <span>across Toronto and Vancouver</span></h2></div>
+    <img class="still hero-still" src="/img/head/front.webp" alt="" width="900" height="1000" loading="lazy" />
+    <div class="over wrap">
+      <div class="doors" id="visit">
+        <div class="intro"><h3 class="t3">Start your journey to ageless confidence today</h3><p>Experience the art of rejuvenation in Toronto and Vancouver, where innovation meets elegance. Our advanced anti-aging treatments are tailored to enhance your natural radiance and restore youthful vitality.</p>
+          <p class="small soft">{hoursText.map(([d, t]) => `${d}: ${t.toLowerCase()}`).join('. ')}. Please contact us to book before visiting. Walk-ins may not be accommodated.</p></div>
+        {clinics.map((c) => (
+          <article><div class="door-top"><h3 class="t3">{c.city}</h3><p class="open" data-open={c.id}>By appointment</p></div>
+            <p>{c.street}<br />{c.rest}<br /><a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></p>
+            <div class="row"><a class="btn" href={`/book/${c.id}/`}><span>Book your visit</span></a><a class="btn teal" href={c.whatsapp} aria-label={`Online consultation with ${c.city} on WhatsApp`}><span>Online consultation</span></a></div></article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>import '../scripts/home.js';</script>
+
+<style is:global>
+  #hero { min-height: 100svh; display: grid; align-items: center; overflow: hidden; background: #e9dccd; }
+  #hero .shot, .glow { position: absolute; inset: 0; width: 100%; height: 100%; } #hero .shot { object-fit: cover; object-position: 100% 100%; }
+  .glow path { fill: none; stroke: #fff6e6; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 5px #ffd9a0) drop-shadow(0 0 14px #ffc878); animation: draw 1.9s .9s var(--ease) both; } .glow path + path { stroke-width: 2; opacity: .8; animation-delay: 1.5s; } .glow.tall { display: none; }
+  @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } }
+  .hero-text { width: min(52vw, 900px); padding-block: 116px 48px; display: grid; gap: clamp(16px, 2.6vh, 28px); justify-items: start; }
+  #hero h1 { text-transform: uppercase; font-size: clamp(3rem, min(7.2vw, 15vh), 8.4rem); } #hero h1 span { display: block; overflow: hidden; white-space: nowrap; }
+  #hero h1 i { font-style: normal; display: inline-block; animation: rise 1.3s var(--ease) both; } #hero h1 span:last-child i { animation-delay: .12s; }
+  @keyframes rise { from { translate: 0 108%; } }
+  
+  .hero-text .t4 { max-width: 21em; } .now strong { color: #7d5c38; font-weight: 700; }
+  .hero-still { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: 68vh; width: auto; }
+
+  .head-row { display: flex; justify-content: space-between; align-items: end; gap: 24px; } .head-row h2 { max-width: 9.5em; } .head-row p { margin-top: 24px; max-width: 34em; } .arrows { display: flex; gap: 10px; }
+  .railx { display: flex; align-items: flex-end; gap: clamp(14px, 1.8vw, 30px); overflow-x: auto; scroll-snap-type: x proximity; padding: clamp(32px, 4.5vw, 72px) var(--pad) 24px; scrollbar-width: none; scroll-padding-inline: var(--pad); } .railx::-webkit-scrollbar { display: none; }
+  .railx li { flex: none; scroll-snap-align: start; } .railx .ba.side { width: min(84vw, 470px); } .railx .ba.side div { aspect-ratio: 400 / 792; } .railx .ba.stack { width: min(84vw, 545px); } .railx .ba.stack div { aspect-ratio: 854 / 358; }
+  .railx figcaption { padding-top: 14px; width: 0; min-width: 100%; min-height: 4.2em; }
+  .rail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: 20px; }
+
+  #signature { padding-block: clamp(120px, 18vh, 200px) clamp(90px, 14vh, 160px); min-height: 115svh; display: grid; align-items: center; }
+  #signature h2 { margin-bottom: clamp(22px, 4vh, 44px); color: var(--fg-2); letter-spacing: -.01em; }
+  /* the product of the active treatment, inside a lit ring */
+  .shots { position: absolute; inset: 0 0 0 50%; display: grid; place-items: center; pointer-events: none; padding-right: var(--pad); }
+  .ring { --d: min(40vw, 74svh); width: var(--d); height: var(--d); border-radius: 50%; display: grid; place-items: center; border: 5px solid #ffecc9;
+    box-shadow: 0 0 20px 3px rgb(255 204 128 / .8), inset 0 0 20px 3px rgb(255 204 128 / .55), 0 0 110px 26px rgb(255 190 110 / .16);
+    background: radial-gradient(circle at 50% 46%, rgb(255 226 180 / .2), rgb(255 226 180 / .06) 52%, transparent 70%); }
+  .ring img { grid-area: 1 / 1; width: auto; height: auto; max-width: calc(var(--d) * .9); max-height: calc(var(--d) * .58); opacity: 0; scale: .93; transition: opacity .45s, scale .8s var(--ease); filter: drop-shadow(0 22px 26px rgb(0 0 0 / .55)); }
+  .ring img.tall { max-width: calc(var(--d) * .66); max-height: calc(var(--d) * .72); } .ring img.on { opacity: 1; scale: 1; }
+  .thumb { display: none; }
+  .rows { position: relative; padding-bottom: 6em; } .rows a { display: block; width: fit-content; max-width: min(100%, 50vw); padding: 3px 0; }
+  .rows .t2 { display: block; opacity: .5; transition: opacity .4s, translate .7s var(--ease); font-size: clamp(2.2rem, min(5vw, 9vh), 6rem); }
+  .rows .say { position: absolute; left: 0; bottom: 0; min-height: 4em; color: var(--fg-2); transition: opacity .35s; opacity: 0; pointer-events: none; max-width: min(34em, 46vw); }
+  .rows .on .t2 { opacity: 1; translate: .18em 0; } .rows .on .say { opacity: 1; pointer-events: auto; }
+  .rows em { font-style: normal; display: block; margin-top: 4px; color: var(--fg); font-weight: 600; }
+
+  /* trust: a magazine spread. The portrait bleeds off the left, top and bottom, and the headline runs from its backdrop onto the page.
+     Sizes hang off --pw, the width of the picture, so the headline always clears the hair. --sky is the flat colour at the top of portrait-tall.webp. */
+  #trust { --pw: min(46vw, max(68svh, 440px), 740px); --gut: clamp(32px, 4.6vw, 84px); --sky: rgb(211 174 131); display: grid; grid-template-columns: var(--pw) minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-height: calc(var(--pw) * 1.58); }
+  #trust h2 { grid-area: 1 / 1 / 2 / -1; z-index: 1; align-self: start; padding: calc(var(--pw) * .165) var(--pad) 0; font-size: calc(var(--pw) * .15); line-height: 1; } #trust .l2 { display: block; }
+  #trust .plate { grid-area: 1 / 1 / -1 / 2; position: relative; } #trust .pic { position: absolute; inset: 0; overflow: hidden; background: var(--sky); }
+  #trust .plate img { position: absolute; left: 0; top: 0; width: 100%; height: 106%; max-width: none; object-fit: cover; object-position: 42% 0; transform-origin: 50% 30%; translate: 0 calc((var(--drift, .45) - .45) * 7%); will-change: translate; }
+  #trust .visit { grid-area: 2 / 2; margin-top: calc(var(--pw) * .11); padding: 0 var(--pad) 0 var(--gut); }
+  #trust li { position: relative; display: grid; align-content: start; gap: 10px; padding: clamp(22px, 2.6vw, 40px) 0 clamp(24px, 2.9vw, 44px); } #trust li p { max-width: 36em; }
+  #trust li::before, #trust li:last-child::after { content: ''; position: absolute; left: calc(var(--gut) * -1); right: 0; top: 0; height: 1px; background: var(--gold); opacity: .6; transform-origin: 0 50%; }
+  #trust li:last-child::after { top: auto; bottom: 0; }
+  #trust .lvl-line { grid-area: 3 / 2; padding: 22px var(--pad) clamp(48px, 6.5vw, 104px) var(--gut); } #trust .lvl-line a { display: block; width: fit-content; margin-top: 6px; }
+  .js #trust .plate { opacity: 1; translate: none; } .js #trust .pic { clip-path: inset(0 100% 0 0); transition: clip-path 1.9s var(--ease); } .js #trust .plate.in .pic { clip-path: inset(0); }
+  .js #trust .plate img { scale: 1.1; transition: scale 2.4s var(--ease); } .js #trust .plate.in img { scale: 1; }
+  .js #trust li::before, .js #trust li:last-child::after { scale: 0 1; transition: scale 1.5s .15s var(--ease); } .js #trust li.in::before, .js #trust li.in:last-child::after { scale: 1 1; }
+  @media (min-width: 700px) and (max-width: 980px) { /* upright tablets: the picture ends on the third hairline, and the LVL line hangs from that edge beside the third point */
+    #trust { --pw: 46vw; min-height: 0; grid-template-rows: repeat(4, auto); } #trust h2 { font-size: calc(var(--pw) * .145); }
+    #trust .plate { grid-area: 1 / 1 / 4 / 2; min-height: calc(var(--pw) * 1.43); }
+    /* its height now follows the text beside it, so the picture is held by its lower edge: the crop always ends at the collarbone */
+    #trust .plate img { top: auto; bottom: calc(var(--pw) * -.4); height: auto; }
+    #trust .visit { grid-area: 2 / 2 / 5 / 3; display: grid; grid-template-rows: subgrid; padding-bottom: clamp(40px, 6vw, 64px); } #trust li:last-child::after { display: none; }
+    #trust .lvl-line { grid-area: 4 / 1; padding: calc(clamp(22px, 2.6vw, 40px) + 3px) var(--gut) clamp(40px, 6vw, 64px) var(--pad); }
+  }
+  @media (max-width: 699px) { /* phones: the picture runs edge to edge with the headline on its backdrop, the points follow */
+    #trust { --pw: 100vw; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; min-height: 0; } #trust h2, #trust .plate { grid-area: 1 / 1; } #trust .plate { height: calc(var(--pw) * 1.43); }
+    #trust h2 { padding-top: calc(var(--pw) * .125); font-size: calc(var(--pw) * .105); } #trust .l2 { display: inline; }
+    #trust .visit, #trust .lvl-line { grid-area: auto; padding-inline: var(--pad); } #trust .visit { margin-top: 0; } #trust li::before, #trust li:last-child::after { left: 0; } #trust li:first-child::before { display: none; }
+    #trust .lvl-line { padding-block: 22px 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .js #trust .pic { clip-path: none; } .js #trust .plate img { scale: 1; } .js #trust li::before, .js #trust li:last-child::after { scale: 1 1; } }
+  @media print { .js #trust .pic, .js #trust .plate img, .js #trust li::before, .js #trust li::after { clip-path: none !important; scale: 1 !important; transition: none !important; } }
+  .room { height: 92svh; overflow: hidden; } .room img { width: 100%; height: 100%; object-fit: cover; object-position: 24% 40%; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+  .room-text { padding-block: clamp(20px, 3vw, 48px) clamp(72px, 10vw, 170px); } .room-text h2 { font-size: clamp(2.2rem, 4.6vw, 5.2rem); } .room-text > div { display: grid; gap: 24px; justify-items: start; }
+
+  #belief { height: 440vh; }
+  .belief-text { position: absolute; left: var(--pad); top: 47%; translate: 0 -50%; width: min(38vw, 620px); display: grid; gap: 28px; } .belief-text h2 { font-size: clamp(2.1rem, 3.9vw, 4.4rem); } .fill { line-height: 1.4; }
+  .js .fill span { opacity: calc(.5 + .5 * clamp(0, var(--p, 0) * var(--n, 1) - var(--k, 0), 1)); }
+  .rail { position: absolute; left: var(--pad); bottom: clamp(22px, 4vh, 42px); display: flex; gap: 10px; }
+  .rail li { width: clamp(120px, 12.4vw, 210px); font-size: var(--t3); font-family: var(--serif); line-height: 1.1; opacity: .5; transition: opacity .5s; } .rail li.on { opacity: 1; } .rail i { display: block; height: 4px; margin-top: 9px; background: linear-gradient(var(--blue), var(--blue)) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--line); }
+  #belief .note { position: absolute; right: var(--pad); bottom: clamp(22px, 4vh, 42px); }
+
+  #end { height: 190vh; min-height: 1500px; display: flex; align-items: flex-end; } #end .over { width: 100%; padding-bottom: clamp(28px, 5vh, 56px); }
+  .behind-end { position: absolute; z-index: 2; left: 0; right: 0; bottom: 100svh; translate: 0 calc(100% + 15vh); } #end h2 { display: flex; justify-content: space-between; font-size: clamp(2.3rem, 4.5vw, 5.6rem); } #end h2 span { max-width: 6.2em; }
+  .doors { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: clamp(12px, 1.4vw, 22px); }
+  .doors > * { background: var(--paper); border-radius: 4px; padding: clamp(22px, 2.2vw, 38px); display: grid; gap: 18px; align-content: space-between; } .doors .intro { align-content: start; background: #21160d; color: #f9f2e9; } .doors .intro .soft { color: #cbb59b; } .door-top { display: grid; gap: 4px; } .open { font-weight: 600; font-size: 1rem; color: var(--fg-2); } .open.is-open { color: #17714a; } .doors .row { gap: 10px; }
+
+  @media (max-width: 1180px) { .doors > * { padding: 20px; } .doors .btn { width: 100%; } }
+  @media (max-width: 900px) {
+    .head-row { flex-direction: column; align-items: flex-start; }
+    .rows { padding-bottom: 7em; } .rows .t2 { opacity: .78; } #signature h2 { color: var(--fg); }
+    .room { height: 62svh; }
+    .belief-text { top: auto; bottom: 0; left: 0; right: 0; width: auto; translate: none; padding: 48px var(--pad) 124px; gap: 14px; background: linear-gradient(transparent, var(--bg) 44px); } .belief-text h2 { font-size: 1.9rem; } .fill { font-size: 1.08rem; }
+    .rail { right: var(--pad); bottom: 42px; } .rail li { flex: 1; width: auto; font-size: 1.5rem; } #belief .note { left: var(--pad); right: auto; bottom: 10px; font-size: .8rem; }
+    #end { height: auto; min-height: 0; padding-top: 92vh; } .behind-end { bottom: auto; top: 9vh; translate: none; } #end h2 { display: block; } #end h2 span { max-width: none; } .doors { grid-template-columns: 1fr; background: var(--bg); }
+  }
+  @media (max-width: 699px) { /* phones: no ring, every row carries its own product */
+    .shots { display: none; } .rows a { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 14px; width: 100%; max-width: none; padding: 10px 0; border-top: 1px solid var(--line); } .rows li:last-child a { border-bottom: 1px solid var(--line); }
+    .thumb { display: block; width: 84px; height: 62px; object-fit: contain; opacity: .8; transition: opacity .4s; } .rows .on .thumb { opacity: 1; } .rows .say { max-width: none; }
+  }
+  @media (max-height: 520px) and (min-width: 560px) { .belief-text { left: var(--pad); right: auto; top: 46%; bottom: auto; translate: 0 -50%; width: 46vw; padding: 0; background: none; gap: 10px; } .belief-text h2 { font-size: 1.5rem; } .fill { font-size: .92rem; } #belief .note { display: none; } .rail { bottom: 12px; right: auto; } }
+  @media (max-width: 559px) and (max-height: 700px) { .belief-text h2 { font-size: 1.5rem; } .fill { font-size: .95rem; line-height: 1.35; } }
+  @media (prefers-reduced-motion: reduce) { .js .fill span { opacity: 1; } }
+  .no-gl .rows { padding: 0; } .no-gl .rows .say { position: static; display: block; min-height: 0; opacity: 1; padding: 4px 0 14px; }
+  .no-gl #belief { height: 150vh; } .no-gl .belief-still { position: absolute; right: 2vw; bottom: 0; height: 78vh; width: auto; }
+  @media (max-width: 900px) { .no-gl .belief-still { top: 8vh; bottom: auto; right: 0; height: 40vh; } }
+  @media (max-width: 900px) and (min-height: 521px), (max-width: 559px) {
+    #hero { align-items: stretch; } #hero .shot { object-position: 50% 100%; } .glow.wide { display: none; } .glow.tall { display: block; }
+    .hero-text { width: 100%; min-height: 100svh; padding-block: clamp(78px, 11svh, 130px) 22px; align-content: start; gap: 12px; } #hero h1 { font-size: clamp(2.9rem, 14.4vw, 7.4rem); }
+    .hero-text .t4 { font-size: clamp(1.08rem, 2.7vw, 1.5rem); line-height: 1.32; max-width: 24em; } .hero-text .now { font-size: .98rem; }
+    .hero-text { grid-template-rows: auto auto auto 1fr; } .hero-text .now { grid-row: 3; } .hero-text .row { grid-row: 4; } .hero-text .row { align-self: end; width: 100%; gap: 10px; } .hero-text .btn.line { background: var(--paper); box-shadow: none; }
+  }
+  @media (max-height: 520px) and (min-width: 560px) { #hero .shot { object-position: 100% 0; } .glow { display: none !important; } .rows .say { max-width: 44vw; font-size: .92rem; } .rows .t2 { font-size: 1.75rem; } .rows a { padding: 0; } #signature { padding-block: 70px 40px; } #signature h2 { margin-bottom: 10px; } .hero-text { padding-block: 84px 18px; gap: 10px; } .hero-text .t4 { font-size: 1rem; } .hero-text .now { display: none; } }
+  @media (min-width: 560px) and (max-width: 900px) and (min-height: 521px) { #hero h1 { font-size: 11vw; } .hero-text { padding-top: 104px; } }
+  @media (max-width: 559px) and (max-height: 760px) { .hero-text .now { display: none; } }
+</style>

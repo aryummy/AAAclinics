@@ -1,0 +1,202 @@
+{
+  "trailingSlash": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/products/dermal-fillers/",
+      "destination": "/treatments/dermal-fillers/",
+      "permanent": true
+    },
+    {
+      "source": "/products/sculptra/",
+      "destination": "/treatments/sculptra/",
+      "permanent": true
+    },
+    {
+      "source": "/products/radiesse/",
+      "destination": "/treatments/radiesse/",
+      "permanent": true
+    },
+    {
+      "source": "/products/aptos-threads/",
+      "destination": "/treatments/aptos-threads/",
+      "permanent": true
+    },
+    {
+      "source": "/products/silhouette-soft%C2%AE-thread-lift-1/",
+      "destination": "/treatments/silhouette-soft/",
+      "permanent": true
+    },
+    {
+      "source": "/products/pdo-thread-lift/",
+      "destination": "/treatments/pdo-threads/",
+      "permanent": true
+    },
+    {
+      "source": "/products/skin-boosters/",
+      "destination": "/treatments/skin-boosters/",
+      "permanent": true
+    },
+    {
+      "source": "/products/nctf/",
+      "destination": "/treatments/nctf/",
+      "permanent": true
+    },
+    {
+      "source": "/products/pdrn/",
+      "destination": "/treatments/pdrn/",
+      "permanent": true
+    },
+    {
+      "source": "/products/prp/",
+      "destination": "/treatments/prp/",
+      "permanent": true
+    },
+    {
+      "source": "/products/exosome/",
+      "destination": "/treatments/exosomes/",
+      "permanent": true
+    },
+    {
+      "source": "/products/mesotherapy/",
+      "destination": "/treatments/mesotherapy/",
+      "permanent": true
+    },
+    {
+      "source": "/products/microneedling-1/",
+      "destination": "/treatments/microneedling/",
+      "permanent": true
+    },
+    {
+      "source": "/products/chemical-peeling/",
+      "destination": "/treatments/chemical-peel/",
+      "permanent": true
+    },
+    {
+      "source": "/products/medical-grade-skincare/",
+      "destination": "/treatments/medical-skincare/",
+      "permanent": true
+    },
+    {
+      "source": "/products/botox/",
+      "destination": "/treatments/",
+      "permanent": true
+    },
+    {
+      "source": "/products/belkyra/",
+      "destination": "/treatments/under-chin/",
+      "permanent": true
+    },
+    {
+      "source": "/products/iv-therapy/",
+      "destination": "/treatments/iv-therapy/",
+      "permanent": true
+    },
+    {
+      "source": "/products/temple-forehead-filler/",
+      "destination": "/treatments/dermal-fillers/",
+      "permanent": true
+    },
+    {
+      "source": "/blogs/news/the-truth-about-non-surgical-facelifts-do-they-really-work/",
+      "destination": "/journal/do-non-surgical-facelifts-work/",
+      "permanent": true
+    },
+    {
+      "source": "/blogs/news/the-ultimate-guide-to-anti-aging-treatments-in-toronto-vancouver/",
+      "destination": "/journal/a-plain-guide-to-treatments/",
+      "permanent": true
+    },
+    {
+      "source": "/blogs/news/",
+      "destination": "/journal/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/blog/",
+      "destination": "/journal/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/about-us/",
+      "destination": "/team/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/contact/",
+      "destination": "/book/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/book-now/",
+      "destination": "/book/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/toronto-consultation/",
+      "destination": "/book/toronto/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/vancouver-consultation/",
+      "destination": "/book/vancouver/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/membership/",
+      "destination": "/membership/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/botox-membership/",
+      "destination": "/membership/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/all-treatments/",
+      "destination": "/treatments/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/facial-treatments/",
+      "destination": "/treatments/facials/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/gallery/",
+      "destination": "/results/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/gallery-1/",
+      "destination": "/results/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/faq/",
+      "destination": "/consultation/",
+      "permanent": true
+    },
+    {
+      "source": "/pages/privacy-policy/",
+      "destination": "/privacy/",
+      "permanent": true
+    }
+  ]
+}

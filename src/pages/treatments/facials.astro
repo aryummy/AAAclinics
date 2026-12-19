@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import Faq from '../../components/Faq.astro';
+import { facials, facialAddOns, facialFaq } from '../../data/treatments.js';
+---
+<Base title="Facials in North Vancouver | AAA Clinics" desc="Eight medical-grade facials at AAA Clinics, from a 20-minute dermaplane to a 60-minute signature mask. Your provider looks at your skin first.">
+  <section class="page-top"><p class="crumb"><a class="mark" href="/treatments/">Treatments</a></p><h1 class="t1 tt">Facials</h1><p>You do not need to pick one in advance. Your provider looks at your skin at the start of the visit and recommends what fits that day.</p></section>
+  <section class="cover paper day sec" data-tone="day"><ul class="wrap list">{facials.map((f) => <li data-in><h2 class="t3">{f.name}</h2><p class="soft">{f.line}</p><span class="t4 num">{f.time}</span></li>)}</ul>
+    <p class="wrap t4 add" data-in>Most can be extended with {facialAddOns.slice(0, -1).map((x) => x.startsWith('LED') ? x : x.toLowerCase()).join(', ')} or {facialAddOns.at(-1).toLowerCase()}. Facials are listed by our North Vancouver clinic. Ask Toronto what is available there.</p>
+    <div class="wrap" style="margin-top:clamp(72px,10vw,160px)"><Faq items={facialFaq} title="Before you book" /></div></section>
+  <Cta title="Let us see your skin first." />
+</Base>
+<style>.crumb { font-size: 1rem !important; margin: 0 0 18px !important; font-weight: 540; } .tt { font-size: clamp(3rem, 13vw, 14rem); } li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto; gap: 8px 32px; align-items: baseline; padding: 24px 0 26px; border-top: 1px solid var(--line); } li:last-child { border-bottom: 1px solid var(--line); } .add { margin-top: 48px; max-width: 46em; } @media (max-width: 800px) { li { grid-template-columns: 1fr auto; } li p { grid-column: 1 / -1; grid-row: 2; } }</style>

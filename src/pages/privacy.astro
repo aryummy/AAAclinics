@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { email } from '../data/site.js';
+---
+<Base title="Privacy and terms" desc="How AAA Clinics handles your information, and the terms for visits, memberships and payments.">
+  <article class="wrap"><h1 class="t2">Privacy and terms</h1>
+    <h2 class="t3">What we collect</h2><p>Your name, contact details and date of birth. Your medical history and treatment preferences, with your consent. Appointment and service details. Website usage data, such as cookies and IP address.</p>
+    <h2 class="t3">How we use it</h2><p>To book and manage appointments, to plan and give treatment, to send confirmations and reminders, to send promotions if you opt in, and to improve our website and services. We do not sell it. Outside services handle our online booking (LeadConnector) and WhatsApp messages, and they receive what you enter there. Otherwise we share it only when the law requires it.</p>
+    <h2 class="t3">On this website</h2><p>The assessment brief runs in your browser. What you choose there is not saved or sent to us. The booking calendar comes from an outside provider and loads only on the Toronto and Vancouver booking pages.</p>
+    <h2 class="t3">Your rights</h2><p>You can ask to see, correct or delete your personal information at any time at <a class="mark set" href={`mailto:${email}`}>{email}</a>.</p>
+    <h2 class="t3">Visits and cancellations</h2><p>Please arrive on time. A late arrival may mean a shorter treatment. We need at least 24 hours of notice to cancel or move a visit.</p>
+    <h2 class="t3">Membership</h2><p>Benefits are for the registered member only. Offers may change and cannot be combined unless stated.</p>
+    <h2 class="t3">Payments and refunds</h2><p>Payment is due at the time of service. We do not refund completed treatments. Refunds on prepaid packages or memberships are reviewed by management.</p>
+    <h2 class="t3">Medical disclaimer</h2><p>Every treatment requires a consultation with a qualified professional. Results vary with each person and plan.</p>
+    <h2 class="t3" id="credits">Credits</h2><p>Photos and text belong to AAA Clinics. The 3D head is based on ICT-FaceKit, © 2020 USC Institute for Creative Technologies, used under the MIT License. The women pictured as models on the front page and the LVL page are computer generated, made with Higgsfield. They are not patients and do not show a treatment result. Product pictures of Sculptra, Radiesse, Aptos threads, NCTF, PDRN and exosomes are the clinic's own. The other product pictures on the treatment pages are computer-generated illustrations with no brand, and may differ from what is used in the clinic. Typefaces: Mona Sans by GitHub and Bellefair by the Bellefair Project Authors, SIL Open Font License.</p>
+  </article></Base>
+<style>article { padding-block: clamp(150px, 20vh, 220px) clamp(80px, 10vw, 160px); display: grid; gap: 14px; max-width: 900px; margin-left: 0; } h1 { margin-bottom: 24px; } h2 { margin-top: 34px; scroll-margin-top: 110px; }</style>

@@ -1,0 +1,4 @@
+---
+const { items, title = 'Questions people ask' } = Astro.props;
+---
+<div class="split"><h2 class="t2" data-in>{title}</h2><div class="faq" data-in>{items.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div></div>

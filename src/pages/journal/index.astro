@@ -1,0 +1,8 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import { posts } from '../../data/posts.js';
+---
+<Base title="Journal" desc="Plain articles on facial ageing and non-surgical treatment from AAA Clinics."><section class="page-top"><h1 class="t1 tt">Journal</h1></section>
+  <ul class="wrap">{[...posts].reverse().map((p) => <li><a href={`/journal/${p.slug}/`}><h2 class="t2">{p.title}</h2><p class="soft">{p.desc}</p><time class="soft" datetime={p.date}>{p.shown}</time></a></li>)}</ul><Cta /></Base>
+<style>.tt { font-size: clamp(3rem, 13vw, 14rem); } li a { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr) auto; gap: 12px 40px; align-items: baseline; border-top: 1px solid var(--line); padding: 36px 0 40px; transition: padding-left .5s var(--ease); } li a:hover { padding-left: 16px; } li:last-child { border-bottom: 1px solid var(--line); } @media (max-width: 900px) { li a { grid-template-columns: 1fr; } }</style>

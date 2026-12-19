@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import { posts } from '../../data/posts.js';
+export const getStaticPaths = () => posts.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+const { p } = Astro.props;
+---
+<Base title={p.title} desc={p.desc} schema={{ '@context': 'https://schema.org', '@type': 'Article', headline: p.title, datePublished: p.date, author: { '@type': 'Organization', name: 'AAA Clinics' } }}>
+  <article class="wrap"><p class="soft"><a class="mark" href="/journal/">Journal</a> / <time datetime={p.date}>{p.shown}</time></p><h1 class="t1">{p.title}</h1><div class="txt">{p.body.map(([k, t]) => k === 'h' ? <h2 class="t3">{t}</h2> : <p>{t}</p>)}</div></article><Cta /></Base>
+<style>article { padding-top: clamp(140px, 20vh, 220px); padding-bottom: 40px; } h1 { font-size: clamp(2.8rem, 8.6vw, 9.6rem); max-width: 8em; margin: 26px 0 clamp(48px, 7vw, 110px); } .txt { margin-left: min(34vw, 560px); max-width: 38em; display: grid; gap: 18px; font-size: 1.1em; } .txt h2 { margin-top: 34px; } @media (max-width: 900px) { .txt { margin-left: 0; } }</style>

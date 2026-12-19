@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import { clinics, hoursText, email } from '../../data/site.js';
+import { team } from '../../data/team.js';
+export const getStaticPaths = () => clinics.map((c) => ({ params: { clinic: c.id }, props: { c } }));
+const { c } = Astro.props;
+const p = team.find((x) => x.id === c.who), other = clinics.find((x) => x.id !== c.id);
+---
+<Base title={`Book a free consultation in ${c.city}`} desc={`Choose a time for a free 30-minute consultation with ${c.consultant} at AAA Clinics ${c.city}: ${c.street} ${c.rest}.`} image={`/img/team/${c.who}.webp`}>
+  <section class="lead-b wrap">
+    <div class="say"><p class="crumb"><a class="mark" href="/book/">Booking</a> <span class="soft">/ {c.area}</span></p>
+      <h1 class="t1">{c.city}</h1>
+      <p class="t4">Thirty minutes with {c.first}, free. You leave knowing what we would do, what we would not, and in what order.</p>
+      <div class="row"><a class="btn" href="#times"><span>See available times</span></a><a class="btn line" href={`tel:${c.tel}`}><span>{c.phone}</span></a></div>
+      <p class="open" data-open={c.id}>By appointment</p></div>
+    <figure><img src={c.photo} alt={`${c.consultant} at AAA Clinics`} width="1000" height="1013" /><figcaption><strong>{c.consultant}</strong><span class="soft">{c.role}</span></figcaption></figure>
+  </section>
+
+  <section id="times" class="cover paper day" data-tone="day"><div class="wrap times">
+    <div class="side"><h2 class="t3">Choose a time with {c.first}</h2>
+      <p>No commitment and no credit card. The clinic usually confirms within a few hours.</p>
+      <p class="soft small">To move or cancel, please give 24 hours of notice. The calendar is run for us by an outside booking service.</p>
+      <div class="alt"><strong>No time that suits you?</strong><p>Call or message us and we will find one.</p><div class="row"><a class="btn" href={`tel:${c.tel}`}><span>Call {c.phone}</span></a><a class="btn line" href={c.whatsapp}><span>WhatsApp</span></a></div></div>
+      <p class="small"><a class="mark set" href={c.booking}>Open the calendar in its own page</a></p></div>
+    <iframe src={c.booking} title={`Booking calendar, AAA Clinics ${c.city}`} loading="lazy"></iframe>
+  </div></section>
+
+  <section class="cover day sec" data-tone="day"><div class="wrap there">
+    <div data-in><h2 class="t3">Find us</h2><address class="t4">{c.street}<br />{c.rest}</address><p><a class="mark set" href={c.map}>Directions</a></p></div>
+    <div data-in><h2 class="t3">Hours</h2><dl>{hoursText.map(([d, t]) => <div><dt>{d}</dt><dd class="num">{t}</dd></div>)}</dl><p class="soft small">By appointment.</p></div>
+    <div data-in><h2 class="t3">Bring with you</h2><ul class="dots"><li>A list of your medicines, allergies and health conditions</li><li>What you have had done before, and when</li><li>An older photo of yourself, if you have one</li></ul><p><a class="mark set" href="/assessment/">Build a brief to bring</a></p></div>
+  </div></section>
+
+  <section class="cover night sec" data-tone="night"><div class="wrap split">
+    <blockquote class="t2" data-in>{p.quote}</blockquote>
+    <div class="bio" data-in>{p.bio.map((b) => <p class="t4">{b}</p>)}<p><a class="mark set" href="/consultation/">What happens in the thirty minutes</a></p></div>
+  </div></section>
+
+  <section class="cover day sec" data-tone="day"><div class="wrap last">
+    <div data-in><h2 class="t3">Already treated by us?</h2><p>If something worries you, call the clinic that treated you. Do not wait for your follow-up.</p><p><strong>After an injection, severe pain, skin turning pale or blotchy, any change in vision, or trouble breathing is an emergency. Call 911.</strong></p></div>
+    <div data-in><h2 class="t3">Closer to {other.city}?</h2><p>{other.consultant} sees new patients at {other.street} {other.area}.</p><p><a class="mark set" href={`/book/${other.id}/`}>Book in {other.city}</a></p><p class="soft">Anything else: <a class="mark set" href={`mailto:${email}`}>{email}</a></p></div>
+  </div></section>
+</Base>
+<style>
+  .lead-b { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(24px, 4vw, 80px); align-items: end; padding-top: clamp(112px, 14vh, 160px); padding-bottom: clamp(28px, 4vw, 60px); }
+  .say { display: grid; gap: 22px; justify-items: start; } .crumb { font-weight: 540; } .say h1 { font-size: clamp(3.4rem, 11.4vw, 13rem); margin-left: -.03em; } .say .t4 { max-width: 25em; } .open { font-weight: 600; color: var(--fg-2); } .open.is-open { color: #17714a; }
+  figure img { width: 100%; aspect-ratio: 4 / 4.7; object-fit: cover; object-position: 50% 20%; border-radius: 4px; } figcaption { display: grid; padding-top: 12px; }
+  .times { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 72px); padding-block: clamp(40px, 5vw, 84px); scroll-margin-top: 0; } .alt { display: grid; gap: 8px; border-block: 1px solid var(--line); padding: 18px 0 20px; margin-block: 4px; } .alt .row { margin-top: 8px; gap: 10px; } .side { display: grid; gap: 16px; align-content: start; position: sticky; top: 100px; } iframe { width: 100%; height: 820px; border: 0; background: #fff; border-radius: 4px; }
+  #times { scroll-margin-top: 56px; }
+  .there { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(24px, 4vw, 72px); } .there > div, .last > div { display: grid; gap: 16px; align-content: start; border-top: 2px solid var(--fg); padding-top: 18px; } address { font-style: normal; } dl div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .dots li { position: relative; padding: 4px 0 4px 22px; } .dots li::before { content: ''; position: absolute; left: 2px; top: .95em; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+  .night blockquote { font-size: clamp(2.2rem, 4.4vw, 5rem); } .bio { display: grid; gap: 20px; } .last { display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(24px, 4vw, 72px); }
+  @media (max-width: 559px) { .lead-b { grid-template-columns: minmax(0, 1fr); } .lead-b figure { max-width: 300px; } } @media (max-width: 900px) { .times, .there, .last { grid-template-columns: minmax(0, 1fr); } .side { position: static; } iframe { height: 760px; margin-inline: calc(var(--pad) * -.6); width: calc(100% + var(--pad) * 1.2); } }
+</style>
