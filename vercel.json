@@ -197,6 +197,21 @@
       "source": "/pages/privacy-policy/",
       "destination": "/privacy/",
       "permanent": true
+    },
+    {
+      "source": "/policies/privacy-policy/",
+      "destination": "/privacy/",
+      "permanent": true
+    },
+    {
+      "source": "/policies/terms-of-service/",
+      "destination": "/terms/",
+      "permanent": true
+    },
+    {
+      "source": "/policies/refund-policy/",
+      "destination": "/refunds/",
+      "permanent": true
     }
   ]
 }

@@ -1,0 +1,18 @@
+---
+// The cookie banner. Hidden until scripts/consent.js finds that no choice has been made. Both answers weigh the same.
+---
+<section class="consent day" id="consent" aria-labelledby="consent-h" tabindex="-1" hidden>
+  <h2 id="consent-h" class="t4">Cookies, only if you want them</h2>
+  <p>This website sets none. Our booking calendar is run by an outside service that does. May we load it when you book? You can say no and book by phone. <a class="mark set" href="/cookies/">Cookie Policy</a></p>
+  <div class="two"><button class="btn line" type="button" data-consent="0"><span>No, keep it off</span></button><button class="btn line" type="button" data-consent="1"><span>Yes, allow it</span></button></div>
+  <button class="x" type="button" data-consent-close aria-label="Close without changing" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+</section>
+<style>
+  .consent { position: fixed; z-index: 38; right: var(--pad); bottom: max(20px, env(safe-area-inset-bottom)); width: min(500px, calc(100vw - 2 * var(--pad))); background: #f9f2e9; color: #21160d; border: 1px solid rgb(44 26 13 / .22); border-radius: 4px; padding: 20px 22px 22px; display: grid; gap: 12px; box-shadow: 0 18px 50px rgb(26 17 10 / .18); }
+  .consent[hidden], .x[hidden] { display: none; } .consent:focus { outline: none; } .consent h2 { padding-right: 36px; } .consent p { font-size: 1rem; line-height: 1.5; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two .btn { min-height: 48px; padding-inline: 12px; } .two .btn[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #21160d; }
+  .x { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; display: grid; place-items: center; }
+  @media (prefers-reduced-motion: no-preference) { .consent { animation: consent-in .5s var(--ease); } @keyframes consent-in { from { opacity: 0; translate: 0 16px; } } }
+  @media (max-width: 560px) { .consent { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 20px); padding: 16px 16px 16px; gap: 10px; } .consent p { font-size: .95rem; } }
+  @media print { .consent { display: none !important; } }
+</style>

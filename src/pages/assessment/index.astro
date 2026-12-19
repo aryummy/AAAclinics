@@ -9,7 +9,7 @@ const matter = [['natural', 'Nobody can tell'], ['downtime', 'Little downtime'],
 ---
 <Base title="Build your assessment brief" desc="Tell us what you have noticed and get a one-page brief: which layers to check, what to ask and what to bring to your free consultation. Nothing is saved or sent." tone="night" stage>
   <section id="ask" data-tone="night">
-    <div class="over wrap page-top"><h1 class="t2">What have you noticed?</h1><p class="soft">Choose up to three. You get a one-page brief to bring with you: what we should check, and what you should ask us. It stays on this page. Nothing is saved or sent.</p><p class="small"><a class="mark set" href="/lvl/self-check/">Or check your LVL level in the mirror first</a></p></div>
+    <div class="over wrap page-top"><h1 class="t2">What have you noticed?</h1><p class="soft">Choose up to three. You get a one-page brief to bring with you: what we should check, and what you should ask us. It stays on this page. Nothing is saved or sent. <a class="mark set" href="/privacy/">Privacy</a></p><p class="small"><a class="mark set" href="/lvl/self-check/">Or check your LVL level in the mirror first</a></p></div>
     <form class="over wrap" id="brief-form">
       <fieldset><legend class="sr">What have you noticed?</legend>
         <div class="chips big">{concerns.map((c) => <label><input type="checkbox" name="c" value={c.id} /><span>{c.say}</span></label>)}</div>

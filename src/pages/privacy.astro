@@ -1,17 +1,45 @@
 ---
-import Base from '../layouts/Base.astro';
-import { email } from '../data/site.js';
+import Legal from '../layouts/Legal.astro';
+import { clinics, email } from '../data/site.js';
+const short = [
+  'This website has no ads, no analytics and no tracking of its own.',
+  'Our assessment brief and LVL self-check run in your browser. Your answers are not sent to us.',
+  'We get your details when you book, call, write or visit, and we use them to look after you.',
+  'We do not sell your information. We send offers only if you ask for them.',
+];
 ---
-<Base title="Privacy and terms" desc="How AAA Clinics handles your information, and the terms for visits, memberships and payments.">
-  <article class="wrap"><h1 class="t2">Privacy and terms</h1>
-    <h2 class="t3">What we collect</h2><p>Your name, contact details and date of birth. Your medical history and treatment preferences, with your consent. Appointment and service details. Website usage data, such as cookies and IP address.</p>
-    <h2 class="t3">How we use it</h2><p>To book and manage appointments, to plan and give treatment, to send confirmations and reminders, to send promotions if you opt in, and to improve our website and services. We do not sell it. Outside services handle our online booking (LeadConnector) and WhatsApp messages, and they receive what you enter there. Otherwise we share it only when the law requires it.</p>
-    <h2 class="t3">On this website</h2><p>The assessment brief runs in your browser. What you choose there is not saved or sent to us. The LVL self-check also runs in your browser. Your answers are kept in that browser tab for up to 30 minutes, or until you close it or choose “Start again”, and they are never sent to us. The booking calendar comes from an outside provider and loads only on the Toronto and Vancouver booking pages.</p>
-    <h2 class="t3">Your rights</h2><p>You can ask to see, correct or delete your personal information at any time at <a class="mark set" href={`mailto:${email}`}>{email}</a>.</p>
-    <h2 class="t3">Visits and cancellations</h2><p>Please arrive on time. A late arrival may mean a shorter treatment. We need at least 24 hours of notice to cancel or move a visit.</p>
-    <h2 class="t3">Membership</h2><p>Benefits are for the registered member only. Offers may change and cannot be combined unless stated.</p>
-    <h2 class="t3">Payments and refunds</h2><p>Payment is due at the time of service. We do not refund completed treatments. Refunds on prepaid packages or memberships are reviewed by management.</p>
-    <h2 class="t3">Medical disclaimer</h2><p>Every treatment requires a consultation with a qualified professional. Results vary with each person and plan.</p>
-    <h2 class="t3" id="credits">Credits</h2><p>Photos and text belong to AAA Clinics. The 3D head is based on ICT-FaceKit, © 2020 USC Institute for Creative Technologies, used under the MIT License. Her skin, features and hair are a computer-made illustration, not a photo of a person. The women pictured as models on the front page and the LVL page are computer generated, made with Higgsfield. They are not patients and do not show a treatment result. Product pictures of Sculptra, Radiesse, Aptos threads, NCTF, PDRN and exosomes are the clinic's own. The other product pictures on the treatment pages are computer-generated illustrations with no brand, and may differ from what is used in the clinic. Typefaces: Mona Sans by GitHub and Bellefair by the Bellefair Project Authors, SIL Open Font License.</p>
-  </article></Base>
-<style>article { padding-block: clamp(150px, 20vh, 220px) clamp(80px, 10vw, 160px); display: grid; gap: 14px; max-width: 900px; margin-left: 0; } h1 { margin-bottom: 24px; } h2 { margin-top: 34px; scroll-margin-top: 110px; }</style>
+<Legal title="Privacy Policy" desc="What AAA Clinics collects, why, who sees it and how to ask for it, change it or have it deleted." short={short}>
+  <section><h2>Who we are</h2><div><p>AAA Clinics (Anti-Aging Academic Clinic) has two clinics. This policy covers both, and this website.</p>
+    <ul>{clinics.map((c) => <li>{c.city}: {c.street} {c.rest}. <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></li>)}</ul>
+    <p>For anything about your privacy, write to <a class="mark set" href={`mailto:${email}?subject=Privacy`}>{email}</a>.</p></div></section>
+
+  <section><h2>On this website</h2><div><div class="tbl"><table><thead><tr><th scope="col">When you</th><th scope="col">What is used</th><th scope="col">How long</th></tr></thead><tbody>
+    <tr><th scope="row">Open a page</th><td data-l="Used">Your IP address, browser type and the page you asked for. Our web host, Vercel, needs these to send you the page and protect the site. We do not use them to identify you.</td><td data-l="Kept">As set by the host</td></tr>
+    <tr><th scope="row">Build an assessment brief</th><td data-l="Used">What you tick. It stays on the page.</td><td data-l="Kept">Gone when you leave the page</td></tr>
+    <tr><th scope="row">Do the LVL self-check</th><td data-l="Used">Your answers. They stay in that browser tab.</td><td data-l="Kept">Up to 30 minutes after your last answer, or until you close the tab or choose “Start again”</td></tr>
+    <tr><th scope="row">Make a cookie choice</th><td data-l="Used">Yes or no, and the date. It stays on your device.</td><td data-l="Kept">12 months</td></tr>
+    <tr><th scope="row">Open the booking calendar</th><td data-l="Used">What you type there, your IP address and the calendar’s cookies. It loads only after you agree.</td><td data-l="Kept">See “Who else sees it”</td></tr>
+  </tbody></table></div><p>If you copy or print a brief or a result, that copy is yours. We see it only if you show it to us. The <a class="mark set" href="/cookies/">Cookie Policy</a> lists everything stored on your device.</p></div></section>
+
+  <section><h2>When you book or visit</h2><div><p>We ask only for what we need to book you, treat you safely and keep proper records:</p>
+    <ul><li>Your name, contact details and date of birth</li><li>Your medical history and treatment preferences, with your consent</li><li>Your appointments, the services you had and what was paid</li><li>What you tell us by phone, email or WhatsApp</li></ul>
+    <p>Please do not send health details by email or WhatsApp. We go over them with you in person.</p></div></section>
+
+  <section><h2>How we use it</h2><div><ul><li>To book, confirm and remind you about visits</li><li>To assess you, and to plan and give treatment</li><li>To take payment and keep records</li><li>To answer your questions</li><li>To send offers, only if you asked for them. You can stop them at any time.</li></ul><p>We will ask again before using your information for anything new. Agreeing to offers is never a condition of booking or treatment.</p></div></section>
+
+  <section><h2>Who else sees it</h2><div><p>We do not sell your information. These companies handle some of it for us or with you:</p>
+    <ul><li><strong>HighLevel (LeadConnector)</strong> runs our booking calendar. <a class="mark set" href="https://www.gohighlevel.com/privacy-policy">Its privacy policy</a></li><li><strong>Stripe</strong> is the payment service built into the Toronto calendar. <a class="mark set" href="https://stripe.com/privacy">Its privacy policy</a></li><li><strong>Vercel</strong> hosts this website. <a class="mark set" href="https://vercel.com/legal/privacy-notice">Its privacy notice</a></li><li><strong>WhatsApp</strong> carries your messages if you choose to write to us there. <a class="mark set" href="https://www.whatsapp.com/legal/privacy-policy">Its privacy policy</a></li><li><strong>Google</strong> supplies fonts and files inside the booking calendar, and Google Maps opens if you choose “Directions”. <a class="mark set" href="https://policies.google.com/privacy">Its privacy policy</a></li></ul>
+    <p>These companies may handle information outside Canada, including in the United States. Courts, police and security agencies there may be able to get access to it under their own laws.</p><p>Otherwise we share your information only if you agree or the law requires it.</p></div></section>
+
+  <section><h2>Your consent</h2><div><p>Health information is sensitive, so we ask for your clear consent before we collect it. You can change your mind at any time by writing to us. If we need the information to treat you safely, we may not be able to go ahead without it, and we will tell you so.</p><p>You can change your cookie choice here: <button class="mark set" type="button" data-consent-open>Cookie settings</button></p></div></section>
+
+  <section><h2>How long we keep it</h2><div><p>We keep treatment records for as long as the law and professional rules require. We keep other information only for as long as we need it for the reason you gave it to us.</p></div></section>
+
+  <section><h2>Your rights</h2><div><p>You can ask to see your information, have mistakes corrected, or have it deleted. We may have to keep some treatment records by law. If so, we will tell you.</p><p>Write to <a class="mark set" href={`mailto:${email}?subject=Privacy`}>{email}</a>. We may ask you to show who you are first, so that nobody else can get your records.</p>
+    <p>If you are not happy with our answer, you can complain to a privacy commissioner:</p>
+    <ul><li>Ontario: <a class="mark set" href="https://www.ipc.on.ca/">Information and Privacy Commissioner of Ontario</a></li><li>British Columbia: <a class="mark set" href="https://www.oipc.bc.ca/">Office of the Information and Privacy Commissioner for BC</a>, 250-387-5629</li><li>Canada: <a class="mark set" href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</a>, 1-800-282-1376</li></ul></div></section>
+
+  <section><h2>Children</h2><div><p>This website is written for adults. Please do not let a child use the booking calendar.</p></div></section>
+
+  <section><h2>Changes</h2><div><p>If we change this policy, we will post the new version here with a new date. If the change affects how we use information we already hold, we will ask you first.</p></div></section>
+</Legal>

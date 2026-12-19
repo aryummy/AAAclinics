@@ -49,7 +49,8 @@ form.addEventListener('submit', (e) => e.preventDefault());
 $('[data-copy]').addEventListener('click', async (e) => { const b = e.currentTarget.querySelector('span'), old = 'Copy the brief'; try { await navigator.clipboard.writeText(render()); b.textContent = 'Copied'; } catch { b.textContent = 'Copy did not work. Try print.'; } setTimeout(() => { b.textContent = old; }, 2400); });
 $('[data-print]').addEventListener('click', () => print());
 
-const q = new URLSearchParams(location.search).get('c'); const pre = q && concerns.some((c) => c.id === q) && $(`[name=c][value="${q}"]`); if (pre) pre.checked = true;
+const q = /^#c=([\w-]+)$/.exec(location.hash)?.[1]; // after the #, so the concern is never sent to the web host
+ const pre = q && concerns.some((c) => c.id === q) && $(`[name=c][value="${q}"]`); if (pre) pre.checked = true;
 render();
 
 const S = { x: 0.27, y: -0.02, scale: 1.02, yaw: 0.55, halo: 1, hollow: 0.7, sag: 0.7 }, M = { x: 0.2, y: 0.02, scale: 0.9, opacity: 0.22, halo: 0.3 };

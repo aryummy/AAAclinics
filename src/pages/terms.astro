@@ -1,0 +1,24 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { email } from '../data/site.js';
+const short = [
+  'This website is general information, not medical advice. Every treatment starts with a consultation.',
+  'Please give us at least 24 hours of notice to cancel or move a visit.',
+  'Payment is due at the time of service.',
+  'Nothing here takes away rights the law gives you.',
+];
+---
+<Legal title="Terms of Service" desc="The terms for using the AAA Clinics website, booking visits, memberships and payments." short={short}>
+  <section><h2>About these terms</h2><div><p>These terms apply when you use this website or book and receive services at AAA Clinics. If you do not agree with them, please do not use the website or book through it. You can always call us with questions first.</p></div></section>
+  <section><h2>Not medical advice</h2><div><p>This website gives general information. The assessment brief and the LVL self-check help you prepare for a visit. They do not diagnose anything, and they do not replace an assessment in person.</p><p><strong>If your face droops suddenly, or you have severe pain, a change in vision or trouble breathing, call 911.</strong></p></div></section>
+  <section><h2>Treatment and results</h2><div><p>Every treatment requires a consultation with a qualified professional, who may advise a different treatment or none. Before treatment, tell us about your health conditions, medicines, allergies and earlier treatments, and whether you are pregnant or breastfeeding.</p><p>Results vary with each person and plan. Pictures and descriptions on this website do not promise a result.</p></div></section>
+  <section><h2>Visits</h2><div><ul><li>Please arrive on time. A late arrival may mean a shorter treatment.</li><li>We need at least 24 hours of notice to cancel or move a visit.</li><li>Please give correct contact details, and book only for yourself or someone who has agreed to it.</li></ul></div></section>
+  <section><h2>Prices and payment</h2><div><p>Payment is due at the time of service. Prices on this website are before any applicable tax and can change. Please confirm the price with the clinic before your treatment.</p><p>Refunds are covered in the <a class="mark set" href="/refunds/">Refund Policy</a>.</p></div></section>
+  <section><h2>Membership</h2><div><ul><li>Benefits are for the registered member only.</li><li>The monthly plan can be cancelled with one month of notice.</li><li>The annual plan runs for 12 months.</li><li>Offers may change and cannot be combined unless stated.</li></ul><p>The <a class="mark set" href="/membership/">Membership page</a> has the prices.</p></div></section>
+  <section><h2>Your privacy</h2><div><p>The <a class="mark set" href="/privacy/">Privacy Policy</a> explains how we handle your information. The <a class="mark set" href="/cookies/">Cookie Policy</a> lists what is stored on your device.</p></div></section>
+  <section><h2>Other companies</h2><div><p>The booking calendar, WhatsApp and Google Maps are run by other companies under their own terms. We do not control them.</p></div></section>
+  <section><h2>Our content</h2><div><p>Photos, text and media on this website belong to AAA Clinics or are used with permission. Please do not reuse or republish them without asking us.</p></div></section>
+  <section id="credits"><h2>Credits</h2><div><p>The 3D head is based on ICT-FaceKit, © 2020 USC Institute for Creative Technologies, used under the MIT License. Her skin, features and hair are a computer-made illustration, not a photo of a person.</p><p>The women pictured as models on the front page and the LVL page are computer generated, made with Higgsfield. They are not patients and do not show a treatment result.</p><p>Product pictures of Sculptra, Radiesse, Aptos threads, NCTF, PDRN and exosomes are the clinic's own. The other product pictures on the treatment pages are computer-generated illustrations with no brand, and may differ from what is used in the clinic.</p><p>Typefaces: Mona Sans by GitHub and Bellefair by the Bellefair Project Authors, SIL Open Font License.</p></div></section>
+  <section><h2>The law</h2><div><p>The laws of Canada apply, with the laws of Ontario for the Toronto clinic and of British Columbia for the Vancouver clinic. Nothing in these terms limits rights you have under consumer protection, health or privacy law.</p></div></section>
+  <section><h2>Changes and questions</h2><div><p>If we change these terms, we will post the new version here with a new date. The terms in place when you booked apply to that booking. Questions: <a class="mark set" href={`mailto:${email}`}>{email}</a>.</p></div></section>
+</Legal>

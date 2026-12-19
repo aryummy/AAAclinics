@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { clinics } from '../../data/site.js';
 ---
 <Base title="Book a free assessment" desc="Choose a clinic and book a free 30-minute consultation at AAA Clinics in Toronto or North Vancouver. No commitment and no credit card.">
+  <script is:inline slot="head">/* links from before each clinic had its own page */ (function (w) { if (w === 'toronto' || w === 'vancouver') location.replace('/book/' + w + '/'); })(new URLSearchParams(location.search).get('clinic'));</script>
   <section class="page-top"><h1 class="t2">Where would you like to be seen?</h1><p>The first visit is thirty minutes and free. No commitment and no credit card.</p></section>
   <section class="doors-b">
     {clinics.map((c) => (
@@ -20,10 +21,6 @@ import { clinics } from '../../data/site.js';
     <div data-in><h2 class="t3">Would you rather talk?</h2><p>Call or message either clinic.</p><ul>{clinics.map((c) => <li><strong>{c.city}</strong> <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a> <a class="mark set" href={c.whatsapp}>WhatsApp</a></li>)}</ul></div>
   </div></section>
 </Base>
-<script>
-  // links from before each clinic had its own page
-  const want = new URLSearchParams(location.search).get('clinic'); if (want === 'toronto' || want === 'vancouver') location.replace(`/book/${want}/`);
-</script>
 <style>
   .page-top { padding-top: clamp(118px, 15vh, 170px); padding-bottom: clamp(26px, 3vw, 44px); } .page-top p { margin-top: 16px; }
   .doors-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, .6vw, 10px); padding: 0 clamp(6px, .6vw, 10px) clamp(6px, .6vw, 10px); }

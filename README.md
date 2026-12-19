@@ -63,6 +63,9 @@ The files in `public/models` are compressed, and the browser unpacks them.
 - Typefaces: Mona Sans and Bellefair, SIL Open Font License. Libraries: Astro, three.js, Lenis, all MIT.
 
 - Team page: each person's photo runs off the page edge and fades into the page with CSS masks; the gold arcs follow the lit sign in the photo. The photos themselves are not edited. Layouts are per person in `src/pages/team.astro`; a person added to `src/data/team.js` gets a plain layout until one is drawn.
+- Policies: `src/pages/privacy.astro`, `terms.astro`, `refunds.astro` and `cookies.astro`, on one shared sheet (`src/layouts/Legal.astro`). Change the date there when the wording changes.
+- Cookies and consent: the site sets no cookies and loads nothing from other companies until the visitor agrees. The banner is `src/components/Consent.astro`, the choice is kept by `src/scripts/consent.js` (12 months, on the device only), and the booking calendar waits for a tick in `src/scripts/calendar.js`. If you add analytics, a map, a video or a chat box, it must wait for consent the same way and be listed on the Cookie page.
+- Links that carry a concern to the assessment brief use `/assessment/#c=...`. Keep it after the `#`: that part is never sent to the web host.
 - Scroll motion: an element with `data-sp` gets a CSS variable `--sp` from `src/scripts/base.js` (-1 entering, 0 centred, 1 leaving). The moves themselves are in `src/styles/global.css` and `src/pages/team.astro`. It does nothing for people who ask for less motion.
 - LVL page: the "Bigger is not the same as higher" section is tall, and scrolling steps through its three options (the options can still be tapped). Without 3D or scripts it is a short ordinary section.
 

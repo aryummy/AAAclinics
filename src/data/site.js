@@ -5,6 +5,7 @@ export const clinics = [
     phone: '+1 647-931-3185', tel: '+16479313185', whatsapp: 'https://wa.me/16473763761', tz: 'America/Toronto',
     booking: 'https://api.leadconnectorhq.com/widget/booking/rcWYwp0iVYTNjvdYSQJw',
     map: 'https://www.google.com/maps/search/?api=1&query=4773+Yonge+St+Unit+5F+North+York+ON+M2N+0G2',
+    stripe: true, // the Toronto calendar also loads Stripe, the payment service
     who: 'hailey', consultant: 'Hailey Mirsoltani', first: 'Hailey', role: 'Aesthetic Consultation Nurse', photo: '/img/team/hailey.webp', memberUnit: '$3.99',
   },
   {

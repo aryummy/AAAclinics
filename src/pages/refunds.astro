@@ -1,0 +1,22 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { clinics, email } from '../data/site.js';
+const short = [
+  'We do not refund completed treatments.',
+  'Management reviews refund requests for prepaid packages and memberships.',
+  'If something about a treatment worries you, call the clinic first. Do not wait.',
+  'Nothing here takes away refund or cancellation rights the law gives you.',
+];
+---
+<Legal title="Refund Policy" desc="Refunds at AAA Clinics for treatments, prepaid packages and memberships, and how to ask for one." short={short}>
+  <section><h2>What applies</h2><div><div class="tbl"><table><thead><tr><th scope="col">What you paid for</th><th scope="col">Refund</th></tr></thead><tbody>
+    <tr><th scope="row">A completed treatment</th><td data-l="Refund">Not refunded.</td></tr>
+    <tr><th scope="row">A prepaid package</th><td data-l="Refund">Management reviews each request.</td></tr>
+    <tr><th scope="row">Monthly membership</th><td data-l="Refund">You can cancel with one month of notice. Management reviews refund requests.</td></tr>
+    <tr><th scope="row">Annual membership</th><td data-l="Refund">It runs for 12 months. Management reviews refund requests.</td></tr>
+  </tbody></table></div></div></section>
+  <section><h2>If you are worried about a treatment</h2><div><p>Call the clinic that treated you:</p><ul>{clinics.map((c) => <li>{c.city}: <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></li>)}</ul><p><strong>After an injection, severe pain, skin turning pale or blotchy, any change in vision, or trouble breathing is an emergency. Call 911.</strong></p></div></section>
+  <section><h2>How to ask</h2><div><p>Write to <a class="mark set" href={`mailto:${email}?subject=Refund%20request`}>{email}</a> or call your clinic. Tell us:</p><ul><li>Your name and which clinic you visited</li><li>What you paid for, and when</li><li>Why you are asking</li></ul><p>Please do not send card numbers or health details by email.</p></div></section>
+  <section><h2>Cancelling a visit</h2><div><p>We need at least 24 hours of notice to cancel or move a visit. Call your clinic or write to us.</p></div></section>
+  <section><h2>Your legal rights</h2><div><p>Ontario and British Columbia have consumer protection laws. For some contracts, such as memberships and services paid for in advance, they may give you a right to cancel or get money back. Where they do, those rights come before this policy.</p></div></section>
+</Legal>

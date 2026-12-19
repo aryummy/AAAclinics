@@ -1,0 +1,31 @@
+---
+// The four policy pages share this sheet: the other policies, the short version, then one row for each section.
+import Base from './Base.astro';
+const { title, desc, short = [], updated = 'December 19, 2026' } = Astro.props;
+const docs = [['Privacy', '/privacy/'], ['Terms', '/terms/'], ['Refunds', '/refunds/'], ['Cookies', '/cookies/']];
+---
+<Base title={title} desc={desc}>
+  <article class="wrap legal-doc">
+    <nav aria-label="Policies"><ul>{docs.map(([t, h]) => <li><a class="mark" href={h} aria-current={Astro.url.pathname === h ? 'page' : undefined}>{t}</a></li>)}</ul></nav>
+    <header><h1 class="t2">{title}</h1><p class="soft">Last updated {updated}</p></header>
+    <section class="short" aria-labelledby="short"><h2 id="short" class="t3">The short version</h2><ul>{short.map((s) => <li>{s}</li>)}</ul></section>
+    <slot />
+  </article>
+</Base>
+<style is:global>
+  .legal-doc { padding-block: clamp(118px, 15vh, 170px) clamp(80px, 10vw, 160px); }
+  .legal-doc > nav ul { display: flex; flex-wrap: wrap; gap: 4px 28px; } .legal-doc > nav a { font-weight: 560; padding: 10px 0; }
+  .legal-doc > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 32px; padding-block: clamp(26px, 4vw, 52px) clamp(22px, 2.6vw, 36px); }
+  .legal-doc > section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 14px clamp(24px, 4vw, 72px); border-top: 1px solid var(--line); padding-block: clamp(24px, 2.8vw, 40px); scroll-margin-top: 90px; }
+  .legal-doc > section > h2 { font-size: clamp(1.5rem, 2.2vw, 2.2rem); } .legal-doc > section > div { display: grid; gap: 14px; max-width: 74ch; min-width: 0; }
+  .legal-doc h3 { margin-top: 8px; } .legal-doc div > ul, .short ul { display: grid; gap: 8px; } .legal-doc div > ul li, .short li { position: relative; padding-left: 22px; }
+  .legal-doc div > ul li::before, .short li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+  .legal-doc > .short { background: var(--paper); border-top: 2px solid var(--fg); padding: clamp(22px, 2.6vw, 38px); } .short ul { font-weight: 540; max-width: 66ch; }
+  .legal-doc .tbl { display: block; overflow-x: auto; } .legal-doc table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45; } .legal-doc th, .legal-doc td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); } .legal-doc thead th { color: var(--fg-2); font-weight: 560; } .legal-doc tbody th { font-weight: 600; min-width: 8.6em; overflow-wrap: break-word; }
+  @media (max-width: 760px) {
+    .legal-doc > section { grid-template-columns: minmax(0, 1fr); }
+    .legal-doc thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .legal-doc table, .legal-doc tbody, .legal-doc tr, .legal-doc tbody th, .legal-doc td { display: block; }
+    .legal-doc tr { padding: 14px 0; border-bottom: 1px solid var(--line); } .legal-doc tbody th, .legal-doc td { border: 0; padding: 2px 0; min-width: 0; } .legal-doc td::before { content: attr(data-l) ': '; color: var(--fg-2); }
+  }
+  @media print { .legal-doc { padding-block: 0; } .legal-doc > nav { display: none; } }
+</style>

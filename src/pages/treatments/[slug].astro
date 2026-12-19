@@ -31,7 +31,7 @@ const schema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntit
         {t.suits.length > 0 && <div><h2 class="t4">It may suit you if</h2><ul class="dots">{t.suits.map((s) => <li>{s}</li>)}</ul></div>}
         <div class="weigh"><h2 class="t4">Weigh this up first</h2><ul class="dots">{t.weigh.map((s) => <li>{s}</li>)}</ul></div>
         {t.areas.length > 0 && <div><h2 class="t4">Areas we treat</h2><p>{t.areas.join(', ')}.</p></div>}
-        {rel.length > 0 && <div><h2 class="t4">People often come in saying</h2><ul class="say">{rel.map((c) => <li><a class="mark set" href={`/assessment/?c=${c.id}`}>{c.say}</a></li>)}</ul></div>}
+        {rel.length > 0 && <div><h2 class="t4">People often come in saying</h2><ul class="say">{rel.map((c) => <li><a class="mark set" href={`/assessment/#c=${c.id}`}>{c.say}</a></li>)}</ul></div>}
       </div></div>
   </div></section>
   <section class="cover day sec" data-tone="day"><div class="wrap"><h2 data-in>{t.rx ? 'How it works here' : 'On the day'}</h2>
