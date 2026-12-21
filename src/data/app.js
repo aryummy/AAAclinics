@@ -12,7 +12,7 @@ export const VIEWS = [
   { id: 'left', name: 'Left profile', short: 'Left', turn: -1, how: 'Keep turning until your left cheek faces the camera.' },
   { id: 'right45', name: 'Right, half turn', short: 'Right 45\u00b0', turn: 0.5, how: 'Turn your head halfway to your right. Keep your chin level.' },
   { id: 'right', name: 'Right profile', short: 'Right', turn: 1, how: 'Keep turning until your right cheek faces the camera.' },
-  { id: 'down', name: 'Looking down', short: 'Down', turn: 0, down: true, how: 'Hold the phone at chest height and look down into it.' },
+  { id: 'down', name: 'Looking down', short: 'Down', turn: 0, down: true, how: 'Hold the phone flat at waist height, screen up, and look down at it. This shows how your face falls forward.' },
 ];
 const viewIds = VIEWS.map((v) => v.id);
 // The age groups on the clinic's plan.

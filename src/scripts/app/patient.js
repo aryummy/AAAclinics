@@ -7,7 +7,7 @@
 import { about, levelNames, noLevel, read } from '../../data/selfcheck.js';
 import { clinics } from '../../data/site.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
-import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText, slotsFor } from '../../data/app.js';
+import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText } from '../../data/app.js';
 import * as store from './store.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
@@ -15,6 +15,7 @@ import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDr
 import { shrink, PHOTO_MESSAGE } from './photo.js';
 import { loadDetector, aim } from './scan.js';
 import { createCamera, hasCamera, CAMERA_WORDS } from './camera.js';
+import { freeTimes } from './calendar.js';
 
 const root = document.getElementById('pt');
 if (root) run();
@@ -199,10 +200,10 @@ function run() {
   });
   // The code screen. A new code can be asked for once a minute (the service allows no more); the link under it goes back to where they came from.
   const cc = (k) => $(`[data-c="${k}"]`, codeForm), again = $('[data-act="code-again"]', codeForm);
-  let wait = 0, waitTimer = 0;
+  let codeWait = 0, waitTimer = 0; // not 'wait': that name is motion.js's timer, used by the camera
   function cooldown(sec = 60) {
-    clearInterval(waitTimer); wait = sec;
-    const tick = () => { again.disabled = wait > 0; again.textContent = wait > 0 ? `Send a new code (${wait})` : 'Send a new code'; if (wait-- <= 0) clearInterval(waitTimer); };
+    clearInterval(waitTimer); codeWait = sec;
+    const tick = () => { again.disabled = codeWait > 0; again.textContent = codeWait > 0 ? `Send a new code (${codeWait})` : 'Send a new code'; if (codeWait-- <= 0) clearInterval(waitTimer); };
     tick(); waitTimer = setInterval(tick, 1000);
   }
   async function askCode(p, unfinished = false) {
@@ -227,7 +228,7 @@ function run() {
     } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
   });
   async function sendAgain() {
-    if (busy || !pending || wait > 0) return; busy = true;
+    if (busy || !pending || codeWait > 0) return; busy = true;
     try { const res = await store.resendCode(pending); toast(res.ok ? 'A new code is on its way.' : res.error, res.ok ? { tone: 'good' } : { tone: 'warn', ms: 5200 }); cooldown(); }
     catch (err) { storageDown(err); } finally { busy = false; }
   }
@@ -423,7 +424,8 @@ function run() {
   // angle wants it, the ring around the oval fills; held there for a moment, the photo takes itself, with a sound (the person may be looking away
   // from the screen). Looking down has no pose to find: a short count fills the ring instead. Without the detector, the button is the way.
   // The button always works.
-  const HOLD_MS = 900, DOWN_MS = 4200;
+  // The looking-down photo has no face to aim at: the words show for 4 seconds, so there is time to lower the phone, then it counts down 3, 2, 1.
+  const HOLD_MS = 900, DOWN_MS = 7000;
   const setHold = (k) => { oval.style.setProperty('--hold', String(Math.max(0, Math.min(1, k)))); };
   async function watch() {
     const my = ++watching, v = viewOf(d.view), memo = {}, began = performance.now(); let since = 0;
@@ -436,8 +438,8 @@ function run() {
         if (v.down) {
           const left = DOWN_MS - (performance.now() - began);
           if (r?.light === 'dark') { say = 'It is too dark. Face a window or a lamp.'; since = 0; }
-          else { ok = true; say = left > 3000 ? v.how : `Hold it there. ${Math.max(1, Math.ceil(left / 1000))}`; }
-          setHold(ok ? 1 - Math.max(0, left) / DOWN_MS : 0); point(left > 3000 ? 'down' : '');
+          else { ok = left <= 3000; say = left > 3000 ? v.how : `Hold still. ${Math.max(1, Math.ceil(left / 1000))}`; }
+          setHold(ok ? 1 - Math.max(0, left) / 3000 : 0); point(left > 3000 ? 'down' : '');
           tell(say, ok);
           if (ok && left <= 0) { await takePhoto(); break; }
         } else if (r) {
@@ -472,7 +474,18 @@ function run() {
       b.classList.toggle('done', !!url); if (v === d.view) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
       b.setAttribute('aria-label', `${viewOf(v).name}: ${url ? 'taken' : 'not taken yet'}`);
     }
-    camNext.textContent = got.includes(d.view) && !retaking ? 'Next' : 'Skip'; // Next only when the view on show has a photo that was kept
+    // Next (this angle has its photo) or Skip (it has none) moves on to the next angle still to take; on the last one it is Done.
+    const taken = got.includes(d.view) && !retaking;
+    camNext.textContent = otherMissing() ? (taken ? 'Next' : 'Skip') : taken ? 'Done' : 'Skip';
+  }
+  // The next angle without a photo, other than the one on show (after it in the row, else from the start), or null.
+  const otherMissing = () => { const rest = viewIds.filter((x) => x !== d.view && !have().includes(x)); return rest.find((x) => viewIds.indexOf(x) > viewIds.indexOf(d.view)) || rest[0] || null; };
+  // The button beside the shutter. Before any photo, with the camera not started, Skip leaves the photo step (it asks first).
+  async function camForward(opener) {
+    const to = otherMissing();
+    if (!to || (mode === 'off' && !have().length)) return photosDone(opener);
+    retaking = false; d.view = to; push();
+    if (wantCam && !camera.live) await startCamera(); else await showView({ focus: true });
   }
   const missingAfter = (id) => { const rest = viewIds.filter((x) => !have().includes(x)); return rest.find((x) => viewIds.indexOf(x) > viewIds.indexOf(id)) || rest[0] || null; };
   // Puts the camera screen in one of three states for the view that is selected: the photo that was kept, the live camera, or the start panel.
@@ -617,15 +630,31 @@ function run() {
     late.forEach((n, i) => { for (const an of n.getAnimations()) an.cancel(); try { n.animate([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: hold + REVEAL_MS - 150 + i * 90, easing: EASE.out, fill: 'backwards' }); } catch {} });
   }
 
-  // ---- booking the consultation: the clinic, a day in the next six weeks, a free time. The database decides in the end (store.book).
+  // ---- booking the consultation: the clinic, a day in the next six weeks, a time that is free in the clinic's own calendar (calendar.js)
+  // and not already asked for in the app. The database decides in the end (store.book); the clinic confirms it with the person.
   const k = (x) => $(`[data-k="${x}"]`), bookForm = k('form'), bookSeg = bindIndicator(k('clinics'));
-  let changing = false, takenSet = new Set();
+  let changing = false, takenSet = new Set(), real = null, loadingFor = ''; // real: the clinic's free times, null while they load
   const two = (n) => String(n).padStart(2, '0'), isoOf = (t) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
   const kClinic = () => $('input[name="k-clinic"]:checked', bookForm)?.value || '', kDay = () => $('input[name="k-day"]:checked', bookForm)?.value || '', kTime = () => $('input[name="k-time"]:checked', bookForm)?.value || '';
   function nextDays() { const out = [], t = new Date(); t.setHours(12, 0, 0, 0); for (let i = 1; i <= 42; i++) { const x = new Date(t); x.setDate(t.getDate() + i); out.push(x); } return out; }
-  async function loadTaken() { const days = nextDays(); try { takenSet = await store.taken(kClinic(), isoOf(days[0]), isoOf(days.at(-1))); } catch { takenSet = new Set(); } }
+  async function loadTaken() {
+    const days = nextDays(), clinic = kClinic(), from = isoOf(days[0]), to = isoOf(days.at(-1));
+    real = null; loadingFor = clinic; drawDays('');
+    const [cal, tk] = await Promise.all([freeTimes(clinic, from, to), store.taken(clinic, from, to).catch(() => new Set())]);
+    if (loadingFor !== clinic || kClinic() !== clinic) return; // the person chose the other clinic meanwhile
+    real = cal; takenSet = tk;
+  }
   const isMine = (iso, t) => !!rec?.booking && rec.booking.clinic === kClinic() && rec.booking.date === iso && rec.booking.time === t;
-  const freeAt = (iso) => slotsFor(kClinic(), iso).filter((t) => !takenSet.has(`${iso} ${t}`) || isMine(iso, t));
+  const freeAt = (iso) => (real?.ok ? real.times.get(iso) || [] : []).filter((t) => !takenSet.has(`${iso} ${t}`) || isMine(iso, t));
+  // The line under the days: loading, a failure, no free times (with the clinic's number), or what to do next.
+  function pickNote(anyDay) {
+    const c = clinics.find((x) => x.id === kClinic()), note = k('pick'), call = () => { const a = el('a', 'app-link', c?.phone || ''); a.href = `tel:${c?.tel || ''}`; return a; };
+    if (!real) note.replaceChildren('Loading the clinic\u2019s free times\u2026');
+    else if (!real.ok) note.replaceChildren('The clinic\u2019s times could not be loaded. Check your connection and try again, or call ', call(), '.');
+    else if (!anyDay) note.replaceChildren(`No times are open online at ${c?.city || 'this clinic'} right now. Please call `, call(), ' to book.');
+    else note.replaceChildren('Choose a day to see its times.');
+    k('actions').hidden = !anyDay || !!(rec?.booking && !changing);
+  }
   function drawDays(keep = '') {
     const days = nextDays(), pads = Array.from({ length: days[0].getDay() }, () => { const i = el('i'); i.setAttribute('aria-hidden', 'true'); return i; });
     k('days').replaceChildren(...pads, ...days.map((t, i) => {
@@ -637,10 +666,11 @@ function run() {
     }));
     drawTimes('');
   }
+  const anyFree = () => nextDays().some((t) => freeAt(isoOf(t)).length > 0);
   function drawTimes(keep = '') {
     const iso = kDay(), slots = iso ? freeAt(iso) : [];
     k('times').replaceChildren(...slots.map((t) => { const lab = el('label'), inp = el('input'); inp.type = 'radio'; inp.name = 'k-time'; inp.value = t; inp.checked = t === keep; lab.append(inp, el('span', '', timeWords(t))); return lab; }));
-    k('pick').hidden = slots.length > 0; k('err').textContent = '';
+    k('pick').hidden = slots.length > 0; pickNote(anyFree()); k('err').textContent = '';
   }
   async function paintBook() {
     const b = rec?.booking, form = !b || changing;
@@ -770,7 +800,7 @@ function run() {
       case 'shoot': return void takePhoto();
       case 'flip': watching++; point(''); return void camera.flip().then(() => showView({ focus: true }), () => showView());
       case 'pick': if (mode !== 'kept') return void file.click(); retaking = true; if (camera.live) return void showView({ focus: true }); if (wantCam && hasCamera() && !camProblem) return void startCamera(); retaking = false; return void file.click();
-      case 'cam-next': return void photosDone(t);
+      case 'cam-next': return void camForward(t);
       case 'edit': return void editAccount(t);
       case 'signout': return void signOut(t);
       case 'delete': return void deleteData(t);

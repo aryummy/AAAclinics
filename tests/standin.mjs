@@ -118,7 +118,7 @@ createServer(async (req, res) => {
       if (!j.p_date) Object.assign(c, { booking_clinic: null, booking_date: null, booking_time: null, booking_by: null });
       else {
         const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-        if (!['toronto', 'vancouver'].includes(j.p_clinic) || j.p_date < tomorrow || !/^\d\d:(00|30)$/.test(j.p_time || '')) return send(400, { code: 'LV001', message: 'that time cannot be booked' });
+        if (!['toronto', 'vancouver'].includes(j.p_clinic) || j.p_date < tomorrow || !(/^([01]\d|2[0-3]):(00|15|30|45)$/.test(j.p_time || '') && j.p_time >= '06:00' && j.p_time <= '21:45')) return send(400, { code: 'LV001', message: 'that time cannot be booked' });
         if ([...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
         Object.assign(c, { booking_clinic: j.p_clinic, booking_date: j.p_date, booking_time: j.p_time, booking_by: 'patient' });
       }

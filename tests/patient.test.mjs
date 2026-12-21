@@ -1,5 +1,6 @@
 // Tests for the patient side's own helpers (scripts/app/patient-flow.js). Run: node tests/patient.test.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { STEPS, GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, HOLD_MS, holdFor, tooSoon, dayWords, timeWords } from '../src/scripts/app/patient-flow.js';
 import { checks } from '../src/data/selfcheck.js';
 import { makeRecord } from '../src/data/app.js';
@@ -98,5 +99,13 @@ t('"None of these" on the safety screen is kept, and never together with a tick'
 t('date and time words', () => {
   assert.equal(dayWords('nope'), ''); assert.match(dayWords('2027-01-06'), /Wednesday, January 6/);
   assert.equal(timeWords('09:05'), '9:05 a.m.'); assert.equal(timeWords('12:00'), '12:00 p.m.'); assert.equal(timeWords('00:30'), '12:30 a.m.'); assert.equal(timeWords('x'), '');
+});
+// patient.js imports motion.js's helpers by name. A variable of the same name hides one of them, and the camera stops moving on by itself
+// (this happened on 2026-12-21 with a countdown called 'wait').
+t('the patient screens do not hide the helpers they import', () => {
+  const src = readFileSync(new URL('../src/scripts/app/patient.js', import.meta.url), 'utf8');
+  const names = [...src.matchAll(/^import \{([^}]*)\} from '\.\/motion\.js'/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()));
+  assert.ok(names.includes('wait'));
+  for (const name of names) assert.doesNotMatch(src, new RegExp(`(?:let|const|var)\\s+(?:[\\w$]+\\s*=[^;,]*,\\s*)*${name}\\s*=`), `patient.js declares its own '${name}'`);
 });
 console.log(`\n${n} groups passed`);

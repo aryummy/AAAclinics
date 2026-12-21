@@ -1,9 +1,9 @@
--- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql and 20261220000005_lvl_staff_two_step.sql). Run the whole block: it makes invented people, tries things as each of them, and then
+-- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql and 20261221000001_lvl_real_times.sql). Run the whole block: it makes invented people, tries things as each of them, and then
 -- raises an error on purpose, which undoes everything and carries the report. "RULES: n passed, 0 failed" is a pass.
 do $t$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); s uuid := gen_random_uuid(); ca uuid := gen_random_uuid(); cb uuid := gen_random_uuid();
   ok int := 0; bad text := ''; n int; t text; r record; x record;
-  d date := current_date + (7 - extract(dow from current_date)::int) + 14; -- a Sunday two to three weeks ahead: the clinic is open 10:00 to 16:30
+  d date := current_date + (7 - extract(dow from current_date)::int) + 14; -- a Sunday two to three weeks ahead. Since 20261221000001 any real time of day, 06:00 to 21:45 on the quarter hour, can be booked
 begin
   insert into auth.users (id, aud, role, email, raw_user_meta_data) values
     (a, 'authenticated', 'authenticated', 'a-' || a || '@example.com', '{"name":" Pat A ","clinic":"toronto","consent":"true","email":"fake@example.com"}'),
@@ -82,9 +82,9 @@ begin
     ('a', 'select 1 from public.checkins where status = ''booked'' and booking_by = ''patient'' and booking_date = ''' || d || '''', 'rows=1'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || ca || ''', ''toronto'', ''' || d || ''', ''12:30'')', 'error'),
-    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''09:00'')', 'error'),
-    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:15'')', 'error'),
-    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''12:00'')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''05:30'')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:10'')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''22:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || current_date || ''', ''12:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (current_date + 120) || ''', ''12:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''mars'', ''' || d || ''', ''12:30'')', 'error'),
@@ -93,6 +93,7 @@ begin
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:30'')', 'rows=1'),
     ('b', 'select * from public.taken_slots(''toronto'', ''' || d || ''', ''' || d || ''')', 'rows=2'),
     ('-', 'select * from public.taken_slots(''toronto'', ''' || d || ''', ''' || d || ''')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''17:00'')', 'rows=1'),
     ('b', 'update public.checkins set booking_by = ''clinic'' where id = ''' || cb || '''', 'rows=0'),
     ('a', 'select public.book_my_visit(''' || ca || ''', null, null, null)', 'rows=1'),
     ('a', 'select 1 from public.checkins where booking_date is null and booking_by is null', 'rows=1'),
