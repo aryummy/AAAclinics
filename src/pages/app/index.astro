@@ -13,7 +13,7 @@ import '../../styles/app-patient.css';
 import { layers } from '../../data/lvl.js';
 import { clinics } from '../../data/site.js';
 import { about, care, checks, steps, unsure } from '../../data/selfcheck.js';
-import { AGES, LIKELY_NOTE, LIMITS, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
+import { AGES, LIKELY_NOTE, LIMITS, PRIVACY_URL, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
 
 const layerOf = (c) => layers.find((l) => l.id === c.layer);
 const group = (id) => about.find((g) => g.id === id);
@@ -40,7 +40,7 @@ const safetyShort = {
   perm: ['Permanent filler', 'in my face'], iso: ['Isotretinoin', 'now, or stopped under 6 months ago'], keloid: ['Keloids or raised scars'], infect: ['Infection or broken skin', 'on my face now'],
 };
 ---
-<Base title="LVL check-in" desc="The AAA Clinics check-in: four guided photos and nine mirror checks, sent to the clinic. A test version, not open to patients yet." noindex touchIcon="/app/icons/apple-touch-icon.png">
+<Base title="LVL check-in" desc="The AAA Clinics check-in: four guided photos and nine mirror checks, sent to the clinic." noindex touchIcon="/app/icons/apple-touch-icon.png">
   <Fragment slot="head"><AppHead /></Fragment>
   <div class="app-shell pt" id="pt">
     <AppBar side="patient" title="" account />
@@ -90,7 +90,7 @@ const safetyShort = {
               <div class="app-seg" id="pt-clinic" role="radiogroup" aria-label="Your clinic" aria-describedby="pt-clinic-msg">{clinics.map((c) => <label><input type="radio" name="clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
               <p class="app-field-msg" id="pt-clinic-msg"></p></fieldset>
             <div class="app-stack tight"><label class="app-option pt-consent"><input type="checkbox" name="consent" aria-describedby="pt-consent-msg" /><span class="app-option-box"><strong>I understand this is a guide, not a diagnosis.</strong><small>I agree that my details, photos and answers are stored online for the clinic to see.</small></span></label>
-              <p class="app-field-msg" id="pt-consent-msg"></p></div>
+              <p class="app-field-msg" id="pt-consent-msg"></p><p class="app-fine">How we keep and use it: <a class="app-link" href={PRIVACY_URL} target="_blank" rel="noopener">our privacy policy</a>.</p></div>
           </div>
         </div></div>
         <div class="app-actions stack"><button class="app-btn block" type="submit">Create account</button><button class="app-link pt-mid" type="button" data-nav="signin">I already have an account</button></div>
@@ -105,7 +105,33 @@ const safetyShort = {
             <div class="app-fields"><div class="app-field"><input id="pt-in-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="pt-in-msg" /><label for="pt-in-email" data-in-label>Email</label><p class="app-field-msg" id="pt-in-msg"></p></div>
               <div class="app-field secret"><input id="pt-in-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="pt-in-pass-msg" /><label for="pt-in-pass">Password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button><p class="app-field-msg" id="pt-in-pass-msg"></p></div></div>
             <button class="app-btn block" type="submit">Sign in</button>
-            <p class="pt-foot"><button class="app-link" type="button" data-nav="join">Create an account</button></p>
+            <p class="pt-foot"><button class="app-link" type="button" data-nav="join">Create an account</button><i aria-hidden="true" data-forgot hidden></i><button class="app-link" type="button" data-act="forgot" data-forgot hidden>Forgot password?</button></p>
+          </div>
+        </div></div>
+      </form>
+
+      <!-- 3b3. Forgot password: the email, then (next screen) the 6-digit code from it and a new password. Offered once the clinic's email is set up. -->
+      <form class="app-screen wide center" data-screen="forgot" id="pt-forgot" aria-labelledby="pt-h-forgot" novalidate hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-forgot" tabindex="-1">Forgot your password?</h1><p class="app-sub">We will email you a 6-digit code, so you can choose a new one.</p></header>
+          <div class="app-stack loose app-stagger">
+            <div class="app-fields"><div class="app-field"><input id="pt-fg-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="pt-fg-msg" /><label for="pt-fg-email">Email</label><p class="app-field-msg" id="pt-fg-msg"></p></div></div>
+            <button class="app-btn block" type="submit">Send code</button>
+            <p class="pt-foot"><button class="app-link" type="button" data-nav="signin">Back to sign in</button></p>
+          </div>
+        </div></div>
+      </form>
+
+      <form class="app-screen wide center" data-screen="reset" id="pt-reset" aria-labelledby="pt-h-reset" novalidate hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-reset" tabindex="-1">Choose a new password.</h1><p class="app-sub" data-r="sub">Type the code we emailed you, then your new password.</p></header>
+          <div class="app-stack loose app-stagger">
+            <div class="app-fields">
+              <div class="app-field"><input id="pt-rs-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder=" " maxlength="10" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="pt-rs-code-msg" /><label for="pt-rs-code">Code</label><p class="app-field-msg" id="pt-rs-code-msg"></p></div>
+              <div class="app-field secret"><input id="pt-rs-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="pt-rs-pass-msg" /><label for="pt-rs-pass">New password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button><p class="app-field-msg" id="pt-rs-pass-msg"></p></div>
+            </div>
+            <button class="app-btn block" type="submit">Save new password</button>
+            <p class="pt-foot"><button class="app-link" type="button" data-act="reset-again">Send a new code</button><i aria-hidden="true"></i><button class="app-link" type="button" data-nav="signin">Back to sign in</button></p>
           </div>
         </div></div>
       </form>
@@ -136,7 +162,7 @@ const safetyShort = {
               <div class="app-seg" id="pt-f-clinic" role="radiogroup" aria-label="Your clinic" aria-describedby="pt-f-clinic-msg">{clinics.map((c) => <label><input type="radio" name="clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
               <p class="app-field-msg" id="pt-f-clinic-msg"></p></fieldset>
             <div class="app-stack tight"><label class="app-option pt-consent"><input type="checkbox" name="consent" aria-describedby="pt-f-consent-msg" /><span class="app-option-box"><strong>I understand this is a guide, not a diagnosis.</strong><small>I agree that my details, photos and answers are stored online for the clinic to see.</small></span></label>
-              <p class="app-field-msg" id="pt-f-consent-msg"></p></div>
+              <p class="app-field-msg" id="pt-f-consent-msg"></p><p class="app-fine">How we keep and use it: <a class="app-link" href={PRIVACY_URL} target="_blank" rel="noopener">our privacy policy</a>.</p></div>
           </div>
         </div></div>
         <div class="app-actions stack"><button class="app-btn block" type="submit">Continue</button><button class="app-link pt-mid" type="button" data-act="signout">Sign out</button></div>
@@ -309,7 +335,7 @@ const safetyShort = {
         <div class="app-body"><div class="app-split">
           <header class="app-stack app-stagger">
             <div class="app-stack tight"><h1 class="app-title" id="pt-h-book" tabindex="-1" data-k="h">Book your consultation.</h1><p class="app-sub" data-k="sub">Thirty minutes, in person, to confirm your level and plan.</p></div>
-            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine">This is a test version. No real appointment is held.</p>
+            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine">The clinic will contact you to confirm this time.</p>
               <div class="app-row flow"><button class="app-btn small" type="button" data-act="book-change">Change the time</button><button class="app-btn small ghost" type="button" data-act="book-cancel">Cancel</button></div></div>
           </header>
           <form class="app-stack app-stagger pt-book" data-k="form" novalidate>
@@ -342,6 +368,8 @@ const safetyShort = {
           </dl>
           <div class="app-list">
             <button class="app-list-row tap" type="button" data-act="edit">Edit details</button>
+            <button class="app-list-row tap" type="button" data-act="password" data-pw-row hidden>Change password</button>
+            <a class="app-list-row tap" href={PRIVACY_URL} target="_blank" rel="noopener">Privacy policy</a>
             <button class="app-list-row tap" type="button" data-act="signout">Sign out</button>
             <button class="app-list-row tap danger" type="button" data-act="delete">Delete my account and data</button>
           </div>
@@ -376,6 +404,19 @@ const safetyShort = {
           <div class="app-field select"><select id="pt-e-clinic" name="clinic">{clinics.map((c) => <option value={c.id}>{c.city}</option>)}</select><label for="pt-e-clinic">Clinic</label></div>
         </div>
         <div class="app-sheet-actions"><button class="app-btn block" type="submit">Save</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="app-sheet" id="pt-pw" aria-labelledby="pt-pw-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={x} /></svg></button>
+      <h2 class="app-title s" id="pt-pw-h" tabindex="-1" data-sheet-focus>Change password</h2>
+      <form id="pt-pw-form" novalidate>
+        <div class="app-fields">
+          <div class="app-field secret"><input id="pt-pw-cur" name="current" type="password" placeholder=" " maxlength="72" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="pt-pw-cur-msg" /><label for="pt-pw-cur">Current password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button><p class="app-field-msg" id="pt-pw-cur-msg"></p></div>
+          <div class="app-field secret"><input id="pt-pw-new" name="password" type="password" placeholder=" " maxlength="72" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="pt-pw-new-msg" /><label for="pt-pw-new">New password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button><p class="app-field-msg" id="pt-pw-new-msg"></p></div>
+        </div>
+        <div class="app-sheet-actions"><button class="app-btn block" type="submit">Save new password</button></div>
       </form>
     </dialog>
   </div>

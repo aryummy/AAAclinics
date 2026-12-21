@@ -16,7 +16,7 @@ const shortStep = { lig: 'Lig', vol: 'Vol', ten: 'Ten', confirm: 'Done' };
 const tabList = [['overview', 'Overview'], ['photos', 'Photos'], ['answers', 'Answers'], ['grade', 'Grade'], ['plan', 'Plan'], ['book', 'Book']];
 const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
 ---
-<Base title="Clinic side" desc="The clinic side of the LVL app, for staff. A test version." noindex touchIcon="/app/icons/apple-touch-icon.png">
+<Base title="Clinic side" desc="The clinic side of the LVL app, for staff." noindex touchIcon="/app/icons/apple-touch-icon.png">
   <Fragment slot="head"><AppHead /></Fragment>
   <div class="app-shell cl" id="cl">
     <AppBar side="clinic" title="">
@@ -367,7 +367,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                   <p class="app-field-msg cl-err" role="alert" data-b="err"></p>
                   <div class="app-row flow"><button class="app-btn" type="submit">Book consultation</button><button class="app-btn ghost" type="button" data-b="keep" hidden>Keep the current booking</button></div>
                 </form>
-                <p class="app-fine">The patient sees this time in their app. It is a test: it is not in the live calendar, and no invite is sent.</p>
+                <p class="app-fine">The patient sees this time in their app, which tells them the clinic will confirm it. It is not added to the clinic calendar and no invite is sent, so please confirm it with them.</p>
               </div>
             </article>
           </div>

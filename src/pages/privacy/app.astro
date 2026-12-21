@@ -1,0 +1,52 @@
+---
+// The privacy policy of the AAA Clinics LVL app (iPhone), on its own page: the app and the App Store link here (data/app.js PRIVACY_URL).
+// The website's own policy is /privacy/. Written 2026-12-21; Dr. Akef is to read it over.
+import Legal from '../../layouts/Legal.astro';
+import { clinics, email } from '../../data/site.js';
+const short = [
+  'The app is for finding your likely LVL level before a consultation. It is a guide, not a diagnosis.',
+  'We keep your account details, your six face photos, your answers and any consultation time you choose.',
+  'Only you and signed-in AAA Clinics staff can see your check-ins. It is stored on servers in Canada.',
+  'The app has no ads, no analytics and no tracking. We do not sell your information.',
+  'You can delete your account and everything in it from the app at any time.',
+];
+---
+<Legal title="App Privacy Policy" desc="What the AAA Clinics LVL app collects, why, who sees it, and how to delete it." short={short} updated="December 21, 2026">
+  <section><h2>Who we are</h2><div><p>The AAA Clinics LVL app is made by AAA Clinics (Anti-Aging Academic Clinic), which has two clinics:</p>
+    <ul>{clinics.map((c) => <li>{c.city}: {c.street} {c.rest}. <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></li>)}</ul>
+    <p>This policy covers the app. Our <a class="mark set" href="/privacy/">website and clinic privacy policy</a> covers the website, bookings made elsewhere, and your visits. For anything about your privacy, write to <a class="mark set" href={`mailto:${email}?subject=App%20privacy`}>{email}</a>.</p></div></section>
+
+  <section><h2>What we collect</h2><div><div class="tbl"><table><thead><tr><th scope="col">When you</th><th scope="col">What we keep</th><th scope="col">Why</th></tr></thead><tbody>
+    <tr><th scope="row">Make an account</th><td data-l="Kept">Your name, email, password (stored scrambled, so nobody can read it), the clinic you choose and, if you give it, your phone number. If you use Sign in with Apple, we get the name and email Apple shares, which may be a private relay address.</td><td data-l="Why">To know who a check-in is from and to contact you about it</td></tr>
+    <tr><th scope="row">Do a check-in</th><td data-l="Kept">Six photos of your face, taken in the app, and your answers to nine questions about your face and skin. From them the app works out a likely level.</td><td data-l="Why">So a clinician can review your face and prepare your consultation</td></tr>
+    <tr><th scope="row">Book a consultation</th><td data-l="Kept">The clinic, day and time you choose.</td><td data-l="Why">So the clinic can confirm it with you</td></tr>
+    <tr><th scope="row">Get a plan from the clinic</th><td data-l="Kept">The level and plan the clinic shares with you.</td><td data-l="Why">So you can see it in the app</td></tr>
+  </tbody></table></div>
+    <p>The app uses the camera only while you take check-in photos. The photos are not saved to your photo library. They stay in the app until the check-in is sent, then they are kept only in our online storage.</p>
+    <p>The app has no ads, no analytics and no tracking, and it does not use your location or contacts.</p></div></section>
+
+  <section><h2>Your consent</h2><div><p>Your face photos and answers are health information, so we ask for your clear consent when you make your account. You can withdraw it at any time by deleting your account in the app, or by writing to us.</p>
+    <p>The likely level is a guide, worked out from your own answers. Only a clinician can confirm a level, in person.</p></div></section>
+
+  <section><h2>Who sees it</h2><div><ul>
+    <li><strong>You.</strong> You can see your own account, check-ins and plans in the app.</li>
+    <li><strong>AAA Clinics staff</strong> who are signed in to the clinic’s staff page, with a password and a second sign-in step.</li>
+    <li><strong>Supabase</strong> stores the app’s data for us, on servers in Canada (Montréal). It keeps it for us and does not use it for anything else. <a class="mark set" href="https://supabase.com/privacy">Its privacy policy</a></li>
+    <li><strong>Apple</strong>, if you use Sign in with Apple, confirms who you are. We never get your Apple password. <a class="mark set" href="https://www.apple.com/legal/privacy/">Its privacy policy</a></li>
+    <li><strong>An email service</strong> sends you codes to confirm your account or reset your password. It gets your email address and the code only.</li>
+  </ul><p>We do not sell your information or share it with anyone else, unless you agree or the law requires it.</p></div></section>
+
+  <section><h2>How long we keep it</h2><div><p>We keep your account and check-ins until you delete them. If a clinician uses your check-in when treating you, it becomes part of your treatment record, which we keep for as long as the law and professional rules require.</p></div></section>
+
+  <section><h2>Deleting your account</h2><div><p>In the app, open <strong>Account</strong> (top right) and choose <strong>Delete my account and data</strong>. This deletes your account, photos, answers and bookings right away. If you signed in with Apple, it also removes AAA Clinics from your Apple ID.</p>
+    <p>Deleted information may stay in our storage provider’s backups for a short time until they are replaced. You can also ask us by email to delete it.</p></div></section>
+
+  <section><h2>Keeping it safe</h2><div><p>Information travels between the app and our storage encrypted. Each person can open only their own check-ins. Staff need their password and a second code to sign in. No system is perfect, so if we ever learn that your information was seen by someone who should not have seen it, we will tell you and the privacy commissioner as the law requires.</p></div></section>
+
+  <section><h2>Your rights</h2><div><p>You can ask to see your information, have mistakes corrected, or have it deleted. Write to <a class="mark set" href={`mailto:${email}?subject=App%20privacy`}>{email}</a>. We may ask you to show who you are first, so that nobody else can get your records.</p>
+    <p>If you are not happy with our answer, you can complain to the Information and Privacy Commissioner of Ontario, the Office of the Information and Privacy Commissioner for BC, or the Office of the Privacy Commissioner of Canada.</p></div></section>
+
+  <section><h2>Children</h2><div><p>The app is for adults aged 18 and over.</p></div></section>
+
+  <section><h2>Changes</h2><div><p>If we change this policy, we will post the new version here with a new date. If the change affects how we use information we already hold, we will ask you first.</p></div></section>
+</Legal>

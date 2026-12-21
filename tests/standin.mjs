@@ -58,6 +58,8 @@ createServer(async (req, res) => {
     if (!u || !sent.has(to) || sent.get(to) !== String(j.token)) return send(403, { code: 'otp_expired', error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
     sent.delete(to); u.confirmed = true; return send(200, { ...grant(u), user: userOut(u) });
   }
+  // Forgot password: a code to the email when it has an account (the answer is the same either way), checked by /verify with type recovery.
+  if (p === '/auth/v1/recover') { const u = byKey(j); if (u) code6(j.email); return send(200, {}); }
   if (p === '/auth/v1/resend') {
     const to = j.email || j.phone, u = byKey(j);
     if (u && !u.confirmed) code6(to);
@@ -71,6 +73,10 @@ createServer(async (req, res) => {
   if (p === '/auth/v1/logout') return send(204);
   if (p.startsWith('/storage/v1/object/sign/') && req.method === 'GET') { const f = files.get(decodeURIComponent(p.split('/checkin-photos/')[1])); if (!f) return send(404, {}); res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(f); }
   if (!me) return send(401, { code: '42501', message: 'permission denied' });
+  if (p === '/auth/v1/user' && req.method === 'PUT' && j.password) {
+    if (j.password === me.secret) return send(422, { code: 'same_password', error_code: 'same_password', msg: 'New password should be different from the old password.' });
+    me.secret = j.password; return send(200, userOut(me));
+  }
   if (p === '/auth/v1/user') return send(200, userOut(me));
   // Authenticator app (TOTP): add one (a second needs aal2), drop one, then challenge and verify a code, which turns the sign-in into aal2.
   const fm = /^\/auth\/v1\/factors(?:\/([^/]+))?(?:\/(challenge|verify))?$/.exec(p);

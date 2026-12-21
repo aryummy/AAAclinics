@@ -9,7 +9,7 @@ const short = [
 ];
 ---
 <Legal title="Privacy Policy" desc="What AAA Clinics collects, why, who sees it and how to ask for it, change it or have it deleted." short={short}>
-  <section><h2>Who we are</h2><div><p>AAA Clinics (Anti-Aging Academic Clinic) has two clinics. This policy covers both, and this website.</p>
+  <section><h2>Who we are</h2><div><p>AAA Clinics (Anti-Aging Academic Clinic) has two clinics. This policy covers both, and this website. The AAA Clinics LVL iPhone app has <a class="mark set" href="/privacy/app/">its own privacy policy</a>.</p>
     <ul>{clinics.map((c) => <li>{c.city}: {c.street} {c.rest}. <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></li>)}</ul>
     <p>For anything about your privacy, write to <a class="mark set" href={`mailto:${email}?subject=Privacy`}>{email}</a>.</p></div></section>
 

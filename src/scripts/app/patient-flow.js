@@ -65,7 +65,7 @@ export function timelineOf(rec) {
   return [
     { state: 'done', title: 'Received', lines: [whenWords(rec?.created)].filter(Boolean) },
     { state: s.reviewed ? 'done' : 'now', title: 'Reviewed', lines: [s.reviewed ? 'A clinician has looked at it.' : 'The clinic is looking at it.'] },
-    { state: s.booked ? 'done' : 'now', title: s.booked ? 'Consultation booked' : 'Book your consultation', lines: s.booked ? [s.when, s.where, 'This is a test. No real appointment is held.'].filter(Boolean) : ['Book a time in the app, or the clinic books it with you.'] },
+    { state: s.booked ? 'done' : 'now', title: s.booked ? 'Consultation booked' : 'Book your consultation', lines: s.booked ? [s.when, s.where, 'The clinic will contact you to confirm it.'].filter(Boolean) : ['Book a time in the app, or the clinic books it with you.'] },
   ];
 }
 // One line for the result screen: where the check-in is now. The full timeline is on Home.

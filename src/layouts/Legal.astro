@@ -2,7 +2,7 @@
 // The four policy pages share this sheet: the other policies, the short version, then one row for each section.
 import Base from './Base.astro';
 const { title, desc, short = [], updated = 'December 19, 2026' } = Astro.props;
-const docs = [['Privacy', '/privacy/'], ['Terms', '/terms/'], ['Refunds', '/refunds/']];
+const docs = [['Privacy', '/privacy/'], ['App privacy', '/privacy/app/'], ['Terms', '/terms/'], ['Refunds', '/refunds/']];
 ---
 <Base title={title} desc={desc}>
   <article class="wrap legal-doc">

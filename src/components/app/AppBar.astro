@@ -1,6 +1,6 @@
 ---
-// The app's top bar, on both sides. Put it first inside .app-shell; it brings the app's styles, the Test sheet and scripts/app/shell.js with it.
-//   Back (hidden until the page asks for it), the clinic's mark, an optional screen title, the Test pill, and on patient screens the avatar.
+// The app's top bar, on both sides. Put it first inside .app-shell; it brings the app's styles and scripts/app/shell.js with it.
+//   Back (hidden until the page asks for it), the clinic's mark, an optional screen title, and on patient screens the avatar.
 // It is fixed at the top (under the clock in app mode) and replaces the website's own header on these pages (html[data-lvl], set by AppHead.astro).
 // In a browser tab the mark is a link to the website's first page; in app mode it is only the mark.
 // There is no Patient/Clinic switch: staff reach the clinic side from the welcome and account screens.
@@ -8,11 +8,10 @@
 //         title    the screen's name, or nothing. A page changes it later with bar.title() from scripts/app/shell.js.
 //         account  true to include the avatar button. shell.js fills in the initials and shows it only while someone is signed in;
 //                  a tap sends the event 'app:account' on document.
-// Slots:  end      extra controls at the right, before the Test pill
+// Slots:  end      extra controls at the right, before the avatar
 // From a script:  import { bar } from '../../scripts/app/shell.js'  ->  bar.title(text)  bar.back(fn or null)  bar.progress(0..1 or null)
 import '../../styles/app.css';
 import Logo from '../Logo.astro';
-import TestBar from './TestBar.astro';
 const { side = 'patient', title = '', account = false } = Astro.props;
 ---
 <header class="app-top" data-app-top data-side={side}>
@@ -22,10 +21,8 @@ const { side = 'patient', title = '', account = false } = Astro.props;
   <p class="app-top-title" data-app-title>{title}</p>
   <div class="app-top-end">
     <slot name="end" />
-    <button class="app-pill demo" type="button" data-sheet-open="app-test" aria-haspopup="dialog">Test</button>
     {account && <button class="app-avatar" type="button" data-app-account aria-label="Your account" hidden><span data-app-initials aria-hidden="true"></span></button>}
   </div>
   <div class="app-progress app-top-progress" data-app-progress role="progressbar" aria-label="How far along you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
 </header>
-<TestBar side={side} />
 <script>import '../../scripts/app/shell.js';</script>

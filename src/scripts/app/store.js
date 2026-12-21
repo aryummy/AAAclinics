@@ -95,10 +95,74 @@ async function welcome(action) {
   emit({ type: 'account', action, id: acc.id });
   return { ok: true, account: acc };
 }
-// Whether this service can send texts (phone accounts are offered only then). Read once from the service's public settings.
-let phoneOn = null;
-export function phoneReady() {
-  return (phoneOn ||= fetch(`${LIVE.url}/auth/v1/settings`, { headers: { apikey: LIVE.key } }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.external?.phone === true, () => false));
+// WHAT THE SERVICE OFFERS, from its public settings, read once: whether it sends texts (phone accounts are offered only then), and whether
+// the clinic's email is set up (it asks for a code to make an account: Confirm email). Password reset goes by email, so it is offered only then.
+let shown = null;
+const settings = () => (shown ||= fetch(`${LIVE.url}/auth/v1/settings`, { headers: { apikey: LIVE.key } }).then((r) => (r.ok ? r.json() : null), () => null));
+export const phoneReady = () => settings().then((j) => j?.external?.phone === true);
+export const emailReady = () => settings().then((j) => j?.mailer_autoconfirm === false);
+
+// FORGOT PASSWORD. A 6-digit code goes to the email (Supabase's "Reset password" email, showing {{ .Token }}), then the person picks a new password.
+// The service answers the same whether or not the email has an account, so nobody can use this to learn who is a patient.
+const RESET_BAD = 'That code is not right, or it has run out. Check it, or send a new one.';
+const looksLikeEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+// Resolves to { ok: true, to } or { ok: false, error }.
+export async function sendReset(email) {
+  const to = emailKey(email);
+  if (!to) return { ok: false, error: 'Please add your email.' };
+  if (!looksLikeEmail(to)) return { ok: false, error: 'That email does not look right. Please check it.' };
+  let res; try { res = await db().auth.resetPasswordForEmail(to); } catch (e) { throw fail(e); }
+  const code = res.error?.code || '';
+  if (code === 'over_email_send_rate_limit' || res.error?.status === 429) return { ok: false, error: 'A code was sent a moment ago. Please wait a minute before asking again.' };
+  if (code === 'email_address_not_authorized') return { ok: false, error: 'Password reset is not working yet. Please contact the clinic.' };
+  if (code === 'email_address_invalid' || code === 'validation_failed') return { ok: false, error: 'That email does not look right. Please check it.' };
+  if (res.error) throw fail(res.error);
+  return { ok: true, to };
+}
+// The code and the new password. The code is used once (it signs the person in), so when the service then refuses the password, it can be tried
+// again without a new code: pass verified: true. Resolves to { ok: true, account } or { ok: false, field: 'code' | 'password', error, verified }.
+export async function resetPassword(to, code, password, verified = false) {
+  const weak = checkPassword(password).password;
+  if (weak) return { ok: false, field: 'password', error: weak, verified };
+  if (!verified) {
+    const token = String(code ?? '').replace(/\D/g, '');
+    if (token.length < 6) return { ok: false, field: 'code', error: 'Please type the whole code.', verified };
+    let v; try { v = await db().auth.verifyOtp({ email: to, token, type: 'recovery' }); } catch (e) { throw fail(e); }
+    if (v.error?.code === 'otp_expired' || v.error?.status === 403 || v.error?.code === 'validation_failed' || (!v.error && !v.data?.session)) return { ok: false, field: 'code', error: RESET_BAD, verified };
+    if (v.error) throw fail(v.error);
+  }
+  const no = await setPassword(password);
+  if (no) return { ok: false, field: 'password', error: no, verified: true };
+  return welcome('signin');
+}
+async function setPassword(password) {
+  let res; try { res = await db().auth.updateUser({ password }); } catch (e) { throw fail(e); }
+  if (res.error?.code === 'same_password') return 'That is your current password. Please choose a new one.';
+  if (res.error?.code === 'weak_password') return 'That password is too easy to guess. Try a longer one.';
+  if (res.error) throw fail(res.error);
+  return '';
+}
+// CHANGE PASSWORD, from the account: the current password first (checked by signing in with it again), then the new one.
+// Resolves to { ok: true } or { ok: false, field: 'current' | 'password', error }.
+export async function changePassword(current, password) {
+  if (!current) return { ok: false, field: 'current', error: 'Please type your current password.' };
+  const weak = checkPassword(password).password;
+  if (weak) return { ok: false, field: 'password', error: weak };
+  if (current === password) return { ok: false, field: 'password', error: 'That is your current password. Please choose a new one.' };
+  const { data } = await db().auth.getSession().catch(() => ({ data: null })), user = data?.session?.user;
+  if (!user) return { ok: false, field: 'current', error: 'You are signed out. Please sign in again.' };
+  let res; try { res = await db().auth.signInWithPassword({ ...(user.email ? { email: user.email } : { phone: user.phone }), password: current }); } catch (e) { throw fail(e); }
+  if (res.error?.code === 'invalid_credentials') return { ok: false, field: 'current', error: 'That is not your current password.' };
+  if (res.error) throw fail(res.error);
+  const no = await setPassword(password);
+  return no ? { ok: false, field: 'password', error: no } : { ok: true };
+}
+// Whether this account has a password to change (one made with Sign in with Apple has none).
+export async function hasPassword() {
+  const { data } = await db().auth.getSession().catch(() => ({ data: null })), user = data?.session?.user;
+  if (!user) return false;
+  const ways = user.app_metadata?.providers;
+  return !Array.isArray(ways) || ways.some((w) => w === 'email' || w === 'phone');
 }
 // SIGNING IN: the email or the mobile number, and the password. Resolves to { ok: true, account }, { ok: false, error } with what to tell the person
 // (a wrong email or number and a wrong password look the same on purpose), or { ok: false, code: { via, to } } for an account whose code was never

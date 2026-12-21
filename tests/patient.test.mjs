@@ -67,7 +67,7 @@ t('timeline states follow the status', () => {
   assert.deepEqual(timelineOf(rec()).map((x) => x.state), ['done', 'now', 'now'], 'booking is open from the start');
   assert.deepEqual(timelineOf(rec({ status: 'reviewed' })).map((x) => x.state), ['done', 'done', 'now']);
   const tl = timelineOf(rec({ status: 'booked', review: { by: 'A' }, booking: { clinic: 'toronto', date: '2027-01-06', time: '12:00' } }));
-  assert.deepEqual(tl.map((x) => x.state), ['done', 'done', 'done']); assert.ok(tl[2].lines.some((l) => /No real appointment/.test(l)));
+  assert.deepEqual(tl.map((x) => x.state), ['done', 'done', 'done']); assert.ok(tl[2].lines.some((l) => /contact you to confirm/.test(l)));
   assert.deepEqual(timelineOf(rec()).map((x) => x.title), ['Received', 'Reviewed', 'Book your consultation']);
 });
 t('one line says where a sent check-in is now', () => {

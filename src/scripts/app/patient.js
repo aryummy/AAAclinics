@@ -7,7 +7,7 @@
 import { about, levelNames, noLevel, read } from '../../data/selfcheck.js';
 import { clinics } from '../../data/site.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
-import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, makeRecord, levelName, phoneText, slotsFor } from '../../data/app.js';
+import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText, slotsFor } from '../../data/app.js';
 import * as store from './store.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
@@ -24,13 +24,14 @@ function run() {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
   const screens = new Map($$('[data-screen]').map((n) => [n.dataset.screen, n]));
-  const PUBLIC = ['intro', 'join', 'signin', 'code'];
+  const PUBLIC = ['intro', 'join', 'signin', 'code', 'forgot', 'reset'];
   const viewIds = VIEWS.map((v) => v.id), viewOf = (id) => VIEWS.find((v) => v.id === id) || VIEWS[0];
   const storageNote = document.getElementById('pt-storage');
   const stepInputs = $$('[data-screen] :is(input, textarea)').filter((n) => isStep(n.closest('[data-screen]').dataset.screen) && n.type !== 'file');
 
   let acc = null, d = blankDraft(newId()), rec = null; // who is signed in, the check-in in progress, the newest check-in that was sent
   let pending = null; // an account waiting for its code: { via: 'email' | 'phone', to, from: 'join' | 'signin' }
+  let resetting = null; // a forgotten password being reset: { to, verified } (verified: the emailed code was right and is used up)
   let at = null, depth = 0, editing = null, timer = 0, autoPending = false, busy = false, shownAt = 0; // shownAt: when the screen on show arrived
   // Photos: the pictures taken on this page are held here as well as on the device, so a storage problem never loses them while the page is open.
   const mem = new Map(), mine = new Map(); let stored = new Set();
@@ -67,7 +68,7 @@ function run() {
   // Which screen this person may see now. Anything else falls back to home (signed in) or the intro (signed out).
   function guard(id) {
     if (!screens.has(id) || id === 'splash') id = acc ? 'home' : 'intro';
-    if (!acc) return id === 'code' && !pending ? 'signin' : PUBLIC.includes(id) ? id : 'intro';
+    if (!acc) return id === 'code' && !pending ? 'signin' : id === 'reset' && !resetting ? 'forgot' : PUBLIC.includes(id) ? id : 'intro';
     // An account made with Apple has no clinic or consent tick yet: the short Finish screen comes first, and nothing else until it is done.
     if (store.unfinished(acc)) return 'finish';
     if (PUBLIC.includes(id) || id === 'finish') return 'home';
@@ -80,6 +81,8 @@ function run() {
   function parentOf(id) {
     if (id === 'join' || id === 'signin') return 'intro';
     if (id === 'code') return pending?.from || 'join';
+    if (id === 'forgot') return 'signin';
+    if (id === 'reset') return 'forgot';
     if (id === 'result' || id === 'account' || id === 'book' || id === 'plan') return 'home';
     if (!isStep(id)) return null;
     const p = prevStep(id); if (!p) return 'home';
@@ -141,8 +144,8 @@ function run() {
   // Whatever ended the account here (signing out, deleting it, signing out in another tab), this tab keeps none of its saved progress.
   function leaveAccount(to = 'signin') {
     acc = null; rec = null; d = blankDraft(newId()); mem.clear(); dropMine(); stored = new Set(); push(); store.draft.clear();
-    for (const f of [joinForm, inForm, finishForm, codeForm]) { f.reset(); clearErrors(f); }
-    pending = null; showVia();
+    for (const f of [joinForm, inForm, finishForm, codeForm, forgotForm, resetForm]) { f.reset(); clearErrors(f); }
+    pending = null; resetting = null; showVia();
     return nav(to, { dir: 'back', replace: true });
   }
   const msgOf = (input) => document.getElementById((input.getAttribute('aria-describedby') || '').split(' ')[0]);
@@ -160,7 +163,7 @@ function run() {
     shake(first.closest('.app-field, .app-seg, .app-tick, .app-option') || first); first.focus();
     return false;
   }
-  const joinForm = document.getElementById('pt-join'), inForm = document.getElementById('pt-signin'), codeForm = document.getElementById('pt-code'), finishForm = document.getElementById('pt-finish'), editForm = document.getElementById('pt-edit-form'), editSheet = document.getElementById('pt-edit');
+  const joinForm = document.getElementById('pt-join'), inForm = document.getElementById('pt-signin'), codeForm = document.getElementById('pt-code'), forgotForm = document.getElementById('pt-forgot'), resetForm = document.getElementById('pt-reset'), pwForm = document.getElementById('pt-pw-form'), pwSheet = document.getElementById('pt-pw'), finishForm = document.getElementById('pt-finish'), editForm = document.getElementById('pt-edit-form'), editSheet = document.getElementById('pt-edit');
   // Making an account: the details and a password, then the 6-digit code sent to the email or by text (the code screen).
   // With email the phone box is optional contact; with a mobile number (offered once the service can send texts) it is the sign-in, and no email is asked.
   const via = () => (joinForm.elements.via?.value === 'phone' ? 'phone' : 'email');
@@ -228,6 +231,58 @@ function run() {
     try { const res = await store.resendCode(pending); toast(res.ok ? 'A new code is on its way.' : res.error, res.ok ? { tone: 'good' } : { tone: 'warn', ms: 5200 }); cooldown(); }
     catch (err) { storageDown(err); } finally { busy = false; }
   }
+  // FORGOT PASSWORD: the email (forgotForm), then the emailed code and a new password (resetForm), which signs the person in. Offered once the
+  // clinic's email is set up (store.emailReady). A new code can be asked for once a minute.
+  store.emailReady().then((on) => { for (const n of $$('[data-forgot]', document)) n.hidden = !on; });
+  const resetAgain = $('[data-act="reset-again"]', resetForm);
+  let resetWait = 0, resetTimer = 0;
+  function resetCooldown(sec = 60) {
+    clearInterval(resetTimer); resetWait = sec;
+    const tick = () => { resetAgain.disabled = resetWait > 0; resetAgain.textContent = resetWait > 0 ? `Send a new code (${resetWait})` : 'Send a new code'; if (resetWait-- <= 0) clearInterval(resetTimer); };
+    tick(); resetTimer = setInterval(tick, 1000);
+  }
+  const codeLocked = (on) => { const c = resetForm.elements.code; c.readOnly = on; c.closest('.app-field').hidden = on; };
+  forgotForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const email = forgotForm.elements.email, btn = $('[type="submit"]', forgotForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.sendReset(email.value);
+      if (!res.ok) { showErrors(forgotForm, { email: res.error }, ['email']); return; }
+      resetting = { to: res.to, verified: false }; resetForm.reset(); clearErrors(resetForm); codeLocked(false);
+      $('[data-r="sub"]', resetForm).textContent = `If ${res.to} has an account, we just emailed it a 6-digit code. Type it here with your new password.`;
+      resetCooldown(); busy = false; await nav('reset');
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  resetForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy || !resetting) return;
+    const f = resetForm.elements, btn = $('[type="submit"]', resetForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.resetPassword(resetting.to, f.code.value, f.password.value, resetting.verified);
+      if (!res.ok) { resetting.verified = res.verified; codeLocked(res.verified); showErrors(resetForm, { [res.field]: res.error }, ['code', 'password']); return; }
+      resetting = null; clearInterval(resetTimer); codeLocked(false);
+      for (const form of [forgotForm, resetForm, inForm]) { form.reset(); clearErrors(form); }
+      await enterAccount(res.account); toast('Your password is changed.', { tone: 'good' });
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  async function resendReset() {
+    if (busy || !resetting || resetWait > 0) return; busy = true;
+    try { const res = await store.sendReset(resetting.to); toast(res.ok ? 'A new code is on its way.' : res.error, res.ok ? { tone: 'good' } : { tone: 'warn', ms: 5200 }); resetCooldown(); }
+    catch (err) { storageDown(err); } finally { busy = false; }
+  }
+  // CHANGE PASSWORD, in the account (not for an account made with Apple, which has no password).
+  async function changePassword(opener) { pwForm.reset(); clearErrors(pwForm); await openSheet(pwSheet, { opener }); }
+  pwForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const f = pwForm.elements, btn = $('[type="submit"]', pwForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.changePassword(f.current.value, f.password.value);
+      if (!res.ok) { showErrors(pwForm, { [res.field]: res.error }, ['current', 'password']); return; }
+      pwForm.reset(); await closeSheet(pwSheet); toast('Your password is changed.', { tone: 'good' });
+    } catch (err) { toast(err?.code === 'storage' ? err.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
   // Phone accounts are offered only when the service can send texts (switched on in Supabase): the choice appears, and the sign-in box takes either.
   let phoneOn = false;
   store.phoneReady().then((on) => {
@@ -640,6 +695,7 @@ function run() {
   function paintAccount() {
     a('initials').textContent = initials(acc.name) || '?'; a('name').textContent = acc.name; a('email').textContent = isPrivateEmail(acc.email) ? 'Hidden with Apple' : acc.email || 'Not given'; a('phone').textContent = acc.phone ? phoneText(acc.phone) : 'Not given';
     a('clinic').textContent = clinics.find((x) => x.id === acc.clinic)?.city || 'Not chosen';
+    store.hasPassword().then((on) => { $('[data-pw-row]').hidden = !on; });
   }
   async function editAccount(opener) {
     const f = editForm.elements; clearErrors(editForm);
@@ -699,6 +755,9 @@ function run() {
       case 'intro-skip': return void nav('join');
       case 'apple': return void appleSignIn(t);
       case 'code-again': return void sendAgain();
+      case 'forgot': forgotForm.elements.email.value = looksLikePhoneText(inForm.elements.email.value) ? '' : inForm.elements.email.value.trim(); clearErrors(forgotForm); return void nav('forgot');
+      case 'reset-again': return void resendReset();
+      case 'password': return void changePassword(t);
       case 'code-back': return void nav(pending?.from || 'join', { dir: 'back' });
       case 'intro-next': return void (pg.index() >= pg.count - 1 ? nav('join') : pg.next());
       case 'start': case 'again': d.started = true; d.step = 'photos'; save(); return void nav('photos');
