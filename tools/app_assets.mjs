@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const APP_PAGES = ['/app/', '/app/clinic/'];
+export const APP_PAGES = ['/app/clinic/']; // the website keeps only the staff page: the check-in itself is in the iPhone app (tools/build_app.mjs scans /app/)
 const READ = /\.(html|js|mjs|css|webmanifest)$/; // files that can name other files
 const ABSOLUTE = /(?<![\w.:/@-])\/(?:_astro|img|app|fonts)\/[^"'`()\s<>,;?#\\$*{}|]*/g; // "/_astro/x.js", url(/img/a.webp); not https://site/img/a.webp
 const TOP = /(?:href|src)="(\/[\w.-]+\.(?:svg|png|ico|jpg|webp|webmanifest))"/g; // "/favicon.svg"
