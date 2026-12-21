@@ -2,10 +2,11 @@
 // Everything it reads and writes goes through clinic-store.js, which talks to the clinic's online storage.
 // Anything that comes from a record reaches the page as text (textContent) or through a property, never as HTML.
 // The rules (suggested level, layer shares, slots) are data/app.js, unchanged; this file only shows them and saves what the clinician chose.
-import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, slotsFor, initials, levelName } from '../../data/app.js';
+import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, initials, levelName } from '../../data/app.js';
 import { SKIN, SKIN_SCALE, suggestPlan, cleanPlan, planDocument, skinPlan, skinSummary } from '../../data/plan.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { loadDetector } from './scan.js';
+import { freeTimes } from './calendar.js';
 import { clinics } from '../../data/site.js';
 import { read, about } from '../../data/selfcheck.js';
 import * as store from './clinic-store.js';
@@ -469,9 +470,31 @@ async function savePdf(btn) {
   catch (e) { oops(e); } finally { btn.removeAttribute('aria-busy'); }
 }
 
-// THE CONSULTATION. Clinic, then a day in the next 30 (closed days cannot be chosen), then a time inside that day's hours.
+// THE CONSULTATION. Clinic, then a day in the next 30, then a time that is free in the clinic's own calendar (calendar.js, the same times
+// the patient app offers). The check-in's current booking is always offered too, so it can be kept. Each clinic's times are kept 2 minutes.
 const bform = $('[data-b="form"]');
 let changing = false, clinicSeg = null;
+const realCache = new Map(); let real = null; // real: { ok, times } for the clinic on show, null while it loads
+// The times already known for a clinic (from the last 2 minutes), so the days drawn before loading are never another clinic's.
+const cached = (clinic) => { const hit = realCache.get(clinic); return hit && Date.now() - hit.at < 120000 ? hit.res : null; };
+async function loadReal(clinic) {
+  const hit = cached(clinic); if (hit) { real = hit; return true; }
+  real = null; const days = nextDays(), res = await freeTimes(clinic, isoOf(days[0]), isoOf(days.at(-1)));
+  if (res.ok) realCache.set(clinic, { at: Date.now(), res });
+  if (bClinic() !== clinic) return false; // another clinic was chosen meanwhile
+  real = res; return true;
+}
+function slotsAt(clinic, iso) {
+  const list = real?.ok ? [...(real.times.get(iso) || [])] : [], b = cur?.booking;
+  if (b && b.clinic === clinic && b.date === iso && b.time && !list.includes(b.time)) list.push(b.time);
+  return list.sort();
+}
+// Loads the clinic's free times, then draws the days again, keeping a day and time only if nothing else was chosen meanwhile.
+async function refreshTimes(keepDay = '', keepTime = '') {
+  const clinic = bClinic(); if (!clinic || !(await loadReal(clinic))) return;
+  const day = bDay() || keepDay, time = bTime() || keepTime;
+  drawDays(day); if (bDay()) drawTimes(time);
+}
 const nextDays = () => { const t = new Date(); return Array.from({ length: 30 }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + i + 1)); };
 const bClinic = () => $('input[name="b-clinic"]:checked', bform)?.value || '';
 const bDay = () => $('input[name="b-day"]:checked', bform)?.value || '';
@@ -479,17 +502,19 @@ const bTime = () => $('input[name="b-time"]:checked', bform)?.value || '';
 function drawDays(keep = '') {
   const clinic = bClinic(), days = nextDays();
   $('[data-b="days"]').replaceChildren(...Array.from({ length: days[0].getDay() }, () => el('i', { 'aria-hidden': 'true' })), ...days.map((d, i) => {
-    const iso = isoOf(d), open = slotsFor(clinic, iso).length > 0;
-    return el('label', null, el('input', { type: 'radio', name: 'b-day', value: iso, disabled: !open, checked: open && iso === keep, 'aria-label': `${fLong.format(d)}${open ? '' : ', closed'}` }),
+    const iso = isoOf(d), open = slotsAt(clinic, iso).length > 0;
+    return el('label', null, el('input', { type: 'radio', name: 'b-day', value: iso, disabled: !open, checked: open && iso === keep, 'aria-label': `${fLong.format(d)}${open ? '' : ', no free times'}` }),
       el('span', null, i === 0 || d.getDate() === 1 ? el('small', { text: fMonth.format(d).replace('.', '') }) : null, String(d.getDate())));
   }));
   for (const a of $$('[data-cal]')) a.hidden = a.dataset.cal !== clinic;
   drawTimes('');
 }
 function drawTimes(keep = '', play = false) {
-  const slots = slotsFor(bClinic(), bDay());
+  const slots = bDay() ? slotsAt(bClinic(), bDay()) : [];
   $('[data-b="times"]').replaceChildren(...slots.map((t) => el('label', null, el('input', { type: 'radio', name: 'b-time', value: t, checked: t === keep }), el('span', { text: clock(t) }))));
-  $('[data-b="pick"]').hidden = slots.length > 0; $('[data-b="err"]').textContent = '';
+  const pick = $('[data-b="pick"]'), c = clinicOf(bClinic()), any = nextDays().some((d) => slotsAt(bClinic(), isoOf(d)).length > 0);
+  pick.hidden = slots.length > 0; $('[data-b="err"]').textContent = '';
+  pick.textContent = !real ? 'Loading the clinic\u2019s free times\u2026' : !real.ok ? `The ${c?.city || 'clinic'} calendar could not be loaded. Try again in a moment, or book in the live calendar (menu).` : !any ? `No free times in the ${c?.city || 'clinic'} calendar in the next 30 days. Open hours in the live calendar (menu), or book by phone there.` : 'Choose a day to see its times.';
   if (play) stagger($('[data-b="times"]'), { step: 22, y: 10 });
 }
 // fresh: start the form again from the record (another check-in, or a change from another tab). Otherwise leave what is being chosen alone.
@@ -503,7 +528,8 @@ function drawBooking(fresh) {
   if (fresh || !bClinic()) {
     const clinic = clinicOf(b?.clinic || cur.clinic)?.id || clinics[0].id;
     $(`input[name="b-clinic"][value="${clinic}"]`, bform).checked = true; clinicSeg?.update();
-    drawDays(b?.date || ''); if (b && bDay()) drawTimes(b.time);
+    real = cached(clinic); drawDays(b?.date || ''); if (b && bDay()) drawTimes(b.time);
+    refreshTimes(b?.date || '', b?.time || '');
   }
 }
 async function writeBooking(booking) {
@@ -515,11 +541,11 @@ async function writeBooking(booking) {
 }
 function wireBooking() {
   clinicSeg = bindIndicator($('[data-b="clinics"]'));
-  bform.addEventListener('change', (e) => { if (e.target.name === 'b-clinic') drawDays(bDay()); else if (e.target.name === 'b-day') drawTimes(bTime(), true); else $('[data-b="err"]').textContent = ''; });
+  bform.addEventListener('change', (e) => { if (e.target.name === 'b-clinic') { real = cached(bClinic()); drawDays(''); refreshTimes(); } else if (e.target.name === 'b-day') drawTimes(bTime(), true); else $('[data-b="err"]').textContent = ''; });
   bform.addEventListener('submit', async (e) => {
     e.preventDefault(); if (!cur) return;
     const booking = { clinic: bClinic(), date: bDay(), time: bTime() };
-    if (!slotsFor(booking.clinic, booking.date).includes(booking.time)) { $('[data-b="err"]').textContent = booking.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake($(booking.date ? '[data-b="times"]' : '[data-b="days"]')); return; }
+    if (!booking.date || !slotsAt(booking.clinic, booking.date).includes(booking.time)) { $('[data-b="err"]').textContent = booking.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake($(booking.date ? '[data-b="times"]' : '[data-b="days"]')); return; }
     if (await writeBooking(booking)) { const done = $('[data-b="done"]'); rise(done, 0, 18); toTabs(); focusOn(done); } // the card that takes the form's place says it is booked
   });
   $('[data-b="change"]').addEventListener('click', () => { changing = true; drawBooking(false); rise(bform); focusOn($('[data-b="h"]')); });
