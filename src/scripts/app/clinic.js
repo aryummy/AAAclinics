@@ -98,10 +98,10 @@ const afterClose = (dialog, fn) => dialog.addEventListener('close', () => { cons
 // WHICH SCREEN. Staff sign in once in a tab (clinic-store.js keeps it there; the mark below only avoids a flash of the door on a reload); after that the address decides: #p=<id> is a check-in, anything else the inbox.
 // On a wide window the inbox and the check-in sit side by side; on a narrow one they take turns, like two screens.
 const DOOR = 'aaa-lvl-clinic';
-const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
+const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), joinForm = $('[data-screen="join"]'), mailForm = $('[data-screen="mail"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
 const menuBtn = $('[data-cl="menu"]'), blank = $('[data-p="blank"]'), chart = $('[data-p="chart"]');
 const wideMq = matchMedia('(min-width: 900px)');
-let opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, paneAt = null, booted = null, at = location.hash, skipHash = false;
+let opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, mailTo = '', paneAt = null, booted = null, at = location.hash, skipHash = false;
 try { opened = sessionStorage.getItem(DOOR) === '1'; } catch {}
 const wanted = () => { const m = /^#p=(.+)$/.exec(location.hash); if (!m) return null; try { return decodeURIComponent(m[1]); } catch { return null; } };
 const toInbox = () => { location.hash = '#inbox'; };
@@ -559,6 +559,7 @@ function wire() {
     btn.setAttribute('aria-busy', 'true');
     try {
       const res = await store.signIn(email.value, password.value);
+      if (res.code) { askMail(res.code, true); return; }
       if (!res.ok) return wrong(res.error, password);
       if (res.next === 'setup') await fillSetup();
       door.reset(); showStep(res.next === 'setup' ? setupForm : codeForm);
@@ -579,12 +580,51 @@ function wire() {
     } catch (err) { wrong(err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'); } finally { btn.removeAttribute('aria-busy'); }
   });
   // Typing a code: digits only, shown as 123 456, and it sends itself at the sixth digit.
-  for (const input of [codeForm.elements.code, setupForm.elements.code]) input.addEventListener('input', () => {
+  for (const input of [codeForm.elements.code, setupForm.elements.code, mailForm.elements.code]) input.addEventListener('input', () => {
     const d = input.value.replace(/\D/g, '').slice(0, 6); input.value = d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d;
     if (d.length === 6) input.form.requestSubmit();
   });
   for (const b of $$('[data-cl-act="restart"]')) b.addEventListener('click', async () => {
-    await store.signOut(); for (const f of [codeForm, setupForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } showDoor();
+    await store.signOut(); for (const f of [codeForm, setupForm, joinForm, mailForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } mailTo = ''; showDoor();
+  });
+  // New staff: an account of their own (joinForm), then, only if Supabase sends one, the code from their email (mailForm). Then back to the door,
+  // with the email filled in: they can sign in once the clinic has put them on the staff list.
+  $('[data-cl-act="join"]').addEventListener('click', () => { $('#cl-in-msg').textContent = ''; showStep(joinForm); });
+  const madeIt = async (email) => {
+    for (const f of [joinForm, mailForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } mailTo = '';
+    showDoor(); door.elements.email.value = email;
+    toast('Your account is made. Ask the clinic to add you to the staff list, then sign in here.', { tone: 'good', ms: 7000 });
+  };
+  function askMail(to, unfinished = false) {
+    mailTo = to; mailForm.reset(); $('#cl-mail-msg').textContent = '';
+    $('[data-cl="mail-to"]').textContent = `${unfinished ? 'This account still needs its code, so we sent a new one' : 'We sent a 6-digit code'} to ${to}. Type it here to finish your account.`;
+    showStep(mailForm);
+  }
+  joinForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = joinForm.elements, msg = $('#cl-join-msg'), btn = $('[type="submit"]', joinForm);
+    if (btn.hasAttribute('aria-busy')) return;
+    msg.textContent = ''; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.join({ name: f.name.value, email: f.email.value, password: f.password.value });
+      if (res.code) return askMail(res.code);
+      if (!res.ok) { msg.textContent = res.error; shake($('.cl-fields', joinForm)); f[res.field]?.focus(); return; }
+      await madeIt(f.email.value.trim());
+    } catch (err) { msg.textContent = err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'; } finally { btn.removeAttribute('aria-busy'); }
+  });
+  mailForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const input = mailForm.elements.code, msg = $('#cl-mail-msg'), btn = $('[type="submit"]', mailForm);
+    if (btn.hasAttribute('aria-busy') || !mailTo) return;
+    msg.textContent = ''; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.confirmJoin(mailTo, input.value);
+      if (!res.ok) { msg.textContent = res.error; shake($('.cl-fields', mailForm)); input.select(); input.focus(); return; }
+      await madeIt(mailTo);
+    } catch (err) { msg.textContent = err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'; } finally { btn.removeAttribute('aria-busy'); }
+  });
+  $('[data-cl-act="mail-again"]').addEventListener('click', async (e) => {
+    const b = e.currentTarget; if (!mailTo || b.hasAttribute('aria-busy')) return; b.setAttribute('aria-busy', 'true');
+    try { const res = await store.resendJoin(mailTo); toast(res.ok ? 'A new code is on its way.' : res.error); }
+    catch { toast('Something went wrong. Please try again.'); } finally { b.removeAttribute('aria-busy'); }
   });
   $('[data-cl-act="copy-key"]').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(($('#cl-qr-key').textContent || '').replace(/\s+/g, '')); toast('Key copied.'); } catch { toast('Could not copy. Please type the key instead.'); }
