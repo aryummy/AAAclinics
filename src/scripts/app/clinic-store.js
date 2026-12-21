@@ -1,7 +1,7 @@
 // THE CLINIC SIDE'S STORAGE: staff sign-in, every check-in with its photos, the review and the booking (live.js, supabase/migrations/).
 // A person is staff when they are in the `staff` table, which nobody can write to from the app, and signed in with both steps (password, then app code). For anyone else the database answers as if there were nothing.
 // The sign-in is kept for this tab only: it ends when the tab or the app is closed, because this side shows every patient.
-import { checkContact, checkPassword, emailKey } from '../../data/app.js';
+import { checkPassword, emailKey, looksLikePhone, phoneKey } from '../../data/app.js';
 import { LIVE } from '../../data/live.js';
 import { ask, connect, fail, photoPath, safeStorage, toRecord, viewIds, watcher } from './live.js';
 
@@ -36,51 +36,59 @@ export async function staff() {
   return (signedIn = await isStaff(user.id));
 }
 // The password step. Resolves to { ok: false, error } with what to show, or { ok: true, next: 'code' | 'setup' } for the step that follows.
-export async function signIn(email, password) {
-  let res; try { res = await db().auth.signInWithPassword({ email: emailKey(email), password }); } catch (e) { throw fail(e); }
-  if (/^(invalid_credentials|validation_failed)$/.test(res.error?.code || '')) return { ok: false, error: 'That email and password do not match.' };
-  if (res.error?.code === 'email_not_confirmed') { const to = emailKey(email); try { await resendJoin(to); } catch {} return { ok: false, code: to }; }
+// who: the mobile number the account was made with, or the email of an account made before staff signed up by text.
+export async function signIn(who, password) {
+  const phone = looksLikePhone(who), to = phone ? phoneKey(who) : emailKey(who), nope = phone ? 'That number and password do not match.' : 'That email and password do not match.';
+  if (!to) return { ok: false, error: nope };
+  let res; try { res = await db().auth.signInWithPassword({ [phone ? 'phone' : 'email']: to, password }); } catch (e) { throw fail(e); }
+  if (/^(invalid_credentials|validation_failed)$/.test(res.error?.code || '')) return { ok: false, error: nope };
+  if (res.error?.code === 'phone_not_confirmed') { try { await resendJoin(to); } catch {} return { ok: false, code: to }; }
+  if (res.error?.code === 'email_not_confirmed') return { ok: false, error: 'This account still needs its email confirmed. Please ask the clinic.' };
   if (res.error) throw fail(res.error);
   try {
     if (!(await isStaff(res.data.user.id))) { await signOut(); return { ok: false, error: 'This account is not on the clinic\u2019s staff list.' }; }
     return { ok: true, next: (await level()).nextLevel === 'aal2' ? 'code' : 'setup' };
   } catch (e) { await signOut(); throw e; }
 }
-// NEW STAFF make their own account here: name, work email, password. It opens nothing by itself: the account is added to the staff list by
-// the clinic (see the README), and only then does the sign-in above let it in. When Supabase asks for a code to make an account (Confirm email),
-// it is sent to the email and typed on the next screen. Every outcome ends signed out, so the door is where they go next.
-// Resolves to { ok: true }, { ok: false, field, error } (the first thing to fix), or { ok: false, code: email } when a code was sent: then confirmJoin.
+// NEW STAFF make their own account here: name, mobile number (Canada or US), password. A 6-digit code is texted to the number once, to confirm
+// it (Supabase: Phone provider with a text service, and Confirm phone). It opens nothing by itself: the clinic adds the account to the staff list
+// (see the README), and only then does the sign-in above let it in. Every outcome ends signed out, so the door is where they go next.
+// Resolves to { ok: true }, { ok: false, field, error } (the first thing to fix), or { ok: false, code: '+1…' } when a text was sent: then confirmJoin.
 const BAD_CODE = 'That code is not right, or it has run out. Check it, or send a new one.';
-export async function join({ name, email, password } = {}) {
-  const errors = { ...checkContact({ name, email }).errors, ...checkPassword(password) };
-  if (!String(email ?? '').trim()) errors.email = 'Please add your work email.';
-  const field = ['name', 'email', 'password'].find((k) => errors[k]);
+const NO_TEXTS = 'Text messages are not set up yet, so staff accounts cannot be made. Please ask the clinic.';
+export async function join({ name, phone, password } = {}) {
+  const errors = { ...checkPassword(password) };
+  if (!String(name ?? '').trim()) errors.name = 'Please add your name.';
+  if (!String(phone ?? '').trim()) errors.phone = 'Please add your mobile number.';
+  else if (!phoneKey(phone)) errors.phone = 'Please use a Canadian or US mobile number, like 416 555 0100.';
+  const field = ['name', 'phone', 'password'].find((k) => errors[k]);
   if (field) return { ok: false, field, error: errors[field] };
-  const to = emailKey(email);
-  let res; try { res = await db().auth.signUp({ email: to, password, options: { data: { name: name.trim() } } }); } catch (e) { throw fail(e); }
+  const to = phoneKey(phone);
+  let res; try { res = await db().auth.signUp({ phone: to, password, options: { data: { name: name.trim(), phone: to } } }); } catch (e) { throw fail(e); }
   const { data, error } = res, code = error?.code || '';
-  if (/^(user_already_exists|email_exists)$/.test(code) || (!error && data.user && !data.session && data.user.identities?.length === 0)) return { ok: false, field: 'email', error: 'There is already an account with this email. Sign in instead.' };
+  if (/^(user_already_exists|phone_exists)$/.test(code) || (!error && data.user && !data.session && data.user.identities?.length === 0)) return { ok: false, field: 'phone', error: 'There is already an account with this number. Sign in instead.' };
   if (code === 'weak_password') return { ok: false, field: 'password', error: 'That password is too easy to guess. Try a longer one.' };
-  if (/^(email_address_invalid|email_address_not_authorized|validation_failed)$/.test(code)) return { ok: false, field: 'email', error: 'This email cannot be used. Please check it, or try another one.' };
-  if (code === 'over_email_send_rate_limit') return { ok: false, field: 'email', error: 'Too many codes were asked for just now. Please wait a minute and try again.' };
+  if (/^(phone_provider_disabled|sms_send_failed|signup_disabled)$/.test(code)) return { ok: false, field: 'phone', error: NO_TEXTS };
+  if (code === 'validation_failed') return { ok: false, field: 'phone', error: 'Texts cannot be sent to this number. Please check it.' };
+  if (code === 'over_sms_send_rate_limit') return { ok: false, field: 'phone', error: 'Too many codes were asked for just now. Please wait a minute and try again.' };
   if (error) throw fail(error);
   if (!data.session) return { ok: false, code: to };
   await signOut(); return { ok: true };
 }
-// The 6-digit code from the email. Resolves to { ok: true } (the account is made; signed out again) or { ok: false, error }.
+// The 6-digit code from the text. Resolves to { ok: true } (the account is made; signed out again) or { ok: false, error }.
 export async function confirmJoin(to, code) {
   const token = String(code ?? '').replace(/\D/g, '');
   if (token.length < 6) return { ok: false, error: 'Please type the whole code.' };
-  let res; try { res = await db().auth.verifyOtp({ email: to, token, type: 'email' }); } catch (e) { throw fail(e); }
+  let res; try { res = await db().auth.verifyOtp({ phone: to, token, type: 'sms' }); } catch (e) { throw fail(e); }
   if (res.error?.code === 'otp_expired' || res.error?.status === 403 || res.error?.code === 'validation_failed') return { ok: false, error: BAD_CODE };
   if (res.error) throw fail(res.error);
   if (!res.data?.session) return { ok: false, error: BAD_CODE };
   await signOut(); return { ok: true };
 }
-// A new code for an account still waiting for one. Resolves to { ok: true } or { ok: false, error }.
+// A new text for an account still waiting for its code. Resolves to { ok: true } or { ok: false, error }.
 export async function resendJoin(to) {
-  let res; try { res = await db().auth.resend({ type: 'signup', email: to }); } catch (e) { throw fail(e); }
-  if (res.error?.code === 'over_email_send_rate_limit' || res.error?.status === 429) return { ok: false, error: 'A code was sent a moment ago. Please wait a minute before asking again.' };
+  let res; try { res = await db().auth.resend({ type: 'sms', phone: to }); } catch (e) { throw fail(e); }
+  if (res.error?.code === 'over_sms_send_rate_limit' || res.error?.status === 429) return { ok: false, error: 'A code was sent a moment ago. Please wait a minute before asking again.' };
   if (res.error) throw fail(res.error);
   return { ok: true };
 }

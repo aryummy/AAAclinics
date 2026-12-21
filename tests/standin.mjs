@@ -5,7 +5,7 @@
 // It is not the proof that the real rules hold: that is supabase/tests/rules.sql, which runs on the real database.
 // Codes when making an account (as Supabase with Confirm email / Confirm phone on): CODES=1 node tests/standin.mjs; PHONE=1 also offers phone
 // accounts. GET /test/codes shows the codes that would have been sent, by email or number, so a test can type them.
-// POST /test/staff {email} puts an account on the staff list (staff powers still need the app code: aal2), /test/fail {on:true} refuses every request as if the connection were down, /test/state shows what is held.
+// POST /test/staff {email} or {phone} puts an account on the staff list (staff powers still need the app code: aal2), /test/fail {on:true} refuses every request as if the connection were down, /test/state shows what is held.
 import { createServer } from 'node:http';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 const CODES = process.env.CODES === '1', PHONE = process.env.PHONE === '1', sent = new Map(); // to -> the latest code
@@ -29,7 +29,7 @@ createServer(async (req, res) => {
   res.setHeader('access-control-allow-origin', '*'); res.setHeader('access-control-allow-headers', '*, authorization, apikey, content-type, x-client-info, x-supabase-api-version, prefer, accept-profile, content-profile, x-upsert, cache-control, x-retry-count'); res.setHeader('access-control-allow-methods', '*');
   if (req.method === 'OPTIONS') return send(200);
   let j = {}; try { if (/json/.test(req.headers['content-type'] || '')) j = JSON.parse(raw.toString() || '{}'); } catch {}
-  if (p === '/test/staff') { const u = [...users.values()].find((x) => x.email === j.email); if (u) staff.add(u.id); return send(u ? 200 : 404, {}); }
+  if (p === '/test/staff') { const u = [...users.values()].find((x) => (j.email && x.email === j.email) || (j.phone && x.phone === j.phone)); if (u) staff.add(u.id); return send(u ? 200 : 404, {}); }
   if (p === '/test/fail') { down = !!j.on; return send(200, {}); }
   if (p === '/test/codes') return send(200, Object.fromEntries(sent));
   if (p === '/auth/v1/settings') return send(200, { external: { email: true, phone: PHONE }, disable_signup: false, mailer_autoconfirm: !CODES, phone_autoconfirm: !CODES });

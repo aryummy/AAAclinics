@@ -2,7 +2,7 @@
 // Everything it reads and writes goes through clinic-store.js, which talks to the clinic's online storage.
 // Anything that comes from a record reaches the page as text (textContent) or through a property, never as HTML.
 // The rules (suggested level, layer shares, slots) are data/app.js, unchanged; this file only shows them and saves what the clinician chose.
-import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, slotsFor, initials, levelName } from '../../data/app.js';
+import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, phoneText, suggestedLevel, layerSummary, slotsFor, initials, levelName } from '../../data/app.js';
 import { SKIN, SKIN_SCALE, suggestPlan, cleanPlan, planDocument, skinPlan, skinSummary } from '../../data/plan.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { loadDetector } from './scan.js';
@@ -554,7 +554,7 @@ function wire() {
     if (btn.hasAttribute('aria-busy')) return;
     const wrong = (text, field) => { msg.textContent = text; shake($('.cl-fields')); field.focus(); };
     msg.textContent = '';
-    if (!email.value.trim()) return wrong('Please add your staff email.', email);
+    if (!email.value.trim()) return wrong('Please add your mobile number or email.', email);
     if (!password.value) return wrong('Please add your password.', password);
     btn.setAttribute('aria-busy', 'true');
     try {
@@ -587,17 +587,17 @@ function wire() {
   for (const b of $$('[data-cl-act="restart"]')) b.addEventListener('click', async () => {
     await store.signOut(); for (const f of [codeForm, setupForm, joinForm, mailForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } mailTo = ''; showDoor();
   });
-  // New staff: an account of their own (joinForm), then, only if Supabase sends one, the code from their email (mailForm). Then back to the door,
-  // with the email filled in: they can sign in once the clinic has put them on the staff list.
+  // New staff: an account of their own with a mobile number (joinForm), then the code texted to it (mailForm). Then back to the door,
+  // with the number filled in: they can sign in once the clinic has put them on the staff list.
   $('[data-cl-act="join"]').addEventListener('click', () => { $('#cl-in-msg').textContent = ''; showStep(joinForm); });
-  const madeIt = async (email) => {
+  const madeIt = async (to) => {
     for (const f of [joinForm, mailForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } mailTo = '';
-    showDoor(); door.elements.email.value = email;
+    showDoor(); door.elements.email.value = phoneText(to);
     toast('Your account is made. Ask the clinic to add you to the staff list, then sign in here.', { tone: 'good', ms: 7000 });
   };
   function askMail(to, unfinished = false) {
     mailTo = to; mailForm.reset(); $('#cl-mail-msg').textContent = '';
-    $('[data-cl="mail-to"]').textContent = `${unfinished ? 'This account still needs its code, so we sent a new one' : 'We sent a 6-digit code'} to ${to}. Type it here to finish your account.`;
+    $('[data-cl="mail-to"]').textContent = `${unfinished ? 'This account still needs its code, so we texted a new one' : 'We texted a 6-digit code'} to ${phoneText(to)}. Type it here to finish your account.`;
     showStep(mailForm);
   }
   joinForm.addEventListener('submit', async (e) => {
@@ -605,10 +605,10 @@ function wire() {
     if (btn.hasAttribute('aria-busy')) return;
     msg.textContent = ''; btn.setAttribute('aria-busy', 'true');
     try {
-      const res = await store.join({ name: f.name.value, email: f.email.value, password: f.password.value });
+      const res = await store.join({ name: f.name.value, phone: f.phone.value, password: f.password.value });
       if (res.code) return askMail(res.code);
       if (!res.ok) { msg.textContent = res.error; shake($('.cl-fields', joinForm)); f[res.field]?.focus(); return; }
-      await madeIt(f.email.value.trim());
+      await madeIt(f.phone.value);
     } catch (err) { msg.textContent = err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'; } finally { btn.removeAttribute('aria-busy'); }
   });
   mailForm.addEventListener('submit', async (e) => {
