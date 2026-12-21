@@ -1,0 +1,773 @@
+// The LVL app, patient side. The page is pages/app/index.astro; one .app-screen shows at a time and this file moves between them.
+//   splash -> intro -> join (or signin) -> home -> photos, focus, prior, weight, the nine checks, safety, review -> result;  account from the avatar.
+// Each screen has a name (data-screen) that is also the address (#home, #review ...), so the browser's Back and the app's Back both work.
+// The questions and the scoring are the self-check's (data/selfcheck.js); the record and the likely level are in data/app.js; storage and the
+// account are scripts/app/store.js; the order of the check-in and the saved progress are scripts/app/patient-flow.js.
+// Only store.js talks to the clinic's online storage. Everything a person typed reaches the page through textContent only, never as HTML.
+import { about, levelNames, noLevel, read } from '../../data/selfcheck.js';
+import { clinics } from '../../data/site.js';
+import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
+import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, makeRecord, levelName, phoneText, slotsFor } from '../../data/app.js';
+import * as store from './store.js';
+import { bar } from './shell.js';
+import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
+import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, tooSoon, timeWords } from './patient-flow.js';
+import { shrink, PHOTO_MESSAGE } from './photo.js';
+import { loadDetector, aim } from './scan.js';
+import { createCamera, hasCamera, CAMERA_WORDS } from './camera.js';
+
+const root = document.getElementById('pt');
+if (root) run();
+
+function run() {
+  const $ = (sel, from = root) => from.querySelector(sel), $$ = (sel, from = root) => [...from.querySelectorAll(sel)];
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+  const screens = new Map($$('[data-screen]').map((n) => [n.dataset.screen, n]));
+  const PUBLIC = ['intro', 'join', 'signin', 'code'];
+  const viewIds = VIEWS.map((v) => v.id), viewOf = (id) => VIEWS.find((v) => v.id === id) || VIEWS[0];
+  const storageNote = document.getElementById('pt-storage');
+  const stepInputs = $$('[data-screen] :is(input, textarea)').filter((n) => isStep(n.closest('[data-screen]').dataset.screen) && n.type !== 'file');
+
+  let acc = null, d = blankDraft(newId()), rec = null; // who is signed in, the check-in in progress, the newest check-in that was sent
+  let pending = null; // an account waiting for its code: { via: 'email' | 'phone', to, from: 'join' | 'signin' }
+  let at = null, depth = 0, editing = null, timer = 0, autoPending = false, busy = false, shownAt = 0; // shownAt: when the screen on show arrived
+  // Photos: the pictures taken on this page are held here as well as on the device, so a storage problem never loses them while the page is open.
+  const mem = new Map(), mine = new Map(); let stored = new Set();
+
+  const storageDown = (e) => { storageNote.textContent = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE; storageNote.hidden = false; };
+  const save = () => { if (!acc) return; if (isStep(at)) d.step = at; store.draft.save(d); };
+  const have = () => viewIds.filter((v) => mem.has(v) || stored.has(v));
+  const ask = async (title, text, yes, no = 'Cancel', opener = null, danger = false) => {
+    const sheet = document.getElementById('pt-ask');
+    $('#pt-ask-h', sheet).textContent = title; $('[data-ask-text]', sheet).textContent = text; $('[data-ask-yes]', sheet).textContent = yes; $('[data-ask-yes]', sheet).classList.toggle('danger', danger); $('[data-ask-no]', sheet).textContent = no;
+    return (await openSheet(sheet, { opener })) === 'yes';
+  };
+
+  // ---- the check-in's inputs and the draft
+  const one = (name) => stepInputs.find((n) => n.name === name && n.checked)?.value ?? null, many = (name) => stepInputs.filter((n) => n.name === name && n.checked).map((n) => n.value);
+  function pull() {
+    d.answers.age = one('age'); d.answers.focus = one('focus'); d.answers.weight = one('weight');
+    const prior = many('prior'); d.priorNone = prior.includes('none'); d.answers.prior = prior.filter((p) => p !== 'none');
+    for (const id of GROUPS.checks) { const v = one(id); d.answers.signs[id] = v === null ? null : v === 'unsure' ? 'unsure' : +v; }
+    d.safety = many('safety'); d.safetyNone = !d.safety.length && stepInputs.some((n) => n.name === 'safety-none' && n.checked); d.concern = $('#pt-concern').value;
+  }
+  function push() {
+    for (const n of stepInputs) {
+      if (n.name === 'concern') n.value = d.concern;
+      else if (n.name === 'prior') n.checked = n.value === 'none' ? d.priorNone : d.answers.prior.includes(n.value);
+      else if (n.name === 'safety') n.checked = d.safety.includes(n.value);
+      else if (n.name === 'safety-none') n.checked = d.safetyNone && !d.safety.length;
+      else if (n.name === 'age' || n.name === 'focus' || n.name === 'weight') n.checked = d.answers[n.name] === n.value;
+      else n.checked = String(d.answers.signs[n.name]) === n.value;
+    }
+  }
+
+  // ---- moving between screens
+  // Which screen this person may see now. Anything else falls back to home (signed in) or the intro (signed out).
+  function guard(id) {
+    if (!screens.has(id) || id === 'splash') id = acc ? 'home' : 'intro';
+    if (!acc) return id === 'code' && !pending ? 'signin' : PUBLIC.includes(id) ? id : 'intro';
+    // An account made with Apple has no clinic or consent tick yet: the short Finish screen comes first, and nothing else until it is done.
+    if (store.unfinished(acc)) return 'finish';
+    if (PUBLIC.includes(id) || id === 'finish') return 'home';
+    if (isStep(id) && !d.started) return 'home';
+    if ((id === 'result' || id === 'book') && !rec) return 'home';
+    if (id === 'plan' && !rec?.plan) return 'home';
+    return id;
+  }
+  // Where the app's own Back goes from a screen (null: no Back button).
+  function parentOf(id) {
+    if (id === 'join' || id === 'signin') return 'intro';
+    if (id === 'code') return pending?.from || 'join';
+    if (id === 'result' || id === 'account' || id === 'book' || id === 'plan') return 'home';
+    if (!isStep(id)) return null;
+    const p = prevStep(id); if (!p) return 'home';
+    return editing && groupOf(p) !== editing ? 'review' : p;
+  }
+  async function show(id, dir = 'forward', { focus = true } = {}) {
+    clearTimeout(timer); autoPending = false;
+    const from = at ? screens.get(at) : null, to = screens.get(id);
+    if (at === 'photos' && id !== 'photos') leavePhotos();
+    at = id; root.dataset.at = id; shownAt = performance.now();
+    if (id === 'review' || !isStep(id)) editing = null;
+    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') { changing = false; paintBook(); } else if (id === 'plan') paintPlan(); else if (id === 'finish') paintFinish();
+    if (isCheck(id)) $('.app-actions', to).hidden = !answered(d, id);
+    bar.title(to.dataset.title || ''); bar.back(parentOf(id) ? back : null); bar.progress(isStep(id) ? fraction(id) : null);
+    if (isStep(id)) save();
+    await go(from, to, dir, { focus });
+  }
+  function nav(id, { dir = 'forward', replace = false, focus = true } = {}) {
+    id = guard(id); if (id === at) return Promise.resolve();
+    const cur = history.state || {}, st = replace ? { s: id, n: cur.n ?? 0, prev: cur.prev ?? null } : { s: id, n: (cur.n ?? 0) + 1, prev: at };
+    try { history[replace ? 'replaceState' : 'pushState'](st, '', `#${id}`); } catch {}
+    depth = st.n; return show(id, dir, { focus });
+  }
+  function back() {
+    if (busy) return;
+    const want = parentOf(at), st = history.state || {}; if (!want) return;
+    // When the entry behind this one is where Back should go, the browser's own history is used, so the two stay in step.
+    if (st.n > 0 && st.prev && guard(st.prev) === st.prev && (st.prev === want || !isStep(at))) history.back();
+    else nav(want, { dir: 'back', replace: true });
+  }
+  addEventListener('popstate', (e) => {
+    if (!at || at === 'splash') return;
+    for (const dlg of $$('dialog[open]', document)) closeSheet(dlg);
+    const st = e.state, want = st?.s || location.hash.slice(1), id = guard(want), n = st?.n ?? 0;
+    if (id !== want || !st) try { history.replaceState({ s: id, n, prev: st?.prev ?? null }, '', `#${id}`); } catch {}
+    const dir = n < depth ? 'back' : 'forward'; depth = n;
+    if (id !== at) show(id, dir);
+  });
+
+  function next() {
+    if (busy) return;
+    if (at === 'review') return send();
+    if (isCheck(at) && !answered(d, at)) { shake($('.app-options', screens.get(at))); toast('Choose an answer, or Not sure.'); return; }
+    let to = nextStep(at); if (!to) return;
+    if (editing && groupOf(to) !== editing) to = 'review';
+    nav(to);
+  }
+
+  // ---- the account: sign up, sign in, sign out
+  async function load() {
+    d = mendDraft(await store.draft.load(), acc.id, newId());
+    mem.clear(); dropMine(); stored = new Set(); wantCam = false; camProblem = '';
+    try { await store.prune(d.id); } catch {} // photos from a check-in that was never sent do not stay on the device
+    try { stored = new Set(await store.photoViews(d.id)); } catch {}
+    try { rec = (await store.mine())[0] || null; } catch (e) { rec = null; storageDown(e); }
+    push();
+  }
+  async function enterAccount(account) { acc = account; storageNote.hidden = true; await load(); await nav('home', { replace: true }); }
+  // Whatever ended the account here (signing out, deleting it, signing out in another tab), this tab keeps none of its saved progress.
+  function leaveAccount(to = 'signin') {
+    acc = null; rec = null; d = blankDraft(newId()); mem.clear(); dropMine(); stored = new Set(); push(); store.draft.clear();
+    for (const f of [joinForm, inForm, finishForm, codeForm]) { f.reset(); clearErrors(f); }
+    pending = null; showVia();
+    return nav(to, { dir: 'back', replace: true });
+  }
+  const msgOf = (input) => document.getElementById((input.getAttribute('aria-describedby') || '').split(' ')[0]);
+  const setError = (input, text) => { if (!input) return; if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); const m = msgOf(input); if (m) m.textContent = text || ''; };
+  const clearErrors = (form) => { for (const n of $$('[aria-invalid]', form)) n.removeAttribute('aria-invalid'); for (const m of $$('.app-field-msg', form)) m.textContent = ''; };
+  // Shows what is wrong, field by field, and puts the focus on the first one. Gives true when there was nothing to show.
+  function showErrors(form, errors, order) {
+    clearErrors(form); let first = null;
+    for (const k of order) {
+      if (!errors[k]) continue;
+      if (k === 'clinic' && (form === joinForm || form === finishForm)) { document.getElementById(form === joinForm ? 'pt-clinic-msg' : 'pt-f-clinic-msg').textContent = errors[k]; first ||= $('input[name="clinic"]', form); continue; }
+      const input = form.elements[k]; setError(input, errors[k]); first ||= input;
+    }
+    if (!first) return true;
+    shake(first.closest('.app-field, .app-seg, .app-tick, .app-option') || first); first.focus();
+    return false;
+  }
+  const joinForm = document.getElementById('pt-join'), inForm = document.getElementById('pt-signin'), codeForm = document.getElementById('pt-code'), finishForm = document.getElementById('pt-finish'), editForm = document.getElementById('pt-edit-form'), editSheet = document.getElementById('pt-edit');
+  // Making an account: the details and a password, then the 6-digit code sent to the email or by text (the code screen).
+  // With email the phone box is optional contact; with a mobile number (offered once the service can send texts) it is the sign-in, and no email is asked.
+  const via = () => (joinForm.elements.via?.value === 'phone' ? 'phone' : 'email');
+  function showVia() {
+    const phone = via() === 'phone';
+    $('[data-via-email]', joinForm).hidden = phone;
+    $('[data-phone-label]', joinForm).textContent = phone ? 'Mobile number' : 'Phone (optional)';
+  }
+  joinForm.addEventListener('change', (e) => { if (e.target.name === 'via') { clearErrors(joinForm); showVia(); } });
+  joinForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const f = joinForm.elements, btn = $('[type="submit"]', joinForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.signUp({ via: via(), name: f.name.value, email: f.email.value, phone: f.phone.value, clinic: f.clinic.value, password: f.password.value, consent: f.consent.checked });
+      if (res.code) { clearErrors(joinForm); busy = false; await askCode({ ...res.code, from: 'join' }); return; }
+      if (!res.ok) { showErrors(joinForm, res.errors, ['name', 'email', 'phone', 'password', 'clinic', 'consent']); return; }
+      joinForm.reset(); clearErrors(joinForm); showVia(); await enterAccount(res.account);
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  inForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const { email, password } = inForm.elements, btn = $('[type="submit"]', inForm), gaps = {};
+    if (!email.value.trim()) gaps.email = phoneOn ? 'Please add your email or mobile number.' : 'Please add your email.'; if (!password.value) gaps.password = 'Please add your password.';
+    if (!showErrors(inForm, gaps, ['email', 'password'])) return;
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.signIn(email.value, password.value);
+      if (res.code) { clearErrors(inForm); busy = false; await askCode({ ...res.code, from: 'signin' }, true); return; }
+      if (!res.ok) { showErrors(inForm, { password: res.error }, ['password']); return; }
+      inForm.reset(); clearErrors(inForm); await enterAccount(res.account);
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  // The code screen. A new code can be asked for once a minute (the service allows no more); the link under it goes back to where they came from.
+  const cc = (k) => $(`[data-c="${k}"]`, codeForm), again = $('[data-act="code-again"]', codeForm);
+  let wait = 0, waitTimer = 0;
+  function cooldown(sec = 60) {
+    clearInterval(waitTimer); wait = sec;
+    const tick = () => { again.disabled = wait > 0; again.textContent = wait > 0 ? `Send a new code (${wait})` : 'Send a new code'; if (wait-- <= 0) clearInterval(waitTimer); };
+    tick(); waitTimer = setInterval(tick, 1000);
+  }
+  async function askCode(p, unfinished = false) {
+    pending = p; codeForm.reset(); clearErrors(codeForm);
+    const phone = p.via === 'phone', where = phone ? phoneText(p.to) : p.to;
+    cc('title').textContent = phone ? 'Check your messages.' : 'Check your email.';
+    cc('sub').textContent = `${unfinished ? 'This account still needs its code, so we sent a new one' : 'We sent a 6-digit code'} to ${where}. Type it here to finish making your account.`;
+    cc('back').textContent = p.from === 'signin' ? 'Back to sign in' : phone ? 'Change number' : 'Change email';
+    cooldown();
+    await nav('code');
+  }
+  codeForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy || !pending) return;
+    const input = codeForm.elements.code, btn = $('[type="submit"]', codeForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.verifyCode(pending, input.value);
+      if (!res.ok) { showErrors(codeForm, { code: res.error }, ['code']); return; }
+      pending = null; clearInterval(waitTimer);
+      for (const f of [joinForm, inForm, codeForm]) { f.reset(); clearErrors(f); } showVia();
+      await enterAccount(res.account);
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  async function sendAgain() {
+    if (busy || !pending || wait > 0) return; busy = true;
+    try { const res = await store.resendCode(pending); toast(res.ok ? 'A new code is on its way.' : res.error, res.ok ? { tone: 'good' } : { tone: 'warn', ms: 5200 }); cooldown(); }
+    catch (err) { storageDown(err); } finally { busy = false; }
+  }
+  // Phone accounts are offered only when the service can send texts (switched on in Supabase): the choice appears, and the sign-in box takes either.
+  let phoneOn = false;
+  store.phoneReady().then((on) => {
+    phoneOn = on; for (const n of $$('[data-phone-only]', document)) n.hidden = !on;
+    if (on) { const i = inForm.elements.email; i.type = 'text'; i.setAttribute('inputmode', 'email'); $('[data-in-label]', inForm).textContent = 'Email or mobile number'; }
+  });
+  // Sign in with Apple: one button on the join and sign-in screens, shown only in an iPhone app build that may use it.
+  // Closing Apple's sheet is not an error. A first sign-in goes on to the Finish screen (guard), a returning one straight home.
+  async function appleSignIn(btn) {
+    if (busy) return; busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.signInWithApple();
+      if (res.canceled) return;
+      if (!res.ok) { toast(res.error, { tone: 'warn', ms: 5200 }); return; }
+      for (const f of [joinForm, inForm]) { f.reset(); clearErrors(f); }
+      await enterAccount(res.account);
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  }
+  store.appleReady().then((on) => { for (const n of $$('[data-apple]', document)) n.hidden = !on; });
+  function paintFinish() {
+    if (!acc) return; const f = finishForm.elements;
+    if (!f.name.value) f.name.value = acc.name || '';
+    if (!f.phone.value) f.phone.value = acc.phone || '';
+    document.getElementById('pt-f-hidden').hidden = !isPrivateEmail(acc.email);
+    if (acc.clinic) for (const r of $$('input[name="clinic"]', finishForm)) r.checked = r.value === acc.clinic;
+  }
+  finishForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const f = finishForm.elements, btn = $('[type="submit"]', finishForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.finishAccount({ name: f.name.value, phone: f.phone.value, clinic: f.clinic.value, consent: f.consent.checked });
+      if (!res.ok) { showErrors(finishForm, res.errors, ['name', 'phone', 'clinic', 'consent']); return; }
+      finishForm.reset(); clearErrors(finishForm); acc = res.account; busy = false; await nav('home', { replace: true });
+    } catch (err) { storageDown(err); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  for (const form of [joinForm, inForm, finishForm, editForm]) {
+    form.addEventListener('input', (e) => { if (e.target.hasAttribute?.('aria-invalid')) setError(e.target, ''); });
+    form.addEventListener('change', (e) => { if (e.target.name === 'clinic') { const m = document.getElementById(form === finishForm ? 'pt-f-clinic-msg' : 'pt-clinic-msg'); if (m) m.textContent = ''; } if (e.target.name === 'consent') setError(e.target, ''); });
+  }
+  bindIndicator(document.getElementById('pt-clinic')); bindIndicator(document.getElementById('pt-f-clinic'));
+
+  // ---- intro
+  // Each card's art (components/app/IntroArt.astro) plays by itself when the pager makes the card the current one: its animations are named
+  // under .on in styles/app-patient.css, so nothing is started from here.
+  const introNext = $('[data-act="intro-next"]'), introPhotos = $$('#pt-pager img');
+  const pg = pager(document.getElementById('pt-pager'), { dots: document.getElementById('pt-dots'), onChange: (i) => { introNext.textContent = i === pg.count - 1 ? 'Get started' : 'Next'; } });
+  // The first card's photo is fetched with the page and made ready here, while the splash shows, so the card does not arrive empty.
+  // The other two wait in the markup (loading="lazy", so they do not hold the first one up) and are fetched as soon as the intro is shown,
+  // before anyone can swipe to them. Without this they would still load, only later: when their card is nearly in view.
+  introPhotos[0]?.decode?.().catch(() => {});
+  // A card whose photo has not arrived yet holds its marks back (.wait), so they are never drawn on an empty arch and their arrival starts
+  // when the photo is there. A photo that fails keeps them back: marks with no face under them mean nothing.
+  for (const img of introPhotos) {
+    if (img.complete && img.naturalWidth) continue;
+    const art = img.closest('.pt-art'); art.classList.add('wait');
+    img.addEventListener('load', () => art.classList.remove('wait'), { once: true });
+  }
+  let introWarm = false;
+  function warmIntro() { if (introWarm) return; introWarm = true; for (const img of introPhotos.slice(1)) { img.loading = 'eager'; img.decode?.().catch(() => {}); } }
+
+  // ---- home
+  const h = (k) => $(`[data-h="${k}"]`);
+  function timeline(ol, r) {
+    ol.replaceChildren(...timelineOf(r).map((x) => { const li = el('li'); li.dataset.state = x.state; li.append(el('strong', '', x.title), ...x.lines.map((t) => el('small', '', t))); if (x.state === 'done') li.append(el('span', 'sr', 'Done.')); return li; }));
+  }
+  // The level a record shows: the clinic's own when it chose to share it, otherwise the likely level from the person's answers.
+  function levelOf(r0) {
+    const s = statusOf(r0), r = read(r0.answers), w = LIKELY_WORDS[r0.likely] || LIKELY_WORDS.null;
+    if (s.shared) return { r, shared: true, value: s.level, of: 4, caption: 'Confirmed', title: levelName(s.level) || `Level ${s.level}`, eyebrow: 'Confirmed by the clinic', text: `${PACKAGES[s.level] ? `${PACKAGES[s.level].name}. ` : ''}The clinic goes through this with you at your consultation.`, note: `Your own answers pointed to: ${w.title.toLowerCase()}.` };
+    const likely = Number.isInteger(r0.likely) ? r0.likely : null;
+    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely === null ? w.title : `Likely ${levelName(likely)}`, eyebrow: 'From your answers and photos', text: `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}${w.text}`, note: LIKELY_NOTE };
+  }
+  function paintHome() {
+    h('name').textContent = `${firstName(acc.name) || 'there'}.`;
+    const mode = d.started ? 'going' : rec ? 'sent' : 'start';
+    for (const k of ['start', 'going', 'sent']) h(k).hidden = k !== mode;
+    if (mode === 'going') { const p = draftProgress(d, have().length); ring(h('ring'), p, { label: `${Math.round(p * 100)}%` }); }
+    if (mode === 'sent') { const s = statusOf(rec); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(rec); timeline(h('timeline'), rec); h('plan').hidden = !rec.plan; h('book').textContent = s.booked ? 'Change your booking' : 'Book your consultation'; }
+    // Beside the card on a tablet: the drawing until something is sent, then the steps and the result.
+    h('art').hidden = !!rec; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), rec);
+    h('result').hidden = !rec; h('again').hidden = !rec || d.started;
+    if (rec) { const l = levelOf(rec); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
+  }
+  async function refresh() {
+    const was = rec ? statusOf(rec).status : null, wasId = rec?.id, hadPlan = !!rec?.plan;
+    let list; try { list = await store.mine(); } catch { return; }
+    storageNote.hidden = true;
+    if (!acc) return;
+    rec = list[0] || null;
+    if (rec && rec.id === wasId && rec.plan && !hadPlan) toast('Your LVL plan is ready. Open it from Home.', { tone: 'good', ms: 5200 });
+    else if (rec && rec.id === wasId) { const now = statusOf(rec); if (now.status !== was) toast(now.status === 'booked' ? statusLine(rec) : now.status === 'reviewed' ? 'The clinic has reviewed your check-in.' : 'Your status changed.', { tone: 'good', ms: 4200 }); }
+    if (at === 'home') paintHome(); else if (at === 'result') { if (rec) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
+    else if (at === 'plan') { if (rec?.plan) paintPlan(); else nav('home', { dir: 'back', replace: true }); }
+    else if (at === 'book') { if (!rec) nav('home', { dir: 'back', replace: true }); else if (!changing) paintBook(); }
+  }
+  async function startOver(opener) {
+    if (!(await ask('Start over?', 'Your photos and answers so far are removed.', 'Start over', 'Keep going', opener))) return;
+    const old = d.id; d = blankDraft(newId(), acc.id); mem.clear(); dropMine(); stored = new Set(); push(); await store.draft.clear();
+    store.removePhoto(old).catch(() => {});
+    if (at === 'home') paintHome();
+  }
+
+  // ---- photos
+  const camEl = document.getElementById('pt-cam'), c = (k) => $(`[data-c="${k}"]`, camEl);
+  const view = c('view'), video = $('video', view), still = c('still'), oval = c('oval'), cue = c('cue'), sayEl = c('say'), sayText = c('say-text'), intro = c('intro'), adviceEl = c('advice'), file = c('file');
+  const camOn = $('[data-act="cam-on"]', camEl), shoot = $('[data-act="shoot"]', camEl), flip = $('[data-act="flip"]', camEl), pick = $('[data-act="pick"]', camEl), camNext = $('[data-act="cam-next"]', camEl);
+  let mode = 'off', retaking = false, wantCam = false, watching = 0, said = '', saidAt = 0, camProblem = '';
+  // The camera stopped by itself: back to the start panel, with "Try again" and "Choose a photo".
+  const camera = createCamera(video, () => { wantCam = false; camProblem = CAMERA_WORDS.ended; watching++; point(''); if (at === 'photos') showView(); });
+
+  // An address for <img>. A picture taken on this page comes from memory; one from before a reload comes from the device.
+  async function urlOf(v) {
+    if (mem.has(v)) { if (!mine.has(v)) mine.set(v, URL.createObjectURL(mem.get(v))); return mine.get(v); }
+    if (!stored.has(v)) return null;
+    try { return await store.photoUrl(d.id, v); } catch { return null; }
+  }
+  function dropMine(v) { for (const [k, u] of mine) if (!v || k === v) { URL.revokeObjectURL(u); mine.delete(k); } }
+
+  // The one line of guidance at the top of the camera. A new line fades in; the same line again does nothing.
+  const tell = (text, good = false) => {
+    const now = performance.now();
+    adviceEl.classList.toggle('good', good); view.classList.toggle('good', good); shoot.classList.toggle('ready', good);
+    if (text === said) return;
+    if (now - saidAt < 900 && mode === 'live' && said) return; // the line does not flicker while the face moves
+    said = text; saidAt = now; adviceEl.textContent = text;
+    if (!calm()) replay(adviceEl, 'swap');
+  };
+  // The small arrow beside the oval: which way to turn ('left', 'right', 'down' or '' for none), on the screen as the person sees it.
+  // The front camera is shown as a mirror, so the person's own left is the left of the screen; the back camera is not.
+  const point = (dir) => { if (dir && dir !== 'down' && !camera.mirrored) dir = dir === 'left' ? 'right' : 'left'; if (cue.dataset.dir !== dir) cue.dataset.dir = dir; };
+  const wayOf = (v, a) => {
+    if (a.ok || !v.turn) return '';
+    const side = v.turn < 0 ? 'left' : 'right';
+    return /less/i.test(a.say || '') ? (side === 'left' ? 'right' : 'left') : side;
+  };
+  // THE SCAN. While the live view shows, the detector looks at it a few times a second and says where to turn. When the head is where this
+  // angle wants it, the ring around the oval fills; held there for a moment, the photo takes itself, with a sound (the person may be looking away
+  // from the screen). Looking down has no pose to find: a short count fills the ring instead. Without the detector, the button is the way.
+  // The button always works.
+  const HOLD_MS = 900, DOWN_MS = 4200;
+  const setHold = (k) => { oval.style.setProperty('--hold', String(Math.max(0, Math.min(1, k)))); };
+  async function watch() {
+    const my = ++watching, v = viewOf(d.view), memo = {}, began = performance.now(); let since = 0;
+    setHold(0); point(v.down ? 'down' : '');
+    const det = await loadDetector(); if (my !== watching) return;
+    while (my === watching && mode === 'live') {
+      if (video.readyState >= 2 && !document.hidden) {
+        const r = det ? await det.check(video) : null; if (my !== watching || mode !== 'live') break;
+        let ok = false, say = v.how;
+        if (v.down) {
+          const left = DOWN_MS - (performance.now() - began);
+          if (r?.light === 'dark') { say = 'It is too dark. Face a window or a lamp.'; since = 0; }
+          else { ok = true; say = left > 3000 ? v.how : `Hold it there. ${Math.max(1, Math.ceil(left / 1000))}`; }
+          setHold(ok ? 1 - Math.max(0, left) / DOWN_MS : 0); point(left > 3000 ? 'down' : '');
+          tell(say, ok);
+          if (ok && left <= 0) { await takePhoto(); break; }
+        } else if (r) {
+          const a = aim(r, v, memo); ok = a.ok; say = a.say || v.how;
+          if (ok) since ||= performance.now(); else since = 0;
+          const k = since ? (performance.now() - since) / HOLD_MS : 0; setHold(k); point(wayOf(v, a));
+          tell(say, ok);
+          if (k >= 1) { await takePhoto(); break; }
+        } else { tell(v.how); }
+      }
+      await wait(det ? 120 : 250);
+    }
+  }
+  // A short soft tone and a tap on the phones that have one, when a photo is taken. Made on a tap first (Start the scan), as phones require.
+  let audio = null;
+  const wakeSound = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { audio = null; } };
+  function chime() {
+    try { navigator.vibrate?.(30); } catch {}
+    if (!audio || calm()) return;
+    try {
+      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.4);
+    } catch {}
+  }
+  async function paintThumbs() {
+    const got = have();
+    for (const b of $$('[data-view]', camEl)) {
+      const v = b.dataset.view, url = got.includes(v) ? await urlOf(v) : null; let img = $('img', b);
+      if (url) { if (!img) { img = el('img'); img.alt = ''; b.prepend(img); } if (img.src !== url) img.src = url; } else img?.remove();
+      b.classList.toggle('done', !!url); if (v === d.view) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      b.setAttribute('aria-label', `${viewOf(v).name}: ${url ? 'taken' : 'not taken yet'}`);
+    }
+    camNext.textContent = got.includes(d.view) && !retaking ? 'Next' : 'Skip'; // Next only when the view on show has a photo that was kept
+  }
+  const missingAfter = (id) => { const rest = viewIds.filter((x) => !have().includes(x)); return rest.find((x) => viewIds.indexOf(x) > viewIds.indexOf(id)) || rest[0] || null; };
+  // Puts the camera screen in one of three states for the view that is selected: the photo that was kept, the live camera, or the start panel.
+  async function showView({ focus = false } = {}) {
+    const v = viewOf(d.view), got = have(), kept = got.includes(v.id) && !retaking;
+    c('name').textContent = v.name; c('count').textContent = `${viewIds.indexOf(v.id) + 1} of ${viewIds.length}`; shoot.setAttribute('aria-label', `Take the photo: ${v.name}`);
+    watching++; point(''); said = ''; tell('', false);
+    if (kept) {
+      mode = 'kept'; const url = await urlOf(v.id);
+      if (url) still.src = url; still.alt = `Your photo: ${v.name}`;
+      tell(got.length === viewIds.length ? `All ${viewIds.length} angles kept.` : 'Kept.', true);
+      if (got.length === viewIds.length) stopCamera();
+    } else if (camera.live) { mode = 'live'; tell(v.how); setHold(0); watch(); }
+    else {
+      mode = 'off'; tell(v.how);
+      sayText.textContent = camProblem || (hasCamera() ? '' : CAMERA_WORDS.unsupported); sayText.hidden = !sayText.textContent; // nothing to say but the button, unless something is wrong
+      camOn.hidden = !hasCamera(); camOn.textContent = camProblem ? 'Try again' : have().length ? 'Go on' : 'Start';
+    }
+    // The short guide shows before the first photo, while nothing is wrong. After a problem the panel says what happened instead.
+    intro.hidden = mode !== 'off' || !!sayText.textContent; camEl.dataset.intro = intro.hidden ? '' : 'on';
+    camEl.dataset.mode = mode; view.classList.toggle('mirror', mode === 'live' && camera.mirrored);
+    video.hidden = mode !== 'live'; cue.hidden = mode !== 'live'; oval.hidden = mode !== 'live'; still.hidden = mode !== 'kept'; sayEl.hidden = mode !== 'off';
+    flip.hidden = !(mode === 'live' && camera.canFlip); shoot.disabled = mode !== 'live';
+    pick.textContent = mode === 'kept' ? 'Retake' : 'Choose a photo';
+    d.view = v.id; await paintThumbs(); save();
+    if (focus) (mode === 'kept' ? camNext : mode === 'live' ? shoot : camOn.hidden ? pick : camOn).focus({ preventScroll: true });
+  }
+  async function startCamera({ focus = true } = {}) {
+    if (!hasCamera()) { camProblem = CAMERA_WORDS.unsupported; return showView({ focus }); }
+    wakeSound(); wantCam = true; camProblem = ''; view.setAttribute('aria-busy', 'true'); said = ''; tell('Starting the camera.');
+    loadDetector(); // warms up by itself; the camera never waits for it
+    // A camera that never answers (some phones, some web views) must not leave the person waiting: after 20 seconds it counts as not started.
+    let slow; const late = new Promise((_, no) => { slow = setTimeout(() => no({ code: 'other' }), 20000); });
+    const starting = camera.start(); starting.catch(() => {});
+    try { const on = await Promise.race([starting, late]); if (!on) return; if (at !== 'photos') { camera.stop(); return; } }
+    catch (e) { wantCam = false; camera.stop(); camProblem = CAMERA_WORDS[e?.code] || CAMERA_WORDS.other; }
+    finally { clearTimeout(slow); view.removeAttribute('aria-busy'); }
+    await showView({ focus });
+  }
+  function stopCamera() { watching++; camera.stop(); point(''); }
+  function enterPhotos() { retaking = false; if (!viewIds.includes(d.view)) d.view = 'front'; if (have().includes(d.view)) d.view = missingAfter(d.view) || d.view; if (wantCam && have().length < viewIds.length) startCamera({ focus: false }); else showView(); }
+  function leavePhotos() { stopCamera(); retaking = false; mode = 'off'; }
+
+  // Keeps one photo: in memory for this page, and on the device so it survives a reload. A storage problem is said once and the photo stays in memory.
+  async function keep(v, source) {
+    let blob;
+    try { blob = await shrink(source); } catch (e) { toast(e?.code === 'photo' ? e.message : PHOTO_MESSAGE, { tone: 'warn', ms: 4200 }); return false; }
+    dropMine(v); mem.set(v, blob);
+    try { await store.putPhoto(d.id, v, blob); stored.add(v); storageNote.hidden = true; } catch (e) { stored.delete(v); storageDown(e); }
+    return true;
+  }
+  // After a photo is kept it shows for a moment, then the next one that is missing comes up by itself.
+  async function kept(v) {
+    retaking = false; await showView({ focus: true });
+    const to = missingAfter(v); if (!to) return;
+    await wait(calm() ? 500 : 850);
+    if (at !== 'photos' || d.view !== v || mode !== 'kept') return;
+    d.view = to; if (wantCam && !camera.live) await startCamera(); else await showView({ focus: true });
+  }
+  // The face in the oval shrinks into its place in the row of six at the top: a circle cut from the middle of the photo just taken.
+  function flyTo(src, v) {
+    const to = $(`[data-view="${v}"]`, camEl), box = view.getBoundingClientRect(), o = oval.getBoundingClientRect();
+    if (!to || calm() || !to.animate || !o.width || !box.width) return;
+    const end = to.getBoundingClientRect(); if (!end.width) return;
+    const side = Math.round((o.width / box.width) * src.width), pic = document.createElement('canvas'); pic.width = pic.height = 200;
+    const sx = (src.width - side) / 2, sy = Math.max(0, ((o.top + o.height / 2 - box.top) / box.height) * src.height - side / 2);
+    try { pic.getContext('2d').drawImage(src, sx, Math.min(sy, src.height - side), side, side, 0, 0, 200, 200); } catch { return; }
+    const size = o.width, x0 = o.left, y0 = o.top + (o.height - size) / 2, k = end.width / size;
+    pic.className = 'pt-fly';
+    Object.assign(pic.style, { left: `${x0}px`, top: `${y0}px`, width: `${size}px`, height: `${size}px` }); camEl.append(pic);
+    const flipX = view.classList.contains('mirror') ? -1 : 1;
+    pic.animate([
+      { transform: `translate(0, 0) scale(${flipX}, 1)`, opacity: 1 },
+      { transform: `translate(0, -8px) scale(${1.03 * flipX}, 1.03)`, opacity: 1, offset: 0.18 },
+      { transform: `translate(${end.left + end.width / 2 - (x0 + size / 2)}px, ${end.top + end.height / 2 - (y0 + size / 2)}px) scale(${k * flipX}, ${k})`, opacity: 0.9 }, // origin: the middle (CSS)
+    ], { duration: 640, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' }).finished.finally(() => pic.remove());
+  }
+  async function takePhoto() {
+    if (mode !== 'live' || shoot.disabled) return;
+    const box = view.getBoundingClientRect(), shot = camera.grab(box.width / box.height);
+    if (!shot) { said = ''; tell('The camera is not ready yet. Try again in a moment.'); return; }
+    shoot.disabled = true; flash(c('flash')); chime(); setHold(0); replay(oval, 'snap'); flyTo(shot, d.view);
+    const v = d.view, ok = await keep(v, shot);
+    shot.width = shot.height = 0; shoot.disabled = mode !== 'live';
+    if (ok && at === 'photos') await kept(v);
+  }
+  async function pickPhoto() {
+    const f = file.files?.[0]; file.value = ''; if (!f) return;
+    const v = d.view; view.setAttribute('aria-busy', 'true');
+    const ok = await keep(v, f); view.removeAttribute('aria-busy');
+    if (ok && at === 'photos') await kept(v);
+  }
+  async function photosDone(opener) {
+    const n = have().length;
+    if (n < viewIds.length && !(await ask(n ? `Go on with ${n} of ${viewIds.length} photos?` : 'Go on without photos?', `The clinic sees more with all ${viewIds.length}.`, 'Go on', 'Add photos', opener))) return;
+    if (at === 'photos') next();
+  }
+
+  // ---- review and send
+  const r = (k) => $(`[data-r="${k}"]`);
+  async function paintReview() {
+    pull(); const got = have(), thumbs = [];
+    for (const v of VIEWS) { const url = got.includes(v.id) ? await urlOf(v.id) : null, t = el('div', `app-thumb${url ? ' done' : ''}`); if (url) { const img = el('img'); img.alt = `Your photo: ${v.name}`; img.src = url; t.append(img); } t.append(el('span', '', v.short)); thumbs.push(t); }
+    r('photos').replaceChildren(...thumbs);
+    r('n-photos').textContent = `${got.length} of ${viewIds.length}`;
+    r('n-about').textContent = [d.answers.age, about[0].options.find((o) => o[0] === d.answers.focus)?.[1]].filter(Boolean).join(', ') || 'Not answered';
+    r('n-checks').textContent = `${answeredCount(d)} of ${GROUPS.checks.length}`;
+    r('n-safety').textContent = d.safety.length ? `${d.safety.length} ticked` : 'None ticked';
+  }
+  async function send() {
+    pull();
+    const gap = firstUnanswered(d); if (gap) { toast('One check still needs an answer.'); editing = 'checks'; nav(gap, { dir: 'back' }); return; }
+    const btn = r('send'); busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      for (const [v, blob] of mem) if (!stored.has(v)) { await store.putPhoto(d.id, v, blob); stored.add(v); } // photos first, so the clinic's list finds them
+      stored = new Set(await store.photoViews(d.id)); // what is really there, so the record never lists a photo that is not there
+      const made = makeRecord({ id: d.id, contact: { name: acc.name, email: acc.email, phone: acc.phone }, clinic: acc.clinic, concern: d.concern, answers: d.answers, safety: d.safety, photos: [...stored], now: Date.now() });
+      rec = await store.put(made); storageNote.hidden = true;
+      await store.draft.clear();
+    } catch (e) {
+      // Nothing is lost: the answers are still on the page and the photos are still in memory. The person can try again.
+      storageDown(e); storageNote.textContent = `Not sent yet. ${storageNote.textContent}`; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); return;
+    } finally { busy = false; btn.removeAttribute('aria-busy'); }
+    d = blankDraft(newId(), acc.id); mem.clear(); dropMine(); stored = new Set(); wantCam = false; push();
+    await nav('result', { replace: true }); // the screen itself says it was sent
+  }
+
+  // ---- the result, in two beats: the three rings fill to their level and the number counts in; only then do the words arrive, so the
+  // headline never gives the number away. Read again whenever the clinic changes the record (quiet: nothing is played twice for the same level).
+  const s = (k) => $(`[data-s="${k}"]`);
+  function paintResult({ quiet = false } = {}) {
+    const l = levelOf(rec);
+    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = statusLine(rec);
+    s('key').replaceChildren(...l.r.layers.map((x) => { const li = el('li'); li.dataset.layer = x.id; li.append(el('i'), el('span', '', x.name), el('b', '', x.level === null ? noLevel : levelNames[x.level])); return li; }));
+    const sig = `${rec.id}:${l.shared}:${l.value}`; if (quiet && s('rings').dataset.sig === sig) return;
+    s('rings').dataset.sig = sig;
+    s('plan-btn').hidden = !rec.plan; s('book-btn').textContent = rec.booking ? 'See your booking' : 'Book your consultation';
+    const hold = calm() ? 0 : 260; // the screen is still arriving
+    reveal(s('rings'), { layers: l.r.layers.map((x) => ({ id: x.id, level: x.level })), value: l.value, caption: l.caption, words: 'Not sure yet', wait: hold, label: `${l.title}. ${l.r.layers.map((x) => `${x.name}: ${x.level === null ? noLevel : levelNames[x.level]}`).join('. ')}.` });
+    if (calm()) return;
+    const late = [s('key'), ...s('words').children, $('[data-screen="result"] .app-actions')]; // Done arrives with the words: nothing to press until the result has been shown
+    late.forEach((n, i) => { for (const an of n.getAnimations()) an.cancel(); try { n.animate([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: hold + REVEAL_MS - 150 + i * 90, easing: EASE.out, fill: 'backwards' }); } catch {} });
+  }
+
+  // ---- booking the consultation: the clinic, a day in the next six weeks, a free time. The database decides in the end (store.book).
+  const k = (x) => $(`[data-k="${x}"]`), bookForm = k('form'), bookSeg = bindIndicator(k('clinics'));
+  let changing = false, takenSet = new Set();
+  const two = (n) => String(n).padStart(2, '0'), isoOf = (t) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
+  const kClinic = () => $('input[name="k-clinic"]:checked', bookForm)?.value || '', kDay = () => $('input[name="k-day"]:checked', bookForm)?.value || '', kTime = () => $('input[name="k-time"]:checked', bookForm)?.value || '';
+  function nextDays() { const out = [], t = new Date(); t.setHours(12, 0, 0, 0); for (let i = 1; i <= 42; i++) { const x = new Date(t); x.setDate(t.getDate() + i); out.push(x); } return out; }
+  async function loadTaken() { const days = nextDays(); try { takenSet = await store.taken(kClinic(), isoOf(days[0]), isoOf(days.at(-1))); } catch { takenSet = new Set(); } }
+  const isMine = (iso, t) => !!rec?.booking && rec.booking.clinic === kClinic() && rec.booking.date === iso && rec.booking.time === t;
+  const freeAt = (iso) => slotsFor(kClinic(), iso).filter((t) => !takenSet.has(`${iso} ${t}`) || isMine(iso, t));
+  function drawDays(keep = '') {
+    const days = nextDays(), pads = Array.from({ length: days[0].getDay() }, () => { const i = el('i'); i.setAttribute('aria-hidden', 'true'); return i; });
+    k('days').replaceChildren(...pads, ...days.map((t, i) => {
+      const iso = isoOf(t), open = freeAt(iso).length > 0, lab = el('label'), inp = el('input'), sp = el('span');
+      inp.type = 'radio'; inp.name = 'k-day'; inp.value = iso; inp.disabled = !open; inp.checked = open && iso === keep;
+      inp.setAttribute('aria-label', `${t.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}${open ? '' : ', no times'}`);
+      if (i === 0 || t.getDate() === 1) sp.append(el('small', '', t.toLocaleDateString('en-CA', { month: 'short' }).replace('.', '')));
+      sp.append(String(t.getDate())); lab.append(inp, sp); return lab;
+    }));
+    drawTimes('');
+  }
+  function drawTimes(keep = '') {
+    const iso = kDay(), slots = iso ? freeAt(iso) : [];
+    k('times').replaceChildren(...slots.map((t) => { const lab = el('label'), inp = el('input'); inp.type = 'radio'; inp.name = 'k-time'; inp.value = t; inp.checked = t === keep; lab.append(inp, el('span', '', timeWords(t))); return lab; }));
+    k('pick').hidden = slots.length > 0; k('err').textContent = '';
+  }
+  async function paintBook() {
+    const b = rec?.booking, form = !b || changing;
+    k('done').hidden = !b || changing; bookForm.hidden = !form; k('actions').hidden = !form;
+    k('h').textContent = !b ? 'Book your consultation.' : changing ? 'Choose a new time.' : 'Your consultation.';
+    k('sub').hidden = !!b && !changing;
+    if (b) { const st = statusOf(rec); k('when').textContent = st.when; k('where').textContent = st.where; }
+    if (!form) return;
+    const clinic = clinics.find((x) => x.id === (b?.clinic || rec?.clinic || acc?.clinic))?.id || clinics[0].id;
+    $(`input[name="k-clinic"][value="${clinic}"]`, bookForm).checked = true; bookSeg?.update?.();
+    await loadTaken(); drawDays('');
+  }
+  bookForm.addEventListener('change', async (e) => {
+    if (e.target.name === 'k-clinic') { await loadTaken(); drawDays(''); } else if (e.target.name === 'k-day') drawTimes(''); else k('err').textContent = '';
+  });
+  async function sendBooking(btn) {
+    if (busy || !rec) return;
+    const booking = { clinic: kClinic(), date: kDay(), time: kTime() };
+    if (!booking.date || !booking.time) { k('err').textContent = booking.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(booking.date ? 'times' : 'days')); return; }
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try { rec = await store.book(rec.id, booking); changing = false; await paintBook(); focusTop(); toast(statusLine(rec), { tone: 'good', ms: 4200 }); }
+    catch (e) {
+      const say = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE;
+      if (e?.kind === 'slot') { await loadTaken(); drawDays(booking.date); }
+      k('err').textContent = say;
+    } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  }
+  async function cancelBooking(opener) {
+    if (!rec?.booking || !(await ask('Cancel your consultation?', statusOf(rec).when, 'Cancel it', 'Keep it', opener, true))) return;
+    busy = true;
+    try { rec = await store.book(rec.id, null); changing = false; await paintBook(); toast('Your consultation is cancelled.'); }
+    catch (e) { toast(e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; }
+  }
+  const focusTop = () => k('h').focus({ preventScroll: false });
+
+  // ---- the plan the clinic shared: the document, and its PDF. The face map is drawn on the person's own front photo when the clinic lined it up.
+  let planImg = null, planFor = '';
+  async function paintPlan() {
+    if (!rec?.plan) return;
+    if (planFor !== `${rec.id}:${rec.updated}`) { planFor = `${rec.id}:${rec.updated}`; planImg = null; if (rec.plan.align) planImg = await loadImage(await store.sentPhotoUrl(rec, 'front').catch(() => null)); }
+    renderPlan($('[data-p="doc"]'), rec.plan, planImg);
+  }
+  async function savePlanPdf(btn) {
+    if (!rec?.plan || btn.hasAttribute('aria-busy')) return;
+    btn.setAttribute('aria-busy', 'true');
+    try { const how = await givePdf(await planPdf(rec.plan, planImg), pdfName(rec.plan)); if (how === 'downloaded') toast('The PDF is saved.', { tone: 'good' }); }
+    catch { toast('The PDF could not be made. Please try again.', { tone: 'warn', ms: 4200 }); } finally { btn.removeAttribute('aria-busy'); }
+  }
+
+  // ---- the account screen
+  const a = (k) => $(`[data-a="${k}"]`);
+  function paintAccount() {
+    a('initials').textContent = initials(acc.name) || '?'; a('name').textContent = acc.name; a('email').textContent = isPrivateEmail(acc.email) ? 'Hidden with Apple' : acc.email || 'Not given'; a('phone').textContent = acc.phone ? phoneText(acc.phone) : 'Not given';
+    a('clinic').textContent = clinics.find((x) => x.id === acc.clinic)?.city || 'Not chosen';
+  }
+  async function editAccount(opener) {
+    const f = editForm.elements; clearErrors(editForm);
+    f.name.value = acc.name; f.phone.value = acc.phone; f.clinic.value = acc.clinic;
+    f.phone.readOnly = !acc.email && !!acc.phone; // an account made with a mobile number signs in with it, so it is not changed here
+    await openSheet(editSheet, { opener });
+  }
+  editForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const f = editForm.elements, btn = $('[type="submit"]', editForm);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.updateAccount({ name: f.name.value, phone: f.phone.value, clinic: f.clinic.value });
+      if (!res.ok) { if (res.errors.account) { await closeSheet(editSheet); leaveAccount(); } else showErrors(editForm, res.errors, ['name', 'phone']); return; }
+      acc = res.account; try { rec = (await store.mine())[0] || null; } catch {}
+      paintAccount(); await closeSheet(editSheet); toast('Saved.', { tone: 'good' });
+    } catch (err) { toast(err?.code === 'storage' ? err.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  });
+  // Signing out drops a check-in that is under way (it is kept for this tab only), so it asks first, as Start over does.
+  async function signOut(opener) {
+    if (d.started && !(await ask('Sign out?', 'Your check-in so far is removed from this device.', 'Sign out', 'Stay signed in', opener))) return;
+    const old = d.started ? d.id : null;
+    busy = true; try { await store.signOut(); } finally { busy = false; }
+    if (old) store.removePhoto(old).catch(() => {});
+    await leaveAccount('signin');
+  }
+  // An account made with Apple also has its Apple access revoked: Apple's sheet opens once more to confirm, and closing it deletes nothing.
+  async function deleteData(opener) {
+    const withApple = await store.usesApple();
+    const body = 'Your account, check-ins and photos are deleted, for the clinic too. This cannot be undone.' + (withApple ? ' Apple will ask you to confirm, so AAA Clinics is also removed from your Apple ID.' : '');
+    if (!(await ask('Delete your data?', body, 'Delete my data', 'Keep it', opener, true))) return;
+    busy = true; let res;
+    try { res = await store.deleteAccount(); } catch (e) { toast(e?.code === 'storage' ? e.message : 'This could not be deleted. Try again.', { tone: 'warn', ms: 5200 }); return; } finally { busy = false; }
+    if (res?.canceled) { toast('Nothing was deleted.', { ms: 3600 }); return; }
+    if (!res?.ok) { toast('This could not be deleted. Try again.', { tone: 'warn', ms: 5200 }); return; }
+    await leaveAccount('intro');
+    if (res.apple === false) toast('Your account and your data were deleted. To also remove AAA Clinics from your Apple ID, open Settings, tap your name, then Sign in with Apple.', { tone: 'good', ms: 9000 });
+    else toast('Your account and your data were deleted.', { tone: 'good', ms: 4200 });
+  }
+
+  // ---- events
+  root.addEventListener('click', (e) => {
+    // A tap on an answer card moves on by itself. Arrow keys and the space bar only choose (their click lands on the input, not on the card).
+    const card = e.target.closest?.('.pt-auto label.app-option');
+    if (card && !(e.target instanceof HTMLInputElement)) {
+      const here = at, input = $('input', card); clearTimeout(timer); autoPending = true;
+      timer = setTimeout(() => { autoPending = false; if (at === here && input.checked) next(); }, calm() ? 140 : 350);
+      return;
+    }
+    const t = e.target.closest?.('button, a'); if (!t || !root.contains(t)) return;
+    // The second tap of a double tap lands on the button that has just arrived in the same place (Send, then Done). It is not taken.
+    if (t.closest('.app-actions') && tooSoon(at, performance.now() - shownAt, calm())) { e.preventDefault(); return; }
+    if (t.dataset.nav) return void nav(t.dataset.nav, { dir: t.dataset.dir || 'forward' });
+    if (t.dataset.edit) { editing = t.dataset.edit; return void nav(GROUPS[editing][0], { dir: 'back' }); }
+    if (t.dataset.view && camEl.contains(t)) { retaking = false; d.view = t.dataset.view; return void (wantCam && !camera.live && !have().includes(d.view) ? startCamera({ focus: false }) : showView()); }
+    switch (t.dataset.act) {
+      case 'intro-skip': return void nav('join');
+      case 'apple': return void appleSignIn(t);
+      case 'code-again': return void sendAgain();
+      case 'code-back': return void nav(pending?.from || 'join', { dir: 'back' });
+      case 'intro-next': return void (pg.index() >= pg.count - 1 ? nav('join') : pg.next());
+      case 'start': case 'again': d.started = true; d.step = 'photos'; save(); return void nav('photos');
+      case 'continue': return void nav(d.step);
+      case 'restart': return void startOver(t);
+      case 'next': return void next();
+      case 'back': return void back();
+      case 'how': { const sheet = document.getElementById('pt-how'), care = $('[data-how-care]', sheet); $('#pt-how-h', sheet).textContent = t.dataset.name; $('[data-how-text]', sheet).textContent = t.dataset.how; care.textContent = t.dataset.care; care.hidden = !t.dataset.care; return void openSheet(sheet, { opener: t }); }
+      case 'cam-on': return void startCamera();
+      case 'shoot': return void takePhoto();
+      case 'flip': watching++; point(''); return void camera.flip().then(() => showView({ focus: true }), () => showView());
+      case 'pick': if (mode !== 'kept') return void file.click(); retaking = true; if (camera.live) return void showView({ focus: true }); if (wantCam && hasCamera() && !camProblem) return void startCamera(); retaking = false; return void file.click();
+      case 'cam-next': return void photosDone(t);
+      case 'edit': return void editAccount(t);
+      case 'signout': return void signOut(t);
+      case 'delete': return void deleteData(t);
+      case 'book-send': return void sendBooking(t);
+      case 'book-change': changing = true; return void paintBook().then(focusTop);
+      case 'book-cancel': return void cancelBooking(t);
+      case 'plan-pdf': return void savePlanPdf(t);
+    }
+  });
+  root.addEventListener('change', (e) => {
+    const n = e.target; if (n === file) return void pickPhoto();
+    if (!stepInputs.includes(n)) return;
+    if (n.name === 'prior') { if (n.value === 'none' && n.checked) stepInputs.forEach((x) => { if (x.name === 'prior' && x !== n) x.checked = false; }); else if (n.checked) stepInputs.find((x) => x.name === 'prior' && x.value === 'none').checked = false; }
+    // "None of these" and the safety ticks take each other's place.
+    if (n.name === 'safety-none' && n.checked) stepInputs.forEach((x) => { if (x.name === 'safety') x.checked = false; });
+    if (n.name === 'safety' && n.checked) stepInputs.find((x) => x.name === 'safety-none').checked = false;
+    pull(); save();
+    if (isCheck(at) && !autoPending) $('.app-actions', screens.get(at)).hidden = !answered(d, at); // chosen with the keyboard: Next appears
+  });
+  $('#pt-concern').addEventListener('input', () => { pull(); save(); });
+  document.addEventListener('app:account', () => { if (acc && !busy) nav('account'); });
+  // The camera never runs when the page is not being looked at.
+  addEventListener('pagehide', stopCamera);
+  document.addEventListener('visibilitychange', () => { if (at !== 'photos') return; if (document.hidden) { if (camera.live) { stopCamera(); showView(); } } else if (wantCam && mode === 'off' && !have().includes(d.view)) startCamera({ focus: false }); });
+
+  // What the clinic changed (the status), or another tab (the account).
+  store.onChange(async (change) => {
+    if (busy || !at || at === 'splash') return;
+    if (change.type === 'account') {
+      // Signed out in another tab: this tab follows (store.js keeps its own copy of the session, so it is told here).
+      if (acc && change.action === 'signout' && change.id === acc.id) { busy = true; try { await store.signOut(); } catch {} finally { busy = false; } await leaveAccount('signin'); return; }
+      // The device is asked who is signed in, not assumed: after a delete elsewhere the account is gone.
+      let now = null; try { now = await store.account(); } catch {}
+      if (acc && (!now || now.id !== acc.id)) { if (now) await enterAccount(now); else await leaveAccount('signin'); return; }
+      if (!acc && now) { await enterAccount(now); return; }
+      if (acc && now && change.action === 'update') { acc = now; if (at === 'home') paintHome(); else if (at === 'account') paintAccount(); }
+      return;
+    }
+    if (acc && (change.type === 'put' || change.type === 'remove')) refresh();
+  });
+
+  // ---- start: home for someone who is signed in (or the screen in the address, when it is still allowed); otherwise the splash, then the intro
+  (async () => {
+    // The splash is already on show (it is in the page, not hidden), so the wait for storage is never a blank screen.
+    at = 'splash'; root.dataset.at = 'splash';
+    let ok = true; try { await store.ready(); } catch (e) { ok = false; storageDown(e); }
+    if (ok) try { acc = await store.account(); } catch { acc = null; }
+    const hash = location.hash.slice(1);
+    let first;
+    const SPLASH_MS = 1700, since = () => performance.now() - (window.lvlShown || 0); // counted from when the splash was first drawn (the page sets lvlShown), not from when this script got going
+    if (acc) { await load(); first = guard(hash || 'home'); await wait(Math.max(0, 900 - since())); }
+    else {
+      first = PUBLIC.includes(hash) && hash !== 'intro' ? hash : null;
+      if (!first) { await splash(document.getElementById('pt-splash'), { hold: Math.max(500, SPLASH_MS - since()) }); let n = 0; if (ok) try { n = await store.accountCount(); } catch {} first = acc ? 'home' : n ? 'signin' : 'intro'; if (acc) await load(); }
+    }
+    try { history.replaceState({ s: first, n: 0, prev: null }, '', `#${first}`); } catch {}
+    depth = 0; await show(first, 'fade', { focus: at === 'splash' });
+  })();
+}

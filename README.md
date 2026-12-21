@@ -69,6 +69,104 @@ The files in `public/models` are compressed, and the browser unpacks them.
 - Scroll motion: an element with `data-sp` gets a CSS variable `--sp` from `src/scripts/base.js` (-1 entering, 0 centred, 1 leaving). The moves themselves are in `src/styles/global.css` and `src/pages/team.astro`. It does nothing for people who ask for less motion.
 - LVL page: the "Bigger is not the same as higher" section is tall, and scrolling steps through its three options (the options can still be tapped). Without 3D or scripts it is a short ordinary section.
 
+## LVL app
+
+The LVL app lives at `/app/` (patient side) and `/app/clinic/` (clinic side). A patient makes an account, has a guided face scan from six angles (front, 45° and full profile each way, and looking down: each photo is taken by itself once the head is held still), answers the nine checks and their age group, and sends them. They then see a likely LVL level and package, and can book their consultation themselves. Signed-in clinic staff see each check-in (an Overview with the level, the six angles, safety flags and the booking), grade the face and the skin, confirm the level, and build the treatment plan in the layout of the clinic's LVL plan PDF. When the clinic shares it, the patient sees the plan in the app and can save it as a PDF.
+
+- **It is a test version.** Check-ins really travel online, but the app is not open to patients: use made-up details until the clinic has approved its privacy wording and consent. The "Test" pill on every screen says so (`src/components/app/TestBar.astro`, which lists what to take out on opening day). A booking shows in the patient's app only. It is not in the live calendar and sends no invite.
+- The pages are marked "noindex" and are not in the menu or the sitemap.
+- Rules and wording: `src/data/app.js` (the likely level, the clinic's grading copied from the LVL Assessment file, booking times from the opening hours in `src/data/site.js`). Check them with `node tests/app.test.mjs`. Nothing in it has been validated; the level a patient sees is "likely", and only the clinic's is "confirmed".
+- **Online storage:** a Supabase project, "AAA Clinics", in its Canada region. `src/data/live.js` holds its address and its public key, which are meant to be public. The secret ("service role") key must never be in this repository or in the app.
+- **The plan:** `src/data/plan.js` holds the plan rules (what each grade suggests, the skin routine, the schedule, the face map) and `src/scripts/app/plan-view.js` draws the plan and makes the PDF (`pdf.js`, written here, with no extra library). The plan is only a starting point filled in from the grading: the clinician changes any line before sharing it. The suggested treatments and doses come from the example plan and have not been checked by a clinician. The patient's copy names the clinic, never Dr. Akef; the "Assessed by" line shows only what the clinician types. Check the rules with `node tests/plan.test.mjs`.
+- **Prices** are kept in the database (`plan_packages`), which only staff can read, so they are not in this public repository. The rows were loaded from `supabase/private/packages.sql`, which is kept out of the repository; change prices there and in the database together.
+- **Booking by the patient:** the database only accepts a time when the clinic is open (the same hours as the website), from tomorrow to 90 days ahead, on the half hour, and not already taken. A booking still sends no invite and is not in the live calendar.
+- **Who may see what** is decided in the database: `supabase/migrations/`. Patients see only their own check-ins, can never change one after sending, and never receive the clinic's grades, notes or plan unless the clinic shares the plan. Staff see everything, but only after both sign-in steps. `supabase/tests/rules.sql` tries a hundred and seven things as each kind of person; run it in Supabase's SQL editor after any change there (it undoes itself and ends with an error on purpose, which carries the report).
+- **Staff** are the people in the `staff` table. Nobody can add themselves from the app. The person makes an account in the app first, then someone with access to the Supabase project adds them there.
+- **Staff work on the website only** (decided 2026-12-21). The iPhone and iPad app is for patients: it has no staff links, and `tools/build_app.mjs` leaves `/app/clinic/` out of it. Staff open `/app/clinic/` on the website, in a browser on a computer or iPad.
+- **Staff sign in in two steps:** the password, then a 6-digit code from an authenticator app (Google Authenticator, 1Password, Apple Passwords and others; Supabase calls this TOTP, and it is free). The first sign-in shows a one-time setup with a picture to scan and the same key to type. The database holds them to it, not only the screens: `supabase/migrations/20261220000005_lvl_staff_two_step.sql` makes a person count as staff only in a sign-in that passed both steps. A member of staff who loses their phone cannot get in until someone with access to the Supabase project removes their authenticator factor (their row in `auth.mfa_factors`); they then set it up again at the next sign-in. Patients do not use it.
+- Code: `src/scripts/app/store.js` (patient side), `clinic-store.js` (clinic side), `live.js` (shared). The patient's sign-in lasts between visits; the staff sign-in ends when the tab or the app closes.
+- **Trying it without the real storage:** `node tests/standin.mjs` runs a stand-in on this computer, and `PUBLIC_LVL_URL=http://localhost:54399 npx astro build --outDir <a folder outside the project>` makes a copy of the app that uses it.
+- **A code to make an account** (added 2026-12-21). People choose a password, then type a 6-digit code sent to their email, or by text when they sign up with a mobile number (Canadian and US numbers only, so nobody can run up the text bill with numbers abroad). After that they sign in with their email or number and the password; there is no code at sign-in. The app asks for the code only when Supabase does: "Confirm email" on, and the "Confirm signup" email template showing `{{ .Token }}` instead of the link. The Email / Mobile number choice appears by itself once the Phone provider is switched on in Supabase with a text service (such as Twilio) and "Confirm phone" on; texts cost money per message. Tried on the stand-in with `CODES=1 PHONE=1 node tests/standin.mjs` (`GET /test/codes` shows the codes it would have sent).
+- **Still to do before patients use it:** switch "Confirm email" back on in Supabase (Authentication, Sign In / Providers; it was switched off on 2026-12-20 for testing, so anyone with the app can sign up with an address that is not theirs), an email service for the clinic, so sign-up and password-reset emails reach everyone (Supabase's own only reaches members of the project), the privacy policy and consent wording, and how long photos are kept.
+- Photos are made smaller before they are kept (`src/scripts/app/photo.js`).
+- Face guidance: `src/scripts/app/scan.js` uses the open-source library `@vladmandic/face-api` (MIT) with two small models, served from this site at `public/app/models/` and never from another company. It checks that the face is in frame, level and lit, and how far the head is turned, for each of the six angles. The turn limits (`TURN` in that file) are first guesses that have not been tried on many real faces; the shutter button always works when the guidance gets it wrong. It does not grade the face. The clinic side also uses it once on the front photo, to line the face map up with the patient's eyes and chin. After updating the library, run `node tools/copy_face_models.mjs` to copy the models again.
+- Look: `src/styles/app.css` and `src/components/app/AppBar.astro` (the bar on every app screen).
+- Design and plan are in `research/` (`lvl-app-design.md`, `lvl-app-plan.md`), with the questions that still need Dr. Akef's answer.
+
+## The app
+
+The LVL app is one set of pages used three ways: in a browser tab, as a home screen app, and inside an iPhone and iPad app. All three run the same code in `src/pages/app/`.
+
+**App mode.** When the pages are opened from the home screen or inside the iPhone app, the website's header, menu and footer are hidden and a small app bar takes their place: the clinic's mark, the screen name, and a switch between Patient and Clinic. In an ordinary browser tab the pages look as before. `src/components/app/AppHead.astro` decides this before the first paint and sets `data-app` on `<html>`; the look is the last block of `src/styles/app.css`; the bar is `src/components/app/AppBar.astro`.
+
+**Home screen install.** On an iPhone or iPad, open `/app/` in Safari, tap Share, then "Add to Home Screen". On Android or desktop Chrome, use "Install app" in the browser menu. It needs the https site (or `localhost`).
+
+- Only `/app/` can be installed. The manifest is `public/app/manifest.webmanifest`, linked from the app pages alone, with the scope `/app/`. The rest of the website is not affected.
+- `public/app/sw.js` is the service worker, also limited to `/app/`. Pages always come from the network when there is one, so an old page is never shown while online. Files whose names change when they change (`/_astro/`) and the face models are kept on the device. After one visit the app opens with no connection. The build fills in the list of files to keep (`tools/app_assets.mjs`, called from `astro.config.mjs`).
+- Icons: `node tools/build_app_icons.mjs` (or `npm run app:icons`) draws them from the mark in `src/components/Logo.astro` into `public/app/icons/`, with the 1024 pixel App Store icon. Run it again if the mark or the colours change.
+
+**The iPhone and iPad app.** The same pages inside a native shell made with Capacitor 8. The Xcode project is in `ios/`.
+
+```bash
+npm run app:ios
+```
+
+This builds the website, copies only what the app pages need into `app-web/` (about 3 MB, not the whole site), checks that nothing they name is missing, and copies it into the Xcode project. `npm run app:web` does the first part only. Then build from the command line:
+
+```bash
+xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build build
+```
+
+Do not add `CODE_SIGNING_ALLOWED=NO`: an unsigned build runs, but the simulator refuses to draw its launch picture and then remembers the app as having a bad one.
+
+The finished app is `ios/build/Build/Products/Debug-iphonesimulator/App.app`. Or open `ios/App/App.xcworkspace` in Xcode and press Run.
+
+On a real iPhone, plugged in by cable with Developer Mode on (after `npm run app:ios`; the team and device ids are in Xcode):
+
+```
+xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination "id=<device>" -derivedDataPath ios/build-phone -allowProvisioningUpdates -allowProvisioningDeviceRegistration DEVELOPMENT_TEAM=<team> LVL_ID_SUFFIX=.test build
+xcrun devicectl device install app --device <device> ios/build-phone/Build/Products/Debug-iphoneos/App.app
+```
+
+`LVL_ID_SUFFIX=.test` gives the test copy its own id, so a personal Apple account never claims `com.aaaclinics.lvl`, which the clinic's App Store account will need. With a free Apple account the app stops opening after 7 days and has to be installed again.
+
+**Sign in with Apple** needs a paid Apple Developer team: a free personal team cannot use it, so on such a build the button simply does not show. On a paid team, register the app id (for testing `com.aaaclinics.lvl.dev`) with Sign in with Apple ticked, list the same id under Client IDs in Supabase's Apple provider (no secret key is needed for the iPhone app), and build with three more settings:
+
+```
+... DEVELOPMENT_TEAM=<paid team> LVL_ID_SUFFIX=.dev LVL_APPLE_SIGNIN=YES CODE_SIGN_ENTITLEMENTS=App/AppleSignIn.entitlements build
+```
+
+- The sheet itself is `AppleSignInPlugin` in `ios/App/App/AppDelegate.swift`, registered by the app's screen (`AppViewController` in `SceneDelegate.swift`; the storyboard is not used); the page calls it through `store.signInWithApple()`. Apple's token goes to Supabase with a one-time code (nonce), so it cannot be replayed.
+- An Apple sign-in brings no clinic and no consent tick, so a first one goes to a short **One more step** screen (name, clinic, consent) before anything else. Consent is stamped by `give_my_consent()` (`supabase/migrations/20261220000004_lvl_my_consent.sql`); nobody can set it directly.
+- **Hide My Email.** A person may hide their email from the app; the account then holds an address ending in `@privaterelay.appleid.com` (`isPrivateEmail` in `src/data/app.js`). It works like any email, but Apple forwards only mail from senders registered under Sign in with Apple for Email Communication in the clinic's Apple Developer account: register the sending domain there when an email service is chosen. The One more step screen asks for an optional phone and says why when the email is hidden; the clinic sees the relay address with a short note.
+- **Deleting an Apple account.** Apple asks apps with Sign in with Apple to revoke their access when someone deletes their account (App Review Guideline 5.1.1(v)). On Delete my data, an Apple account sees Apple's sheet once more; its one-time code goes to the `apple-revoke` Edge Function (`supabase/functions/apple-revoke`, deployed 2026-12-21), which swaps it for Apple's token and revokes it. Nothing is stored. Closing Apple's sheet deletes nothing. If the revoke cannot be done the data is still deleted and the person is told where to remove AAA Clinics in Settings. The function needs two secrets set in Supabase (Edge Functions > Secrets), never in the app or this repo: `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` (the text of a .p8 key made in Apple Developer > Keys with Sign in with Apple ticked). Until they are set it answers `not-set-up`. Tests: `node tests/apple.test.mjs`.
+- Not done yet: when an account made with Apple is deleted, Apple asks apps to revoke the sign-in as well, which needs a key kept on a server. Check Apple's current rules before the App Store.
+
+- It needs a Mac with Xcode 26 or newer, Node 22 or newer and CocoaPods. Capacitor 9 is newer but needs Xcode 27, which this Mac does not have; move up when Xcode does.
+- Inside the app the pages are served from the app's own files at `capacitor://localhost`. The pages come from the app itself; only the sign-in, the check-ins and the photos go over the internet. Photos that are not sent yet (IndexedDB) and the half-finished form (sessionStorage) are kept under that address, inside the app's own storage, apart from Safari's.
+- The camera works through the web view. `ios/App/App/Info.plist` holds the sentence iOS shows when it asks for the camera. "Choose a photo instead" uses the iOS photo picker and needs no permission.
+- Links that leave the app (the live booking calendar, any website page) open in Safari, not inside the app. Phone and email links go to Phone and Mail. This is in `src/scripts/app/shell.js`.
+- The app icon and the launch screen (cream with the mark, no words) are filled in by `node tools/build_app_icons.mjs`.
+- `app-web/`, `ios/build/`, `ios/App/Pods/` and the copied web files are not kept in git; `npm run app:ios` makes them again. The website build on Vercel does not use Xcode or Capacitor.
+
+**TestFlight.** The test version for the clinics is `com.aaaclinics.lvl` on Dr. Akef's team (8QJ23WPDAU), with Sign in with Apple, in App Store Connect since 2026-12-20 (version 1.0; build 1 expired, build 2 uploaded the same day with the result-screen button fix). The app id is registered with Sign in with Apple ticked and is listed under Client IDs in Supabase's Apple provider. To send a new build: raise `CURRENT_PROJECT_VERSION` in the Xcode project (each upload needs a higher build number), run `npm run app:ios` and `LANG=en_US.UTF-8 npx cap sync ios`, then from the project folder:
+
+```
+xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath ios/build-release/App.xcarchive -allowProvisioningUpdates DEVELOPMENT_TEAM=8QJ23WPDAU LVL_ID_SUFFIX= LVL_APPLE_SIGNIN=YES CODE_SIGN_ENTITLEMENTS=App/AppleSignIn.entitlements archive
+xcodebuild -exportArchive -archivePath ios/build-release/App.xcarchive -exportOptionsPlist <ExportOptions.plist> -exportPath ios/build-release/export -allowProvisioningUpdates
+```
+
+`ExportOptions.plist` says method `app-store-connect`, destination `upload`, teamID `8QJ23WPDAU`, signing automatic. Apple then processes the build before it appears under TestFlight. Apple warned on the first upload that from April 2027 uploads must be built with Xcode 27 or newer.
+
+**What the App Store needs that only the clinic can do.**
+
+- An Apple Developer Program membership in the clinic's name (a yearly fee, paid to Apple).
+- The bundle id. `com.aaaclinics.lvl` is a placeholder. Choose the real one before the first upload, because it cannot be changed after. It is set in `capacitor.config.json` and in the Xcode project.
+- A signing team. None is set in the project. In Xcode: the App target, "Signing & Capabilities", choose the clinic's team.
+- A privacy policy on the clinic's own website that covers the app, and the privacy answers in App Store Connect. A real version that sends photos to the clinic collects health-related information, so this needs the clinic's privacy lawyer, not only a form.
+- Screenshots for iPhone and iPad, the app's name, description, category and age rating.
+- A finished version. Apple is unlikely to accept an app that calls itself a test. Before it can be submitted, it needs the items under "Still to do" above, and the answers Dr. Akef still owes in `research/lvl-app-design.md`.
+
 ## The review copy on Vercel
 
 The GitHub repository is linked to a Vercel project, so every push to `main` publishes a new copy. `vercel.json` (written by the build) marks every `*.vercel.app` address "noindex", so search engines do not list the review copy. The mark does not apply on the clinic's own domain.

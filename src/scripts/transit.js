@@ -7,6 +7,7 @@ const reset = () => { clearTimeout(go); clearTimeout(giveBack); go = giveBack = 
 
 addEventListener('click', (e) => {
   const a = e.target.closest?.('a[href]');
+  if (root.dataset.app) return; // run as an app (home screen or the iPhone app): no curtain and no wait, the link just goes
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || calm.matches) return;
   if ((a.target && a.target !== '_self') || a.hasAttribute('download') || !/^https?:$/.test(a.protocol)) return; // new tabs, downloads, mailto and tel: this tab stays where it is
   const here = a.origin === location.origin && a.pathname === location.pathname && a.search === location.search; // a #hash jump

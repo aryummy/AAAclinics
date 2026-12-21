@@ -1,0 +1,162 @@
+/* The clinic side of the LVL app : what only pages/app/clinic/index.astro needs. The parts themselves are in styles/app.css.
+   Every class here starts with cl-. Selectors begin with .cl (the page's shell) so they win over app.css whichever file loads first.
+   Sized for an iPad held sideways first (1180 x 820): the inbox stays on the left, one check-in opens on the right. On a phone, one at a time.
+   Motion is transform and opacity only. */
+
+.cl { --cl-top: 100px; --cl-cut: 150px; } /* where things stick. Without scripts the website's header is still above; with them (the next line) only the app bar is */
+html[data-lvl] .cl { --cl-top: calc(var(--safe-t) + var(--bar) + 12px); --cl-cut: 0px; } /* --cl-cut: the room the website's header takes above the large photo */
+.cl .cl-stop { margin: 0 var(--gut) var(--a3); }
+.cl .cl-menu-btn { margin-right: -4px; } .cl .cl-menu-btn svg { width: 22px; height: 22px; }
+.cl .cl-inline { display: inline; min-height: 0; padding-block: 12px; } /* a link inside a sentence: the padding keeps the touch target tall without moving the line */
+.cl .cl-art { width: min(58vw, 200px); margin-bottom: var(--a2); } .cl .cl-art.s { width: 132px; }
+
+/* THE DESK */
+.cl .cl-pane { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--a5); min-width: 0; outline: 0; }
+.cl .cl-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--a3); }
+.cl .cl-status { grid-column: 1 / -1; }
+.cl .cl-pick { --rad: 999px; position: relative; display: block; }
+.cl .cl-pick select { min-height: 48px; max-width: 100%; padding: 10px 40px 11px 18px; font: inherit; font-size: 1rem; font-weight: 560; color: var(--fg); border: 0; border-radius: 999px; background: var(--app-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23665343' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2l4 4 4-4'/%3E%3C/svg%3E") right 15px center / 14px no-repeat; box-shadow: var(--sh-1); cursor: pointer; -webkit-appearance: none; appearance: none; }
+.cl .cl-pick select:focus-visible { outline: 0; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--blue), var(--sh-1); }
+.cl .cl-cards { display: grid; gap: var(--a3); margin: 0; padding: 0; list-style: none; }
+.cl .cl-card { padding: 14px 16px; text-decoration: none; color: inherit; }
+.cl .cl-card[aria-current='true'] { background: #fff; box-shadow: inset 0 0 0 2px var(--fg), var(--sh-2); }
+.cl .cl-card .app-media > svg { width: 18px; height: 18px; color: var(--fg-2); opacity: .7; }
+.cl .cl-nopic { display: grid; place-items: center; font-family: var(--serif); font-size: 1.3rem; color: var(--fg-2); }
+.cl .cl-blank { display: none; }
+
+/* ONE CHECK-IN */
+.cl .cl-chart-in { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--a4); min-width: 0; }
+.cl .cl-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--a4); }
+.cl .cl-head .app-title { overflow-wrap: anywhere; }
+.cl .cl-face { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--app-sunk); display: grid; place-items: center; font-family: var(--serif); font-size: 1.5rem; color: var(--fg-2); box-shadow: 0 0 0 3px var(--app-card), var(--sh-1); }
+.cl .cl-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.cl .cl-dot[hidden] { display: none; } .cl .cl-dot { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--gold); vertical-align: 2px; animation: app-pop var(--d-3) var(--e-spring) both; }
+html[data-lvl] .cl .app-tabs { position: sticky; top: calc(var(--safe-t) + var(--bar)); z-index: 6; background: var(--bg); } /* the tabs stay under the bar while a long tab scrolls */
+.cl .cl-anchor { display: block; height: 0; margin-bottom: calc(var(--a4) * -1); }
+.cl .app-tabs .app-tab { display: block; text-align: center; }
+.cl .app-tabpanel { padding-top: var(--a3); padding-bottom: var(--a3); }
+
+/* Photos */
+.cl .cl-shots { display: grid; justify-items: center; gap: var(--a4); }
+.cl .cl-photo { --rad: 24px; position: relative; display: block; width: min(100%, 360px, max(220px, calc((100svh - 500px - var(--cl-cut)) * .75))); aspect-ratio: 3 / 4; border-radius: 24px; overflow: hidden; background: var(--app-sunk); box-shadow: var(--sh-2); cursor: zoom-in; transition: transform var(--d-3) var(--e-spring); -webkit-tap-highlight-color: transparent; }
+.cl .cl-photo:active { transform: scale(.98); transition-duration: 80ms; } .cl .cl-photo:disabled { cursor: default; box-shadow: none; }
+.cl .cl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cl .cl-photo-tag { position: absolute; left: 12px; bottom: 12px; padding: 5px 12px 6px; border-radius: 999px; background: rgb(13 8 5 / .62); color: #f9f2e9; font-size: .8rem; font-weight: 640; line-height: 1.2; }
+.cl .cl-photo-say { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--a5); text-align: center; color: var(--fg-2); font-size: .95rem; }
+.cl .cl-count { text-align: center; } .cl .cl-count:empty { display: none; }
+
+/* Answers */
+.cl .cl-likely { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a5); align-items: center; padding: var(--a6) var(--a5); }
+.cl .cl-likely .app-result { width: min(100%, 232px); } .cl .cl-likely .app-result-mid small { font-size: .6rem; letter-spacing: .1em; } .cl .cl-likely .app-result-mid b { font-size: 4.2rem; } .cl .cl-likely .app-result-mid b.words { font-size: 1.25rem; }
+.cl .cl-concern { margin: 0; } .cl .cl-concern .app-eyebrow { color: #6f5030; } /* on the sunk card the usual gold falls under 4.5:1 */ .cl .cl-concern blockquote { margin: 0; font-family: var(--serif); font-size: 1.45rem; line-height: 1.25; letter-spacing: -.005em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.cl .cl-concern blockquote.none { font-family: inherit; font-size: 1rem; letter-spacing: 0; color: var(--fg-2); }
+.cl .cl-checks { display: grid; gap: var(--a4); grid-template-columns: minmax(0, 1fr); }
+.cl .cl-checks h3 { display: flex; align-items: center; gap: 8px; margin-bottom: var(--a2); font-family: inherit; font-size: .95rem; font-weight: 640; letter-spacing: 0; line-height: 1.3; }
+.cl .cl-checks h3 i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); } .cl .cl-checks h3 small { margin-left: auto; font-weight: 560; color: var(--fg-2); }
+.cl .cl-checks .app-list-row { min-height: 48px; justify-content: space-between; font-size: .95rem; padding-block: 10px; } .cl .cl-checks .app-list-row b { flex: none; font-weight: 620; } .cl .cl-checks .app-list-row b.zero { font-weight: 500; color: var(--fg-2); }
+
+/* Grade */
+.cl .cl-layer { gap: var(--a3); } .cl .cl-layer h3.app-title { font-family: var(--serif); font-weight: 400; font-stretch: 100%; font-size: clamp(1.6rem, 1.4rem + .9vw, 2rem); line-height: 1.1; letter-spacing: -.012em; }
+.cl .cl-meter { color: var(--c); } .cl .cl-meter > span { font-size: .92rem; color: var(--fg); }
+.cl .cl-scale { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.3; color: var(--fg-2); } .cl .cl-scale b { margin-right: 5px; font-weight: 680; color: var(--c); }
+.cl .cl-finds { display: grid; }
+.cl .cl-find { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 232px); align-items: center; gap: 8px var(--a4); padding: 12px 0; box-shadow: inset 0 1px 0 rgb(44 26 13 / .08); }
+.cl .cl-find:last-child { padding-bottom: 0; }
+.cl .cl-find p { display: grid; gap: 1px; line-height: 1.3; } .cl .cl-find strong { font-weight: 620; } .cl .cl-find small { font-size: .86rem; color: var(--fg-2); }
+.cl .cl-word { font-style: normal; font-size: .8rem; font-weight: 660; color: var(--c); } .cl .cl-word:empty { display: none; } .cl .cl-word.in { animation: app-rise var(--d-3) var(--e-out) both; }
+.cl .app-grade span { min-height: 48px; }
+.cl .cl-steps button { position: relative; } .cl .cl-short { display: none; }
+.cl .cl-steps button[data-has]::after { content: ''; position: absolute; right: 9px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.cl .cl-levels { grid-auto-flow: row; grid-template-columns: minmax(0, 2.5fr) repeat(5, minmax(0, 1fr)); }
+.cl .cl-level-words { font-family: var(--serif); font-size: 1.45rem; line-height: 1.15; color: #6f5030; } /* 5.9:1 on the page */
+.cl .cl-legend { margin-bottom: var(--a2); font-size: 1.0625rem; font-weight: 640; font-stretch: 104%; letter-spacing: -.01em; line-height: 1.25; } .cl .cl-legend span { margin-left: 8px; font-size: .84rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: var(--fg-2); }
+.cl fieldset.app-stack > legend { float: left; width: 100%; } /* so the gap of the stack applies under it */
+.cl .cl-told { font-weight: 640; color: var(--app-blue); }
+
+/* Book */
+.cl .cl-err { padding-inline: 0; }
+
+/* The level and Save, on the Grade tab only: flush to the bottom edge, the page's own cream behind it, and a short fade above so what scrolls under it
+   never sits against the button. The tab's content ends above it. */
+.cl #cl-p-grade:not([hidden]) { flex: 1 1 auto; padding-bottom: 0; } .cl #cl-review { padding-bottom: var(--a5); }
+.cl:is([data-tab='grade'], [data-tab='plan']) .cl-desk { padding-bottom: 0; }
+.cl .cl-sum { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: var(--a4); margin-top: auto; padding: 10px 0 max(14px, calc(var(--safe-b) + 8px)); background: var(--bg); }
+.cl .cl-sum::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(to top, var(--bg), rgb(240 230 218 / 0)); pointer-events: none; }
+.cl .cl-sum .app-stat.grow { flex: 1 1 auto; } .cl .cl-sum .app-stat b { font-size: 1.4rem; } .cl .cl-sum .app-stat b.off { font-family: inherit; font-size: 1rem; font-weight: 560; line-height: 1.5; color: var(--fg-2); }
+.cl .cl-sum .app-btn { min-width: 124px; } .cl .cl-sum .app-btn.done { animation: cl-saved var(--d-4) var(--e-spring); }
+@keyframes cl-saved { 30% { transform: scale(.92); } }
+
+/* The photo, larger */
+dialog.cl-zoom { --blue: #dbbf9d; position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: calc(var(--safe-t) + 12px) 12px max(12px, var(--safe-b)); border: 0; background: none; color: #f9f2e9; overflow: hidden; }
+dialog.cl-zoom:not([open]) { display: none; }
+dialog.cl-zoom[open] { animation: app-pop-in var(--d-3) var(--e-out) both; }
+dialog.cl-zoom::backdrop { background: rgb(13 8 5 / .92); animation: app-fade var(--d-3) ease-out both; }
+.cl-zoom figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 12px; height: 100%; margin: 0; }
+.cl-zoom img { display: block; max-width: 100%; max-height: 100%; min-height: 0; border-radius: 20px; object-fit: contain; }
+.cl-zoom figcaption { display: grid; grid-template-columns: 48px minmax(0, auto) 48px; align-items: center; gap: var(--a5); min-height: 48px; font-family: var(--serif); font-size: 1.3rem; text-align: center; }
+.cl-zoom figcaption span { grid-column: 2; min-width: 7em; } .cl-zoom figcaption [data-z='next'] { grid-column: 3; }
+.cl-zoom .cl-zoom-x { position: absolute; right: 16px; top: calc(var(--safe-t) + 16px); background: rgb(13 8 5 / .55); }
+
+/* A PHONE */
+@media (max-width: 599px) {
+  .cl .cl-find { grid-template-columns: minmax(0, 1fr); }
+  .cl .cl-steps > button { padding-inline: 2px; font-size: .86rem; } .cl .cl-long { display: none; } .cl .cl-short { display: inline; } /* five equal parts in one row: nothing to scroll sideways */
+  /* Past Photos the patient's header is one small row, so the tabs and the parts of the grading are not stacked under a tall block. */
+  .cl:not([data-tab='overview']) .cl-head :is([data-p='meta'], .app-chips) { display: none; } .cl:not([data-tab='overview']) .cl-face { width: 40px; height: 40px; font-size: 1rem; box-shadow: none; } .cl:not([data-tab='overview']) .cl-head .app-title { font-size: 1.4rem; }
+  .cl .cl-status > label > span { font-size: .84rem; padding-inline: 2px; } .cl .cl-status small { margin-left: 4px; }
+  .cl .cl-face { width: 52px; height: 52px; font-size: 1.25rem; } .cl .cl-head { gap: var(--a3); }
+  .cl .cl-sum .app-stat b { font-size: 1.25rem; } .cl .cl-sum .app-btn { min-width: 108px; padding-inline: 22px; }
+  .cl .app-thumbs.l .app-thumb { width: 72px; height: 96px; }
+}
+@media (min-width: 600px) { .cl .cl-likely { grid-template-columns: 232px minmax(0, 1fr); gap: var(--a7); padding: var(--a6) var(--a7); } }
+
+/* A TABLET OR A DESKTOP: two panes. The inbox stays put; the check-in scrolls. */
+@media (min-width: 900px) {
+  .cl .cl-desk { display: grid; grid-template-columns: minmax(0, 372px) minmax(0, 1fr); align-items: start; gap: clamp(28px, 3.6vw, 52px); }
+  .cl .cl-inbox { position: sticky; top: var(--cl-top); max-height: calc(100vh - var(--cl-top) - 8px); max-height: calc(100dvh - var(--cl-top) - 8px); margin: -14px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .cl .cl-inbox::-webkit-scrollbar { display: none; }
+  .cl .cl-chart { min-height: calc(100vh - var(--cl-top) - 40px); min-height: calc(100dvh - var(--cl-top) - 40px); }
+  .cl .cl-blank { display: grid; flex: 1 1 auto; align-content: center; border-radius: var(--r-xl); background: var(--app-sunk); }
+  .cl .cl-shots.many { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: var(--a6); }
+  .cl .cl-shots.many .app-thumbs { display: grid; grid-template-columns: repeat(2, auto); overflow: visible; } .cl .cl-shots.many .cl-count { grid-column: 1 / -1; }
+  .cl .cl-photo { width: clamp(240px, calc((100svh - 400px - var(--cl-cut)) * .75), 400px); }
+}
+@media (prefers-reduced-motion: reduce) { .cl-days span::before, .cl-times span::before { transition: none; } }
+@media print { .cl .cl-sum, .cl .app-tabs { position: static; } .cl .cl-sum .app-btn, .cl .cl-menu-btn { display: none !important; } }
+
+/* The staff sign-in on the door */
+.cl .cl-fields { width: 100%; max-width: 420px; margin: var(--a3) auto 0; text-align: left; }
+.cl [data-screen='door'] .cl-art { width: min(34vw, 130px); }
+@media (max-height: 760px) { .cl [data-screen='door'] .cl-art { display: none; } .cl [data-screen='door'] .app-title { font-size: 2.6rem; } }
+/* The second step: the app code, and the one-time setup with the picture to scan */
+.cl .cl-otp { font-size: 1.5rem; font-weight: 650; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+.cl .cl-setup { width: 100%; max-width: 420px; margin: var(--a5) auto 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: var(--a5); text-align: left; }
+.cl .cl-setup > li { counter-increment: step; display: grid; gap: var(--a2); }
+.cl .cl-setup-h { margin: 0; font-weight: 650; display: flex; align-items: baseline; gap: 10px; }
+.cl .cl-setup-h::before { content: counter(step); flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--app-gold-soft); color: #5f4526; font-size: .8rem; }
+.cl .cl-setup .cl-fields { margin-top: 0; }
+.cl .cl-qr { justify-self: center; display: grid; place-items: center; width: 196px; height: 196px; margin: var(--a2) 0; border-radius: var(--r-l); background: #fff; box-shadow: var(--sh-2); }
+.cl .cl-qr[aria-busy='true'] { background: var(--app-sunk); }
+.cl .cl-qr img { display: block; width: 168px; height: 168px; image-rendering: pixelated; }
+.cl .cl-setup-small { margin: 0; color: var(--fg-2); font-size: .9rem; line-height: 1.45; }
+.cl .cl-setup-small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.cl .cl-key { font: 600 .88rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg); overflow-wrap: anywhere; user-select: all; }
+@media (max-height: 900px) { .cl .cl-qr { width: 160px; height: 160px; } .cl .cl-qr img { width: 136px; height: 136px; } .cl .cl-setup { gap: var(--a4); } }
+.cl .cl-copy { min-height: 44px; margin-left: 4px; padding: 6px 16px; border: 0; border-radius: var(--r-pill); background: var(--app-card); color: var(--fg); font: inherit; font-weight: 650; box-shadow: var(--sh-1); cursor: pointer; }
+
+/* Overview and Plan */
+.cl .cl-over-level .app-hero-title { font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.cl .cl-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .cl .cl-strip .app-thumb { width: 100%; height: auto; aspect-ratio: 3 / 4; } .cl .cl-strip .app-thumb span { font-size: .74rem; white-space: nowrap; overflow: visible; letter-spacing: -.01em; } .cl .cl-strip .app-thumb:disabled { opacity: .45; }
+.cl .cl-warn { color: #8a3a1e; font-weight: 600; }
+.cl .cl-plan-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a5); align-items: start; }
+.cl .cl-plan { container-type: inline-size; }
+@container (min-width: 960px) { .cl .cl-plan-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .cl .cl-plan-see { position: sticky; top: calc(var(--safe-t) + var(--bar) + 64px); } }
+.cl .cl-plan-see .lvl-doc { padding: clamp(16px, 3vw, 28px); } .cl .cl-plan .app-field.area textarea { min-height: 3.2em; }
+.cl .cl-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--a3); }
+.cl .cl-notes { display: grid; gap: 4px; padding-left: 1.1em; list-style: disc; }
+.cl .cl-skin-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--a3); }
+.cl .cl-plan-head { flex-wrap: wrap; row-gap: var(--a3); } .cl .cl-plan .app-field.area textarea { resize: none; overflow: hidden; }
+@media (max-width: 599px) { .cl .app-tabs { gap: 0; } .cl .app-tabs .app-tab { flex: 1 1 auto; min-width: 44px; padding-inline: 3px; font-size: .84rem; letter-spacing: -.01em; } .cl .cl-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cl .cl-skin-facts, .cl .cl-two { grid-template-columns: 1fr; } }
+
+/* An email hidden with Apple (Sign in with Apple): the relay address, then one quiet line saying what it is. */
+.cl-mail { display: block; overflow-wrap: anywhere; }
+.cl-mail-note { display: block; margin-top: 3px; color: var(--fg-2); font-size: .82rem; font-weight: 400; line-height: 1.35; }

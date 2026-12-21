@@ -1,0 +1,625 @@
+// The clinic side of the LVL app: the staff sign-in, the door, the inbox and one check-in (pages/app/clinic/index.astro).
+// Everything it reads and writes goes through clinic-store.js, which talks to the clinic's online storage.
+// Anything that comes from a record reaches the page as text (textContent) or through a property, never as HTML.
+// The rules (suggested level, layer shares, slots) are data/app.js, unchanged; this file only shows them and saves what the clinician chose.
+import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, slotsFor, initials, levelName } from '../../data/app.js';
+import { SKIN, SKIN_SCALE, suggestPlan, cleanPlan, planDocument, skinPlan, skinSummary } from '../../data/plan.js';
+import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
+import { loadDetector } from './scan.js';
+import { clinics } from '../../data/site.js';
+import { read, about } from '../../data/selfcheck.js';
+import * as store from './clinic-store.js';
+import { bar } from './shell.js';
+import { go, stagger, ring, result, bindIndicator, tabs, openSheet, toast, calm, replay, shake, EASE, TIME } from './motion.js';
+
+const root = document.getElementById('cl');
+const $ = (sel, base = root) => base.querySelector(sel);
+const $$ = (sel, base = root) => [...base.querySelectorAll(sel)];
+
+// Builds an element. Text and children are always added as text nodes or elements.
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k === 'data') Object.assign(n.dataset, v);
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n) n[k] = v; else n.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
+  return n;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function icon(d) {
+  const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+  p.setAttribute('d', d); s.append(p); return s;
+}
+
+// Words and dates
+const two = (n) => String(n).padStart(2, '0');
+const fmt = (o) => new Intl.DateTimeFormat('en-CA', o);
+const fClock = fmt({ hour: 'numeric', minute: '2-digit' }), fDay = fmt({ day: 'numeric', month: 'short' }), fDayYear = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
+const fLong = fmt({ weekday: 'long', day: 'numeric', month: 'long' }), fFull = fmt({ dateStyle: 'medium', timeStyle: 'short' }), fMonth = fmt({ month: 'short' });
+const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const isoOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+const dateOf = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const clock = (hhmm) => { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ''); return m ? fClock.format(new Date(2000, 0, 1, +m[1], +m[2])) : ''; };
+function sentText(iso) {
+  const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
+  const now = new Date(), days = Math.round((midnight(now) - midnight(d)) / 86400000);
+  if (days === 0) return `Today, ${fClock.format(d)}`; if (days === 1) return 'Yesterday';
+  return (d.getFullYear() === now.getFullYear() ? fDay : fDayYear).format(d);
+}
+const fullText = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : fFull.format(d); };
+const clinicOf = (id) => clinics.find((c) => c.id === id) || null;
+const cityOf = (id) => clinicOf(id)?.city || 'No clinic chosen';
+const nameOf = (rec) => (typeof rec?.contact?.name === 'string' && rec.contact.name) || 'No name given';
+const statusOf = (rec) => (STATUSES.includes(rec?.status) ? rec.status : 'new');
+const bookingText = (b) => { const d = dateOf(b?.date); return d ? `${fLong.format(d)} at ${clock(b.time)}` : ''; };
+const levelWords = (n) => (PACKAGES[n] ? `${PACKAGES[n].pkg}. ${PACKAGES[n].name}` : 'No package');
+const validLevel = (v) => Number.isInteger(v) && v >= 0 && v <= 4;
+const likelyOf = (rec) => (validLevel(rec?.likely) && rec.likely <= 3 ? rec.likely : null);
+const reviewed = (rec) => validLevel(rec?.review?.level);
+const chip = (text, data, cls = '') => el('span', { class: `app-chip ${cls}`.trim(), data, text });
+const statusChip = (rec) => chip(STATUS_WORDS[statusOf(rec)], { status: statusOf(rec) });
+// One chip for the level, and it says whose it is: the clinic's own once it is saved, the patient's likely level until then.
+function levelChip(rec) {
+  if (reviewed(rec)) return chip(`Confirmed ${rec.review.level}`, { level: String(rec.review.level) }, 'confirmed');
+  const likely = likelyOf(rec);
+  return likely === null ? chip('Patient: not sure yet', { level: 'none' }) : chip(`Patient: likely ${likely}`, { level: String(likely) });
+}
+
+function toTop() { if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0); }
+// Brings the top of the open tab back under the bar, when the page has scrolled past it (after a change of tab, or of part in the grading).
+function toTabs() {
+  const line = document.querySelector('[data-app-top]').getBoundingClientRect().bottom;
+  const gap = $('[data-p="anchor"]').getBoundingClientRect().top - line;
+  if (gap >= -1) return;
+  if (window.__lenis) window.__lenis.scrollTo(scrollY + gap - 8, { immediate: calm() }); else scrollBy({ top: gap - 8, behavior: calm() ? 'auto' : 'smooth' });
+}
+const focusOn = (node) => { try { node?.focus({ preventScroll: true }); } catch {} };
+const rise = (node, x = 0, y = 14) => { if (!node || calm()) return; try { node.animate([{ opacity: 0, transform: `translate3d(${x}px, ${y}px, 0)` }, { opacity: 1, transform: 'none' }], { duration: TIME.slow, easing: EASE.out }); } catch {} };
+
+// What went wrong, in plain words. A storage refusal keeps the page up and what was typed in place.
+const stop = $('[data-stop]');
+function oops(e) { console.error(e); stop.textContent = e?.code === 'storage' ? e.message : 'Something went wrong. Reload the page and try again.'; stop.scrollIntoView?.({ block: 'nearest' }); }
+const clearOops = () => { stop.textContent = ''; };
+
+// A question before anything that cannot be undone. Resolves to true for yes.
+const askBox = $('#cl-ask');
+function ask({ title, text = '', yes, no = 'Keep', danger = false, opener = null }) {
+  $('#cl-ask-h').textContent = title; $('[data-ask="text"]').textContent = text; $('[data-ask="text"]').hidden = !text;
+  const y = $('[data-ask="yes"]'); y.textContent = yes; y.classList.toggle('danger', danger);
+  $('[data-ask="no"]').textContent = no;
+  return openSheet(askBox, { opener }).then((v) => v === 'yes');
+}
+// Runs after a sheet has fully closed and given the focus back, so a second sheet can open.
+const afterClose = (dialog, fn) => dialog.addEventListener('close', () => { const v = dialog.returnValue; setTimeout(() => fn(v), 0); });
+
+// WHICH SCREEN. Staff sign in once in a tab (clinic-store.js keeps it there; the mark below only avoids a flash of the door on a reload); after that the address decides: #p=<id> is a check-in, anything else the inbox.
+// On a wide window the inbox and the check-in sit side by side; on a narrow one they take turns, like two screens.
+const DOOR = 'aaa-lvl-clinic';
+const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
+const menuBtn = $('[data-cl="menu"]'), blank = $('[data-p="blank"]'), chart = $('[data-p="chart"]');
+const wideMq = matchMedia('(min-width: 900px)');
+let opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, paneAt = null, booted = null, at = location.hash, skipHash = false;
+try { opened = sessionStorage.getItem(DOOR) === '1'; } catch {}
+const wanted = () => { const m = /^#p=(.+)$/.exec(location.hash); if (!m) return null; try { return decodeURIComponent(m[1]); } catch { return null; } };
+const toInbox = () => { location.hash = '#inbox'; };
+
+// The sign-in has up to three screens: the password (door), then the app code (codeForm), or the first-time app setup (setupForm). doorAt is the one showing.
+function showDoor() {
+  const was = screen, from = was === 'desk' ? desk : doorAt !== door ? doorAt : null; screen = 'door'; paneAt = null; doorAt = door; setupId = null;
+  menuBtn.hidden = true; bar.title(''); bar.back(null); clearOops();
+  if (was !== 'door' || from) go(from, door, from || was ? 'back' : 'fade', { focus: !!from });
+}
+function showStep(to) { const from = doorAt; doorAt = to; go(from, to, 'forward'); }
+// First-time setup: a fresh key for the authenticator app, as a picture to scan, a link for an app on this device, and the key itself to type.
+async function fillSetup() {
+  const s = await store.startSetup(), img = $('#cl-qr');
+  setupId = s.id; img.hidden = false; img.src = s.qr; img.parentElement.removeAttribute('aria-busy');
+  $('#cl-qr-link').href = s.link; $('#cl-qr-key').textContent = s.key.replace(/(.{4})(?=.)/g, '$1 ');
+}
+// pane: 'inbox' or 'patient'. dir: the way the panes change on a narrow window.
+function showDesk(pane, dir = 'forward') {
+  const wide = wideMq.matches, was = screen, wasPane = paneAt;
+  screen = 'desk'; paneAt = pane;
+  menuBtn.hidden = false; bar.title('Clinic'); bar.back(pane === 'patient' && !wide ? toInbox : null);
+  const to = pane === 'patient' ? chartPane : inboxPane, from = pane === 'patient' ? inboxPane : chartPane;
+  const head = pane === 'patient' ? $('#cl-h-patient') : $('#cl-h-inbox');
+  if (was !== 'desk') {
+    inboxPane.hidden = !wide && pane !== 'inbox'; chartPane.hidden = !wide && pane !== 'patient';
+    go(was === 'door' ? doorAt : null, desk, was ? 'forward' : 'fade', { focus: false }); doorAt = door;
+    if (was) focusOn(head);
+  } else if (wide) {
+    inboxPane.hidden = chartPane.hidden = false;
+    if (wasPane !== pane) focusOn(head);
+  } else if (wasPane !== pane || to.hidden) { go(from, to, dir, { focus: false }); focusOn(head); }
+}
+// Turning an iPad, or dragging a window across the line: the panes go side by side or take turns again.
+wideMq.addEventListener?.('change', () => {
+  if (screen !== 'desk') return;
+  const wide = wideMq.matches; paneAt = cur ? 'patient' : 'inbox';
+  inboxPane.hidden = !wide && !!cur; chartPane.hidden = !wide && !cur;
+  bar.back(!wide && cur ? toInbox : null);
+});
+
+// Asks once, the first time a screen needs it, whether a member of staff is signed in here.
+const boot = () => (booted ||= (async () => { trusted ||= await store.staff(); })().catch((e) => { booted = null; throw e; }));
+function lock() { opened = trusted = false; booted = null; cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); }
+async function route() {
+  at = location.hash;
+  if (!opened) { showDoor(); return; }
+  const id = wanted();
+  try { await boot(); clearOops(); } catch (e) { showDesk('inbox', 'back'); oops(e); return; }
+  if (!trusted) { lock(); showDoor(); return; }
+  if (id) await openPatient(id); else await openInbox();
+}
+function goInbox(note = '') { if (note) toast(note); dirty = false; if (wanted()) toInbox(); else route(); }
+
+// THE INBOX
+const filter = { status: 'all', clinic: 'all', q: '' };
+let drawing = 0, statusSeg = null;
+async function openInbox() {
+  const had = !!cur; cur = null; dirty = false;
+  chart.hidden = true; blank.hidden = false;
+  const fresh = screen !== 'desk';
+  showDesk('inbox', 'back');
+  if (had && wideMq.matches) rise(blank);
+  await drawInbox({ animate: fresh });
+}
+async function drawInbox({ animate = false } = {}) {
+  const mine = ++drawing; let all;
+  try { all = await store.list(); } catch (e) { oops(e); return; }
+  const q = filter.q.trim().toLowerCase();
+  const shown = all.filter((r) => (filter.status === 'all' || statusOf(r) === filter.status) && (filter.clinic === 'all' || r.clinic === filter.clinic) && (!q || nameOf(r).toLowerCase().includes(q)));
+  let faces;
+  try { faces = await Promise.all(shown.map(async (r) => { for (const v of ['front', ...(Array.isArray(r.photos) ? r.photos : [])]) { const u = await store.photoUrl(r, v); if (u) return u; } return null; })); } catch (e) { oops(e); faces = shown.map(() => null); }
+  if (mine !== drawing) return;
+  for (const n of $$('[data-n]')) { const s = n.dataset.n; n.textContent = String(s === 'all' ? all.length : all.filter((r) => statusOf(r) === s).length); }
+  $('[data-i="line"]').textContent = !all.length ? '' : shown.length === all.length ? `${all.length} ${all.length === 1 ? 'check-in' : 'check-ins'}, newest first.` : `${shown.length} of ${all.length} shown.`;
+  $('[data-i="rows"]').replaceChildren(...shown.map((r, i) => el('li', null, el('button', { class: 'app-card tap cl-card', type: 'button', data: { id: r.id }, onclick: () => { location.hash = `#p=${encodeURIComponent(r.id)}`; }, 'aria-current': cur?.id === r.id ? 'true' : null },
+    el('span', { class: 'app-media' },
+      faces[i] ? el('img', { class: 'app-media-pic', src: faces[i], alt: '', width: 56, height: 72, loading: 'lazy', decoding: 'async' }) : el('span', { class: 'app-media-pic cl-nopic', 'aria-hidden': 'true', text: initials(nameOf(r)) }),
+      el('span', { class: 'app-media-body' }, el('strong', { text: nameOf(r) }), el('small', { title: fullText(r.created), text: `${cityOf(r.clinic)} \u00b7 ${sentText(r.created)}` }), el('span', { class: 'app-chips' }, levelChip(r), statusChip(r))),
+      icon('M9.5 5.5L16 12l-6.5 6.5'))))));
+  $('[data-i="rows"]').hidden = !shown.length; $('[data-i="none"]').hidden = !!all.length; $('[data-i="nomatch"]').hidden = !all.length || !!shown.length;
+  $('[data-i="tools"]').hidden = !all.length;
+  statusSeg?.update();
+  if (animate) stagger($('[data-i="rows"]'), { step: 60 });
+}
+const markCurrent = () => { for (const a of $$('.cl-card')) { if (a.dataset.id === cur?.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); } };
+function wireInbox() {
+  statusSeg = bindIndicator($('[data-i="status"]'));
+  for (const r of $$('input[name="cl-status"]')) r.addEventListener('change', () => { if (r.checked) { filter.status = r.value; drawInbox({ animate: true }); } });
+  $('#cl-clinic').addEventListener('change', (e) => { filter.clinic = e.target.value; drawInbox({ animate: true }); });
+  $('#cl-q').addEventListener('input', (e) => { filter.q = e.target.value; drawInbox(); });
+  $('[data-clear]').addEventListener('click', () => { filter.status = 'all'; filter.clinic = 'all'; filter.q = ''; $('#cl-q').value = ''; $('#cl-clinic').value = 'all'; $('input[name="cl-status"][value="all"]').checked = true; statusSeg.update(); drawInbox({ animate: true }); focusOn($('#cl-h-inbox')); });
+}
+
+// ONE CHECK-IN
+let cur = null, dirty = false, mine = false, photos = {}, viewAt = 'front', tabsCtl = null;
+const form = $('#cl-review'), stale = $('[data-p="stale"]');
+async function openPatient(id, keep = false) {
+  let rec;
+  try { rec = await store.get(id); } catch (e) { oops(e); return; }
+  if (!rec) { goInbox('That check-in is no longer there.'); return; }
+  try { photos = Object.fromEntries(await Promise.all(VIEWS.map(async (v) => [v.id, await store.photoUrl(rec, v.id)]))); } catch (e) { oops(e); photos = {}; }
+  const same = keep && cur?.id === rec.id, swap = !same && screen === 'desk' && wideMq.matches;
+  cur = rec; stale.hidden = true;
+  drawHead(); drawSaid(!same);
+  if (!same || !photos[viewAt]) viewAt = VIEWS.find((v) => photos[v.id])?.id || 'front';
+  drawViewer();
+  if (!same || !dirty) { fillReview(); dirty = false; }
+  drawBooking(!same); sync(); drawOverview();
+  if (!same) { tabsCtl.select(0, { silent: true }); markTab(); setStep(FINDINGS[0].id, { quiet: true }); frontImg = null; alignFor = ''; }
+  if (tabsCtl.current()?.id === 'cl-t-plan') enterPlan();
+  blank.hidden = true; chart.hidden = false;
+  if (swap) { toTop(); rise(chart, 18, 0); }
+  showDesk('patient', 'forward');
+  if (swap) focusOn($('#cl-h-patient'));
+  markCurrent(); drawInbox({ animate: !same && !$('.cl-card') });
+}
+function drawHead() {
+  const c = cur.contact || {}, url = VIEWS.map((v) => photos[v.id]).find(Boolean);
+  $('[data-p="name"]').textContent = nameOf(cur);
+  $('[data-p="face"]').replaceChildren(url ? el('img', { src: url, alt: '', decoding: 'async' }) : initials(nameOf(cur)));
+  $('[data-p="meta"]').textContent = `${cityOf(cur.clinic)} \u00b7 Sent ${sentText(cur.created)}`;
+  $('[data-p="chips"]').replaceChildren(...[statusChip(cur), levelChip(cur)]);
+  $('[data-s="booked"]').hidden = !cur.booking;
+  const pair = (t, d) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { text: d }));
+  $('[data-m="name"]').textContent = nameOf(cur);
+  // An email hidden with Apple is a real, working address, but a string of random letters: it says so under it.
+  const email = isPrivateEmail(c.email) ? el('div', { class: 'app-list-row' }, el('dt', { text: 'Email' }), el('dd', {}, el('span', { class: 'cl-mail', text: c.email }), el('small', { class: 'cl-mail-note', text: PRIVATE_EMAIL_NOTE }))) : pair('Email', c.email || 'Not given');
+  $('[data-m="facts"]').replaceChildren(email, pair('Phone', c.phone || 'Not given'), pair('Clinic', cityOf(cur.clinic)), pair('Sent', fullText(cur.created)));
+}
+// What the patient told us: the three rings for their likely level, their words, their nine answers by layer, and the rest.
+function drawResult() {
+  const r = read(cur.answers || {}), likely = likelyOf(cur);
+  result($('[data-p="result"]'), { layers: r.layers.map((l) => ({ id: l.id, level: l.level })), value: likely, caption: 'Likely level', words: 'Not enough to say',
+    label: `${likely === null ? 'Not enough to say' : `Likely level ${likely}`}. ${r.layers.map((l) => `${l.name}: ${l.word}`).join('. ')}.` });
+}
+function drawSaid(play = true) {
+  const a = cur.answers || {}, r = read(a);
+  if (play) drawResult();
+  $('[data-p="key"]').replaceChildren(...r.layers.map((l) => el('li', { data: { layer: l.id } }, el('i'), l.name, el('b', { text: l.word }))));
+  const concern = $('[data-p="concern"]'); concern.textContent = cur.concern || 'The patient left no message.'; concern.classList.toggle('none', !cur.concern);
+  $('[data-p="layers"]').replaceChildren(...r.layers.map((l) => el('section', { data: { layer: l.id } },
+    el('h3', null, el('i'), l.name, el('small', { text: l.word })),
+    el('div', { class: 'app-list' }, l.rows.map((x) => el('div', { class: 'app-list-row' }, el('span', { text: x.name }), el('b', { class: x.value === 0 || x.value === 'unsure' ? 'zero' : '', text: x.label })))))));
+  const opt = (id, v) => about.find((g) => g.id === id)?.options.find((o) => o[0] === v)?.[1] || 'Not answered';
+  const prior = (Array.isArray(a.prior) ? a.prior : []).map((p) => opt('prior', p)), told = SAFETY.filter(([id]) => (cur.safety || []).includes(id)).map((s) => s[1]);
+  const pair = (t, d) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { text: d }));
+  $('[data-p="facts"]').replaceChildren(pair('Notices most', opt('focus', a.focus)), pair('Had before', prior.length ? prior.join('\n') : 'Nothing listed'), pair('Weight', opt('weight', a.weight)), pair('Safety', told.length ? told.join('\n') : 'None ticked'));
+}
+// The photos: one large, four small. A tap on the large one opens it larger still.
+const zoom = $('[data-z="box"]');
+const have = () => VIEWS.filter((v) => photos[v.id]);
+function drawViewer(moved = false) {
+  const v = VIEWS.find((x) => x.id === viewAt) || VIEWS[0], url = photos[v.id] || null, img = $('[data-v="img"]'), any = have().length > 0;
+  if (url) { img.src = url; img.alt = `${v.name} photo of ${nameOf(cur)}`; } else img.removeAttribute('src');
+  img.hidden = !url; $('[data-v="say"]').hidden = !!url; $('[data-v="say"]').textContent = any ? 'No photo for this view.' : 'No photos came with this check-in.';
+  $('[data-v="tag"]').textContent = v.name; $('[data-v="tag"]').hidden = !any; $('[data-v="open"]').disabled = !url;
+  if (moved && url && !calm()) try { img.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: TIME.slow, easing: EASE.out }); } catch {}
+  // Only the views that were sent get a small picture; a line says how many are missing.
+  const sent = have();
+  $('[data-v="thumbs"]').replaceChildren(...sent.map((x) => el('button', { class: 'app-thumb', type: 'button', 'aria-pressed': String(x.id === v.id), 'aria-label': `${x.name} photo`, onclick: () => { if (viewAt === x.id) return; viewAt = x.id; drawViewer(true); $('[data-v="thumbs"] [aria-pressed="true"]')?.focus(); } },
+    el('img', { src: photos[x.id], alt: '', loading: 'lazy', decoding: 'async' }), el('span', { text: x.name }))));
+  $('[data-v="thumbs"]').hidden = sent.length < 2; $('.cl-shots').classList.toggle('many', sent.length > 1);
+  $('[data-v="count"]').textContent = sent.length && sent.length < VIEWS.length ? `${sent.length} of ${VIEWS.length} views sent.` : '';
+  if (zoom.open) drawZoom();
+}
+function drawZoom() {
+  const v = VIEWS.find((x) => x.id === viewAt), url = photos[viewAt];
+  if (!v || !url) { zoom.close(); return; }
+  $('[data-z="img"]').src = url; $('[data-z="img"]').alt = `${v.name} photo of ${nameOf(cur)}`; $('[data-z="cap"]').textContent = v.name;
+  const many = have().length > 1; $('[data-z="prev"]').hidden = !many; $('[data-z="next"]').hidden = !many;
+}
+function step(by) { const list = have(); if (list.length < 2) return; const i = list.findIndex((v) => v.id === viewAt); viewAt = list[(i + by + list.length) % list.length].id; drawViewer(true); }
+function wireViewer() {
+  $('[data-v="open"]').addEventListener('click', () => { if (!photos[viewAt] || typeof zoom.showModal !== 'function') return; drawZoom(); zoom.showModal(); $('[data-z="close"]').focus(); });
+  $('[data-z="close"]').addEventListener('click', () => zoom.close()); $('[data-z="prev"]').addEventListener('click', () => step(-1)); $('[data-z="next"]').addEventListener('click', () => step(1));
+  zoom.addEventListener('click', (e) => { if (e.target === zoom || e.target.tagName === 'FIGURE') zoom.close(); });
+  zoom.addEventListener('close', () => focusOn($('[data-v="open"]')));
+  zoom.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); });
+}
+
+// THE REVIEW. The form on the page is the working copy; nothing is stored until Save.
+// It is shown one part at a time: the four layers, then Confirm (the level, the safety flags, notes).
+const itemIds = [...FINDINGS.flatMap((l) => l.items.map((it) => it.id)), ...SKIN.map((s) => s.id)];
+const stepIds = [...FINDINGS.map((l) => l.id), 'skin', 'confirm'];
+let stepAt = stepIds[0], levelSeg = null;
+function setStep(id, { quiet = false, focus = false } = {}) {
+  if (!stepIds.includes(id)) return;
+  const was = stepIds.indexOf(stepAt), now = stepIds.indexOf(id); stepAt = id;
+  for (const b of $$('[data-steps] button')) b.setAttribute('aria-pressed', String(b.dataset.stepTo === id));
+  for (const s of $$('[data-step]', form)) s.hidden = s.dataset.step !== id;
+  if (quiet) return;
+  const panel = $(`[data-step="${id}"]`, form);
+  if (was !== now) rise(panel, now > was ? 24 : -24, 0);
+  toTabs();
+  if (focus) focusOn($('h3, legend', panel));
+  levelSeg?.update();
+}
+function fillReview() {
+  const rv = cur.review || {}, grades = rv.grades || {}, saved = reviewed(cur);
+  form.reset();
+  for (const id of itemIds) { const v = grades[id]; if (Number.isInteger(v) && v >= 0 && v <= 3) form.elements[`g-${id}`].value = String(v); }
+  const told = Array.isArray(cur.safety) ? cur.safety : [], flags = saved ? (Array.isArray(rv.flags) ? rv.flags : []) : told;
+  for (const box of $$('input[name="flag"]', form)) box.checked = flags.includes(box.value);
+  for (const n of $$('[data-told]', form)) n.hidden = !told.includes(n.dataset.told);
+  form.elements.level.value = saved && rv.level !== suggestedLevel(grades) ? String(rv.level) : 'auto';
+  form.elements.by.value = typeof rv.by === 'string' ? rv.by : ''; form.elements.notes.value = typeof rv.notes === 'string' ? rv.notes : ''; form.elements.share.checked = rv.share === true;
+  // The plan: what was saved, or (nothing saved yet) filled in from the grading, and kept in step with it until a line is changed by hand.
+  const plan = cleanPlan(rv.plan), empty = !Object.values(plan.tx).some((x) => x.length) && !plan.am.length && !plan.includes.length;
+  form.elements['skin-type'].value = plan.skin.type; form.elements.fitz.value = String(plan.skin.fitz); form.elements.ret.checked = plan.skin.ret;
+  planAuto = empty; planAlign = plan.align;
+  if (empty) form.elements['p-age'].value = typeof cur.answers?.age === 'string' ? cur.answers.age : ''; else putPlan(plan);
+  levelSeg?.update();
+}
+function readReview() {
+  const grades = {}; for (const id of itemIds) { const v = form.elements[`g-${id}`].value; if (v !== '') grades[id] = +v; }
+  const pick = form.elements.level.value, suggested = suggestedLevel(grades);
+  return { grades, suggested, level: pick === 'auto' ? suggested : +pick, flags: $$('input[name="flag"]:checked', form).map((b) => b.value),
+    notes: form.elements.notes.value.trim().slice(0, LIMITS.notes), by: form.elements.by.value.trim().slice(0, LIMITS.by), share: form.elements.share.checked,
+    skin: { type: form.elements['skin-type'].value, fitz: +form.elements.fitz.value || 0, ret: form.elements.ret.checked } };
+}
+// Brings the rings, the words beside each grade, the suggested level and the summary at the bottom in line with the form.
+function sync() {
+  if (!cur) return;
+  const now = readReview(), sums = layerSummary(now.grades);
+  for (const s of sums) {
+    const meter = $(`[data-meter="${s.id}"]`), line = s.peak ? `${s.pct}% of the most this layer can score. Highest grade ${s.peak}.` : 'Nothing graded 1 or more yet.';
+    ring(meter, s.pct / 100, { label: `${s.pct}%` }); meter.setAttribute('aria-label', `${s.name}: ${line}`);
+    $(`[data-score="${s.id}"]`).textContent = line;
+    const b = $(`[data-steps] [data-step-to="${s.id}"]`); if (FINDINGS.find((l) => l.id === s.id).items.some((it) => it.id in now.grades)) b.dataset.has = ''; else delete b.dataset.has;
+  }
+  for (const l of FINDINGS) for (const it of l.items) { const w = $(`[data-word="${it.id}"]`), t = it.id in now.grades ? l.scale[now.grades[it.id]] : ''; if (w.textContent !== t) { w.textContent = t; if (t) replay(w, 'in'); } }
+  for (const it of SKIN) { const w = $(`[data-word="${it.id}"]`), t = it.id in now.grades ? SKIN_SCALE[now.grades[it.id]] : ''; if (w.textContent !== t) { w.textContent = t; if (t) replay(w, 'in'); } }
+  { const sk = skinSummary(now.grades), meter = $('[data-meter="skin"]'), line = sk.peak ? `${sk.pct}% of the most the skin can score. Highest grade ${sk.peak}.` : 'Nothing graded 1 or more yet.';
+    ring(meter, sk.pct / 100, { label: `${sk.pct}%` }); meter.setAttribute('aria-label', `Skin: ${line}`); $('[data-score="skin"]').textContent = line;
+    const b = $('[data-steps] [data-step-to="skin"]'); if (SKIN.some((it) => it.id in now.grades)) b.dataset.has = ''; else delete b.dataset.has; }
+  if (planAuto) fillPlan(now);
+  drawPlanSum(now); queuePreview();
+  // No level is shown until there is one: a grade, a level chosen by hand, or a saved review. Until then the only number on the page is the patient's own.
+  const saved = reviewed(cur), graded = Object.keys(now.grades).length > 0, has = graded || saved || form.elements.level.value !== 'auto', con = $('[data-s="con"]');
+  $('[data-s="chip"]').textContent = graded ? String(now.suggested) : '';
+  $('[data-s="words"]').textContent = has ? `Level ${now.level}. ${now.level ? levelWords(now.level) : 'Nothing graded 1 or more.'}` : 'Nothing graded yet.';
+  con.textContent = has ? `Level ${now.level}` : 'Not graded yet'; con.classList.toggle('off', !has);
+  const state = dirty ? 'Your grading, not saved yet' : saved ? (cur.review.share ? 'Your grading, saved and shared' : 'Your grading, saved') : 'Your grading', k = $('[data-s="con-k"]');
+  if (k.textContent !== state) k.textContent = state;
+  // Save says it has saved, in the button itself, until something changes again. The Grade tab carries a dot while there is work not saved.
+  $('[data-s="save"]').textContent = saved && !dirty ? 'Saved' : 'Save'; $('[data-s="unsaved"]').hidden = !dirty;
+  $('[data-l="save"]').textContent = saved && !dirty ? 'Saved' : 'Save';
+}
+async function saveReview(e) {
+  e.preventDefault(); if (!cur) return;
+  const now = readReview(), btn = e.submitter?.matches?.('[data-l="save"]') ? e.submitter : $('[data-s="save"]');
+  btn.setAttribute('aria-busy', 'true'); mine = true;
+  try {
+    let pk = []; try { pk = await store.packages(); } catch {}
+    const plan = readPlan(now), doc = now.share ? docOf(now, plan, pk) : null;
+    cur = await store.saveReview(cur.id, { ...now, plan, doc });
+    dirty = false; clearOops(); stale.hidden = true; drawHead(); drawBooking(false); sync(); drawInbox(); drawOverview();
+    replay(btn, 'done');
+  } catch (err) { oops(err); shake($('.cl-sum')); toast('Not saved.', { tone: 'warn' }); } finally { mine = false; btn.removeAttribute('aria-busy'); }
+}
+function wireReview() {
+  levelSeg = bindIndicator($('[data-levels]')); bindIndicator($('[data-steps]'));
+  const touched = () => { dirty = true; sync(); };
+  form.addEventListener('change', touched); form.addEventListener('input', (e) => { if (e.target.matches('input[type="text"], textarea')) touched(); });
+  // The plan's fields belong to the same form (form="cl-review") but sit on the Plan tab. A change by hand there stops the filling in from the grading.
+  const planBox = $('[data-l="form"]');
+  planBox.addEventListener('input', (e) => { planAuto = false; dirty = true; if (e.target.tagName === 'TEXTAREA') fit(e.target); sync(); });
+  planBox.addEventListener('change', () => { planAuto = false; dirty = true; sync(); });
+  $('[data-l="refill"]').addEventListener('click', () => { planAuto = true; dirty = true; sync(); toast('Filled in again from the grading.'); });
+  $('[data-l="pdf"]').addEventListener('click', (e) => savePdf(e.currentTarget));
+  for (const [k, tab] of [['grade', 'cl-t-grade'], ['plan', 'cl-t-plan'], ['book', 'cl-t-book']]) $(`[data-o="${k}"]`).addEventListener('click', () => { tabsCtl.select(tab); toTabs(); });
+  form.addEventListener('submit', saveReview);
+  form.addEventListener('click', (e) => { const b = e.target.closest('[data-step-to]'); if (b) setStep(b.dataset.stepTo, { focus: !b.closest('[data-steps]') }); });
+  // 0 to 3 on the keyboard grades the finding in focus and moves to the next one, into the next layer after the last.
+  form.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || !/^[0-3]$/.test(e.key) || !e.target.matches?.('.app-grade input')) return;
+    e.preventDefault();
+    const groups = $$('.app-grade', form), i = groups.indexOf(e.target.closest('.app-grade')), radio = $(`input[value="${e.key}"]`, groups[i]);
+    radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true }));
+    const next = groups[i + 1]; if (!next) { radio.focus(); return; }
+    const layer = next.closest('[data-step]').dataset.step; if (layer !== stepAt) setStep(layer);
+    ($('input:checked', next) || $('input', next)).focus();
+  });
+  $('[data-reload]').addEventListener('click', () => { dirty = false; openPatient(cur.id, true); });
+}
+
+// THE OVERVIEW: what a doctor needs at a glance. The level (the clinic's own once saved, the patient's likely one until then), the six angles,
+// the age group, what they notice, the safety flags they ticked, the booking and where the plan stands.
+function drawOverview() {
+  if (!cur) return;
+  const saved = reviewed(cur), likely = likelyOf(cur), rv = cur.review || {};
+  $('[data-o="k"]').textContent = saved ? 'Confirmed by the clinic' : 'Likely, from the patient\u2019s answers';
+  $('[data-o="level"]').textContent = saved ? levelName(rv.level) : likely === null ? 'Not enough to say yet' : `Likely ${levelName(likely)}`;
+  $('[data-o="words"]').textContent = saved ? `${PACKAGES[rv.level] ? `${PACKAGES[rv.level].name}. ` : ''}${rv.share ? 'Shared with the patient, with the plan.' : 'Not shared with the patient yet.'}${rv.by ? ` Assessed by ${rv.by}.` : ''}`
+    : `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}Grade the face to confirm the level.`;
+  $('[data-o="strip"]').replaceChildren(...VIEWS.map((v) => el('button', { class: `app-thumb${photos[v.id] ? ' done' : ''}`, type: 'button', disabled: !photos[v.id], 'aria-label': `${v.name}${photos[v.id] ? '' : ': not sent'}`, onclick: () => { viewAt = v.id; drawViewer(true); tabsCtl.select('cl-t-photos'); toTabs(); } },
+    photos[v.id] ? el('img', { src: photos[v.id], alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { text: v.short }))));
+  const a = cur.answers || {}, opt = (id, val) => about.find((g) => g.id === id)?.options.find((o) => o[0] === val)?.[1] || 'Not answered';
+  const told = SAFETY.filter(([id]) => (cur.safety || []).includes(id)).map((s) => s[1]), b = cur.booking && dateOf(cur.booking.date) ? cur.booking : null;
+  const plan = cleanPlan(rv.plan), planWords = !saved ? 'Not started' : rv.share ? 'Shared with the patient' : Object.values(plan.tx).some((x) => x.length) || plan.am.length ? 'Saved, not shared' : 'Not started';
+  const pair = (t, d, warn = false) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { class: warn ? 'cl-warn' : '', text: d }));
+  $('[data-o="facts"]').replaceChildren(pair('Age group', a.age || 'Not given'), pair('Notices most', opt('focus', a.focus)), pair('Safety', told.length ? told.join('\n') : 'None ticked', told.length > 0),
+    pair('Consultation', b ? `${bookingText(b)}, ${cityOf(b.clinic)}${b.by === 'patient' ? ' (booked by the patient)' : ''}` : 'Not booked'), pair('Plan', planWords), pair('Scan', `${have().length} of ${VIEWS.length} angles`));
+}
+
+// THE PLAN. Its fields are part of the review form. While planAuto is on, they follow the grading (suggestPlan in data/plan.js).
+let planAuto = true, planAlign = null, frontImg = null, alignFor = '', previewTimer = 0, packagesCache = [];
+const F = (n) => form.elements[n];
+const linesOf = (n) => F(n).value.split('\n').map((x) => x.trim()).filter(Boolean);
+function putPlan(p) {
+  F('p-age').value = p.age; for (const l of FINDINGS) F(`p-tx-${l.id}`).value = p.tx[l.id].join('\n');
+  F('p-schedule').value = p.schedule.join('\n'); F('p-price').value = p.price; F('p-value').value = p.value; F('p-includes').value = p.includes.join('\n'); F('p-pay').value = p.pay;
+  F('p-shape').value = p.shape.join('\n'); F('p-am').value = p.am.join('\n'); F('p-pm').value = p.pm.join('\n'); F('p-skintx').value = p.skinTx.join('\n');
+  fitAll();
+}
+// Each box of the plan grows with what is in it, so no line is hidden behind a scroll inside it.
+const fit = (t) => { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+const fitAll = () => { for (const t of $$('[data-l="form"] textarea')) fit(t); };
+function fillPlan(now) {
+  const age = F('p-age').value || (typeof cur?.answers?.age === 'string' ? cur.answers.age : ''), shape = F('p-shape').value, pay = F('p-pay').value;
+  const p = suggestPlan({ grades: now.grades, level: now.level, flags: now.flags, skin: now.skin, age, packages: packagesCache });
+  putPlan({ ...p, shape: shape.split('\n').filter(Boolean), pay: pay || p.pay }); // the facial shape and the payment are only ever typed or chosen
+}
+function readPlan(now = readReview()) {
+  return cleanPlan({ age: F('p-age').value, skin: now.skin, tx: Object.fromEntries(FINDINGS.map((l) => [l.id, linesOf(`p-tx-${l.id}`)])), schedule: linesOf('p-schedule'), price: F('p-price').value,
+    value: F('p-value').value, includes: linesOf('p-includes'), pay: F('p-pay').value, shape: linesOf('p-shape'), am: linesOf('p-am'), pm: linesOf('p-pm'), skinTx: linesOf('p-skintx'), align: planAlign });
+}
+const today = () => isoOf(new Date());
+const docOf = (now, plan, pk = packagesCache) => planDocument({ rec: cur, review: { grades: now.grades, level: now.level, by: now.by }, plan, packages: pk, date: today(), clinicName: cityOf(cur.booking?.clinic || cur.clinic) });
+function drawPlanSum(now) {
+  const has = reviewed(cur) || Object.keys(now.grades).length > 0 || form.elements.level.value !== 'auto';
+  $('[data-l="con"]').textContent = has ? (levelName(now.level) || `Level ${now.level}`) : 'Not graded yet'; $('[data-l="con"]').classList.toggle('off', !has);
+  $('[data-l="con-k"]').textContent = dirty ? 'The plan, not saved yet' : reviewed(cur) ? (cur.review.share ? 'The plan, saved and shared' : 'The plan, saved') : 'The plan';
+  $('[data-l="line"]').textContent = planAuto ? 'Filled in from your grading, and kept in step with it. Change any line to make it yours: one item per line.' : 'Your own version. One item per line.';
+  const notes = skinPlan(now.grades, now.skin, now.flags).notes;
+  $('[data-l="notes"]').replaceChildren(...notes.map((t) => el('li', { text: t }))); $('[data-l="notes"]').hidden = !notes.length;
+}
+// The preview of what the patient will see, redrawn a moment after the last change.
+function queuePreview() { clearTimeout(previewTimer); if (tabsCtl?.current()?.id !== 'cl-t-plan') return; previewTimer = setTimeout(drawPreview, 160); }
+function drawPreview() { if (!cur) return; const now = readReview(); renderPlan($('[data-l="doc"]'), docOf(now, readPlan(now)), planAlign ? frontImg : null); }
+// Opening the Plan tab: the packages (staff only), and the front photo, with the eyes and chin found on it so the face map lines up.
+async function enterPlan() {
+  if (!cur) return;
+  const id = cur.id; requestAnimationFrame(fitAll);
+  if (!packagesCache.length) { try { packagesCache = await store.packages(); } catch (e) { oops(e); } if (planAuto && cur?.id === id) { sync(); } }
+  drawPreview();
+  if (alignFor === id || !photos.front) return;
+  alignFor = id; const img = await loadImage(photos.front); if (cur?.id !== id || !img) return;
+  frontImg = img;
+  if (!planAlign) {
+    const det = await loadDetector(), r = det ? await det.still(img) : null;
+    if (cur?.id !== id) return;
+    if (r?.found && r.points.length >= 68) {
+      const mid = (a, b) => { const pts = r.points.slice(a, b); return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]; };
+      const found = [mid(36, 42), mid(42, 48), r.points[8]]; planAlign = cleanPlan({ align: found }).align;
+    }
+  }
+  drawPreview();
+}
+async function savePdf(btn) {
+  if (!cur || btn.hasAttribute('aria-busy')) return;
+  btn.setAttribute('aria-busy', 'true');
+  try { const now = readReview(), doc = docOf(now, readPlan(now)); await givePdf(await planPdf(doc, planAlign ? frontImg : null), pdfName(doc)); }
+  catch (e) { oops(e); } finally { btn.removeAttribute('aria-busy'); }
+}
+
+// THE CONSULTATION. Clinic, then a day in the next 30 (closed days cannot be chosen), then a time inside that day's hours.
+const bform = $('[data-b="form"]');
+let changing = false, clinicSeg = null;
+const nextDays = () => { const t = new Date(); return Array.from({ length: 30 }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + i + 1)); };
+const bClinic = () => $('input[name="b-clinic"]:checked', bform)?.value || '';
+const bDay = () => $('input[name="b-day"]:checked', bform)?.value || '';
+const bTime = () => $('input[name="b-time"]:checked', bform)?.value || '';
+function drawDays(keep = '') {
+  const clinic = bClinic(), days = nextDays();
+  $('[data-b="days"]').replaceChildren(...Array.from({ length: days[0].getDay() }, () => el('i', { 'aria-hidden': 'true' })), ...days.map((d, i) => {
+    const iso = isoOf(d), open = slotsFor(clinic, iso).length > 0;
+    return el('label', null, el('input', { type: 'radio', name: 'b-day', value: iso, disabled: !open, checked: open && iso === keep, 'aria-label': `${fLong.format(d)}${open ? '' : ', closed'}` }),
+      el('span', null, i === 0 || d.getDate() === 1 ? el('small', { text: fMonth.format(d).replace('.', '') }) : null, String(d.getDate())));
+  }));
+  for (const a of $$('[data-cal]')) a.hidden = a.dataset.cal !== clinic;
+  drawTimes('');
+}
+function drawTimes(keep = '', play = false) {
+  const slots = slotsFor(bClinic(), bDay());
+  $('[data-b="times"]').replaceChildren(...slots.map((t) => el('label', null, el('input', { type: 'radio', name: 'b-time', value: t, checked: t === keep }), el('span', { text: clock(t) }))));
+  $('[data-b="pick"]').hidden = slots.length > 0; $('[data-b="err"]').textContent = '';
+  if (play) stagger($('[data-b="times"]'), { step: 22, y: 10 });
+}
+// fresh: start the form again from the record (another check-in, or a change from another tab). Otherwise leave what is being chosen alone.
+function drawBooking(fresh) {
+  const b = cur.booking && dateOf(cur.booking.date) ? cur.booking : null;
+  if (fresh) changing = false;
+  $('[data-b="done"]').hidden = !b; bform.hidden = !!b && !changing; $('[data-b="keep"]').hidden = !b;
+  $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
+  $('[data-s="booked"]').hidden = !b;
+  if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''; }
+  if (fresh || !bClinic()) {
+    const clinic = clinicOf(b?.clinic || cur.clinic)?.id || clinics[0].id;
+    $(`input[name="b-clinic"][value="${clinic}"]`, bform).checked = true; clinicSeg?.update();
+    drawDays(b?.date || ''); if (b && bDay()) drawTimes(b.time);
+  }
+}
+async function writeBooking(booking) {
+  mine = true;
+  try {
+    cur = await store.saveBooking(cur.id, booking);
+    changing = false; clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); return true;
+  } catch (e) { oops(e); return false; } finally { mine = false; }
+}
+function wireBooking() {
+  clinicSeg = bindIndicator($('[data-b="clinics"]'));
+  bform.addEventListener('change', (e) => { if (e.target.name === 'b-clinic') drawDays(bDay()); else if (e.target.name === 'b-day') drawTimes(bTime(), true); else $('[data-b="err"]').textContent = ''; });
+  bform.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!cur) return;
+    const booking = { clinic: bClinic(), date: bDay(), time: bTime() };
+    if (!slotsFor(booking.clinic, booking.date).includes(booking.time)) { $('[data-b="err"]').textContent = booking.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake($(booking.date ? '[data-b="times"]' : '[data-b="days"]')); return; }
+    if (await writeBooking(booking)) { const done = $('[data-b="done"]'); rise(done, 0, 18); toTabs(); focusOn(done); } // the card that takes the form's place says it is booked
+  });
+  $('[data-b="change"]').addEventListener('click', () => { changing = true; drawBooking(false); rise(bform); focusOn($('[data-b="h"]')); });
+  $('[data-b="keep"]').addEventListener('click', () => { changing = false; drawBooking(true); focusOn($('[data-b="change"]')); });
+  $('[data-b="cancel"]').addEventListener('click', async (e) => {
+    if (!(await ask({ title: 'Cancel this consultation?', text: cur?.booking ? bookingText(cur.booking) : '', yes: 'Cancel the booking', no: 'Keep it', danger: true, opener: e.currentTarget }))) return;
+    if (cur && await writeBooking(null)) { rise(bform); focusOn($('[data-b="h"]')); toast('Booking cancelled.'); }
+  });
+}
+
+// THE MENU, AND THE THINGS BEHIND A QUESTION
+async function closeSide(opener) {
+  if (dirty && !(await ask({ title: 'Sign out without saving?', text: 'Your grading on this check-in is not saved yet.', yes: 'Sign out', no: 'Stay', opener }))) return;
+  await store.signOut(); lock();
+  if (location.hash) { skipHash = false; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+  route();
+}
+async function removeThis(opener) {
+  if (!cur || !(await ask({ title: 'Remove this check-in?', text: 'It and its photos are deleted, for the patient too. This cannot be undone.', yes: 'Remove', danger: true, opener }))) return;
+  mine = true;
+  try { await store.remove(cur); } catch (e) { oops(e); return; } finally { mine = false; }
+  goInbox('The check-in was deleted.');
+}
+
+// Which tab is open, for the styles: the bar with Save sits flush to the bottom on Grade, and on a phone the patient's header is smaller once past Photos.
+function markTab() { root.dataset.tab = (tabsCtl?.current()?.id || 'cl-t-overview').replace('cl-t-', ''); }
+
+// START
+function wire() {
+  door.addEventListener('submit', async (e) => {
+    e.preventDefault(); const { email, password } = door.elements, msg = $('#cl-in-msg'), btn = $('[type="submit"]', door);
+    if (btn.hasAttribute('aria-busy')) return;
+    const wrong = (text, field) => { msg.textContent = text; shake($('.cl-fields')); field.focus(); };
+    msg.textContent = '';
+    if (!email.value.trim()) return wrong('Please add your staff email.', email);
+    if (!password.value) return wrong('Please add your password.', password);
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.signIn(email.value, password.value);
+      if (!res.ok) return wrong(res.error, password);
+      if (res.next === 'setup') await fillSetup();
+      door.reset(); showStep(res.next === 'setup' ? setupForm : codeForm);
+    } catch (err) { wrong(err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.', password); } finally { btn.removeAttribute('aria-busy'); }
+  });
+  // The code, after the password (codeForm) or to finish the first-time setup (setupForm). Right: the desk opens. Wrong: say so and stay.
+  for (const form of [codeForm, setupForm]) form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const input = form.elements.code, msg = $('.app-field-msg', form), btn = $('[type="submit"]', form);
+    if (btn.hasAttribute('aria-busy')) return;
+    const wrong = (text) => { msg.textContent = text; shake($('.cl-fields', form)); input.select(); input.focus(); };
+    msg.textContent = ''; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.checkCode(input.value, form === setupForm ? setupId : null);
+      if (!res.ok) return wrong(res.error);
+      form.reset(); setupId = null; opened = trusted = true; try { sessionStorage.setItem(DOOR, '1'); } catch {}
+      if (form === setupForm) toast('Two-step sign-in is on.');
+      await route();
+    } catch (err) { wrong(err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'); } finally { btn.removeAttribute('aria-busy'); }
+  });
+  // Typing a code: digits only, shown as 123 456, and it sends itself at the sixth digit.
+  for (const input of [codeForm.elements.code, setupForm.elements.code]) input.addEventListener('input', () => {
+    const d = input.value.replace(/\D/g, '').slice(0, 6); input.value = d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d;
+    if (d.length === 6) input.form.requestSubmit();
+  });
+  for (const b of $$('[data-cl-act="restart"]')) b.addEventListener('click', async () => {
+    await store.signOut(); for (const f of [codeForm, setupForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } showDoor();
+  });
+  $('[data-cl-act="copy-key"]').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(($('#cl-qr-key').textContent || '').replace(/\s+/g, '')); toast('Key copied.'); } catch { toast('Could not copy. Please type the key instead.'); }
+  });
+  afterClose($('#cl-menu'), (v) => { if (v === 'close') closeSide(menuBtn); });
+  $('[data-p="more"]').addEventListener('click', (e) => openSheet($('#cl-more'), { opener: e.currentTarget }));
+  afterClose($('#cl-more'), (v) => { if (v === 'remove') removeThis($('[data-p="more"]')); });
+  tabsCtl = tabs($('#cl-tabs'), { onChange: (tab) => { markTab(); toTabs(); if (tab.id === 'cl-t-answers' && cur) drawResult(); if (tab.id === 'cl-t-grade') levelSeg?.update(); if (tab.id === 'cl-t-plan') enterPlan(); if (tab.id === 'cl-t-overview') drawOverview(); } }); markTab();
+  wireInbox(); wireViewer(); wireReview(); wireBooking();
+
+  // Leaving a check-in with grading that is not saved asks first.
+  addEventListener('hashchange', async () => {
+    if (skipHash) { skipHash = false; at = location.hash; return; }
+    if (cur && dirty && wanted() !== cur.id) {
+      const target = location.hash || '#inbox';
+      skipHash = true; location.hash = at; // stay here while the question is open
+      if (await ask({ title: 'Leave without saving?', text: 'Your grading on this check-in is not saved yet.', yes: 'Leave', no: 'Stay' })) { dirty = false; location.hash = target; }
+      return;
+    }
+    if (cur && wanted() !== cur.id) dirty = false;
+    route();
+  });
+  addEventListener('beforeunload', (e) => { if (dirty && cur) { e.preventDefault(); e.returnValue = ''; } });
+
+  // A check-in that arrives, or that someone else on staff changes, shows without a reload.
+  let queued = false;
+  store.onChange((c) => {
+    if (c.type === 'signout') { if (opened) { lock(); showDoor(); $('#cl-in-msg').textContent = 'You have been signed out. Please sign in again.'; } return; }
+    if (!opened || mine) return;
+    if (!queued) { queued = true; setTimeout(() => { queued = false; if (screen === 'desk') drawInbox(); }, 40); }
+    if (!cur) return;
+    if (c.id !== cur.id) return;
+    if (c.type === 'remove') { goInbox('That check-in was removed.'); return; }
+    if (dirty && c.type === 'put') stale.hidden = false; else openPatient(cur.id, true);
+  });
+}
+
+if (root) { wire(); route(); }

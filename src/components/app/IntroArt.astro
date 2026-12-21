@@ -1,0 +1,74 @@
+---
+// The picture on one opening card of the LVL app (pages/app/index.astro; a small sample is in pages/app/kit.astro).
+// The layer's own model photo in a tall arch, a hairline gold frame that draws itself round it, and a few marks placed on that woman's face:
+//   ligaments  one fine teal line down the cheek and back along the jaw, like a sling, with three small ring pegs
+//   volume     soft warm light where a face is fuller (upper cheek, cheek, beside the chin) and one fine line along the lower edge of the cheek
+//   lift       three fine arrows up the jaw, the cheek and the temple; the jaw arrow rises away from a faint dotted line, where the jaw sat before
+// Every mark lies on skin: none touches an eye, the hairline or the empty backdrop, at rest or at the top of its drift.
+// The look and the motion are in styles/app-patient.css (INTRO ART). The size comes from the page: --aw and --ah on a parent.
+// The photos are tools/build_model.py's intro-*.webp, 1160 x 1450. The marks are drawn in the 740 x 925 units of the same crop
+// (viewBox), and the lights are placed in percent of the photo, so both stay on the face at every size.
+// Decoration only: the words beside it say everything, so it is hidden from screen readers.
+//   layer  'ligaments' | 'volume' | 'lift'
+//   first  true for the card that shows first: its photo is fetched at once, the others when they are near
+import { arrows, curveOf } from '../../data/intro-art.js';
+const { layer, first = false } = Astro.props;
+const sling = 'M352,354 C346,376 338,394 330,414 C314,452 292,496 286,530 C282,554 290,572 306,578 C330,586 362,570 384,554 C402,541 418,525 430,508';
+const pegs = [[330, 414, '.46s'], [306, 578, '.8s'], [430, 508, '1.24s']]; // where the line passes, and when it gets there
+// The three arrows are in data/intro-art.js. Each line fades in along its curve, from its tail (ends: the two ends of the curve, for that fade).
+// The head's ride along the curve is keyframes in app-patient.css (pt-art-jaw, -cheek, -brow), made from the same curves by tools/intro_heads.mjs.
+const ends = (pts) => ({ x1: pts[0][0], y1: pts[0][1], x2: pts[3][0], y2: pts[3][1] });
+const head = 'M-14,-9 L0,0 L-14,9';
+// Where the jaw sat before: a dotted line a little under the jaw. It starts on the neck (the neck's edge is near x 276 there; left of it is
+// empty backdrop) and comes in from nothing, and it fades out again before the head of the jaw arrow.
+const was = 'M290,622 C330,617 366,598 396,564 C416,541 431,519 441,498';
+// The lower edge of the cheek: close under its fullness at the front, then a long, flatter rise toward the ear. Not an arc round the cheek's light.
+const cheekEdge = 'M256,498 C278,537 344,534 398,440';
+---
+<div class="pt-art" data-art={layer} aria-hidden="true">
+  <div class="pt-art-panel"><div class="pt-art-stage">
+    <img src={`/img/model/intro-${layer}.webp`} width="1160" height="1450" alt="" decoding="async" loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} draggable="false" />
+    {layer === 'ligaments' && <>
+      <i class="pt-art-glint" style="--x: 44.6%; --y: 44.76%"></i>
+      <svg class="pt-art-marks" viewBox="0 0 740 925" focusable="false">
+        <defs>
+          <linearGradient id="pt-art-lig" gradientUnits="userSpaceOnUse" x1="0" y1="352" x2="0" y2="404"><stop offset="0" stop-color="#416372" stop-opacity="0" /><stop offset="1" stop-color="#416372" /></linearGradient>
+          <linearGradient id="pt-art-lig-u" gradientUnits="userSpaceOnUse" x1="0" y1="352" x2="0" y2="404"><stop offset="0" stop-color="#f9f2e9" stop-opacity="0" /><stop offset="1" stop-color="#f9f2e9" stop-opacity=".5" /></linearGradient>
+        </defs>
+        <path class="ln-u d" pathLength="1" style="--dur: 1.5s" stroke="url(#pt-art-lig-u)" d={sling} />
+        <path class="ln d" pathLength="1" style="--dur: 1.5s" stroke="url(#pt-art-lig)" d={sling} />
+        {pegs.map(([x, y, t]) => <g class="peg pop" style={`--t: ${t}`}><circle class="halo" cx={x} cy={y} r="10.6" /><circle class="ring" cx={x} cy={y} r="8" /><circle class="dot" cx={x} cy={y} r="2.4" /></g>)}
+      </svg>
+    </>}
+    {layer === 'volume' && <>
+      <i class="pt-art-light breathe" style="--x: 40.6%; --y: 48%; --w: 25%"></i>
+      <i class="pt-art-light soft" style="--x: 31.6%; --y: 44.6%; --w: 16.5%; --ar: 1.9; --r: 14deg; --t: .25s"></i>
+      <i class="pt-art-light soft" style="--x: 31.8%; --y: 63.4%; --w: 16%; --ar: 1.55; --r: -9deg; --t: .5s"></i>
+      <svg class="pt-art-marks" viewBox="0 0 740 925" focusable="false">
+        <defs><linearGradient id="pt-art-vol" gradientUnits="userSpaceOnUse" x1="256" y1="498" x2="398" y2="440"><stop offset="0" stop-color="#fff6e2" stop-opacity="0" /><stop offset=".3" stop-color="#fff6e2" stop-opacity=".95" /><stop offset=".7" stop-color="#fff6e2" stop-opacity=".95" /><stop offset="1" stop-color="#fff6e2" stop-opacity="0" /></linearGradient></defs>
+        <path class="curve d" pathLength="1" style="--t: .7s; --dur: 1.2s" stroke="url(#pt-art-vol)" d={cheekEdge} />
+      </svg>
+    </>}
+    {layer === 'lift' && <>
+      <svg class="pt-art-marks" viewBox="0 0 740 925" focusable="false">
+        <defs><linearGradient id="pt-art-was" gradientUnits="userSpaceOnUse" x1="290" y1="622" x2="441" y2="498"><stop offset="0" stop-color="#fff8ea" stop-opacity="0" /><stop offset=".22" stop-color="#fff8ea" /><stop offset=".72" stop-color="#fff8ea" /><stop offset="1" stop-color="#fff8ea" stop-opacity="0" /></linearGradient></defs>
+        <path class="was fade" stroke="url(#pt-art-was)" d={was} />
+      </svg>
+      <svg class="pt-art-marks rise" viewBox="0 0 740 925" focusable="false">
+        <defs>{arrows.map(({ name, pts }) => <>
+          <linearGradient id={`pt-art-${name}`} gradientUnits="userSpaceOnUse" {...ends(pts)}><stop offset="0" stop-color="#fffaf0" stop-opacity="0" /><stop offset=".38" stop-color="#fffaf0" stop-opacity=".9" /><stop offset="1" stop-color="#fffaf0" /></linearGradient>
+          <linearGradient id={`pt-art-${name}-u`} gradientUnits="userSpaceOnUse" {...ends(pts)}><stop offset="0" stop-color="#2a190b" stop-opacity="0" /><stop offset=".4" stop-color="#2a190b" stop-opacity=".3" /><stop offset="1" stop-color="#2a190b" stop-opacity=".36" /></linearGradient>
+          <linearGradient id={`pt-art-${name}-g`} gradientUnits="userSpaceOnUse" {...ends(pts)}><stop offset=".08" stop-color="#fffaf0" stop-opacity="0" /><stop offset=".45" stop-color="#fffaf0" /><stop offset=".7" stop-color="#fffaf0" /><stop offset=".96" stop-color="#fffaf0" stop-opacity="0" /></linearGradient>
+        </>)}</defs>
+        {arrows.map(({ name, pts, t, dur }) => <g style={`--t: ${t}; --dur: ${dur}`}>
+          <path class="glow wide d" pathLength="1" stroke={`url(#pt-art-${name}-g)`} d={curveOf(pts)} />
+          <path class="glow d" pathLength="1" stroke={`url(#pt-art-${name}-g)`} d={curveOf(pts)} />
+          <path class="case d" pathLength="1" stroke={`url(#pt-art-${name}-u)`} d={curveOf(pts)} />
+          <path class="line d" pathLength="1" stroke={`url(#pt-art-${name})`} d={curveOf(pts)} />
+          <g class={`head ${name}`}><path class="case" d={head} /><path class="line" d={head} /></g>
+        </g>)}
+      </svg>
+    </>}
+  </div></div>
+  <svg class="pt-art-frame" viewBox="0 0 424 660" preserveAspectRatio="xMidYMin slice" focusable="false"><path pathLength="1" d="M3,660 V212 A209,209 0 0 1 421,212 V660" /></svg>
+</div>

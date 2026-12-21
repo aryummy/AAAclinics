@@ -5,8 +5,31 @@ dist/
 .vercel/
 .DS_Store
 
+# the iPhone app: what is built or copied in each time (npm run app:ios). The Xcode project itself, ios/, is kept
+app-web/
+ios/build/
+ios/build-phone/
+ios/build-apple/
+ios/build-release/
+ios/DerivedData/
+ios/App/Pods/
+ios/App/build/
+ios/App/output/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/capacitor-cordova-ios-plugins/
+xcuserdata/
+*.xcuserstate
+
 # kept on the Mac only, because this repository is public:
 # the owner's private checklist, working research (licensed stock originals, films, copies of the old site)
 OWNER-CHECKLIST.md
 research/
 unused/
+
+# the clinic's package prices, added to the database by hand (supabase/private/packages.sql)
+supabase/private/
+
+# App Store screenshot work (made-up people only), kept out of the public repo
+app-store-shots/

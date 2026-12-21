@@ -1,0 +1,19 @@
+---
+// Goes in the <head> of every LVL app page (slot="head" of Base.astro), and of no other page.
+// It makes the app installable from /app/ only (the manifest's scope), and before the first paint it marks <html>:
+//   data-lvl  on every LVL app page: styles/app.css swaps the website's header and menu for the app's own bar (AppBar.astro), whose mark
+//             leads home. So a browser tab shows one bar, not two. Without scripts it is never set and the website's header stays.
+//   data-app  "standalone" (opened from the home screen) or "native" (inside the iPhone app, Capacitor's shell): the footer goes as well
+//             and the page behaves like an app.
+// Data attributes, not classes: Base.astro writes <html>'s className as a whole, which would wipe a class.
+---
+<link rel="manifest" href="/app/manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="LVL" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="format-detection" content="telephone=no" />
+<script is:inline>(function () { var r = document.documentElement, c = window.Capacitor; r.setAttribute('data-lvl', ''); var n = !!(c && c.isNativePlatform && c.isNativePlatform()), s = false;
+  try { s = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+  if (n || s) { r.setAttribute('data-app', n ? 'native' : 'standalone');
+    try { var v = Number(localStorage.getItem('aaa-sat-' + (innerWidth > innerHeight ? 'l' : 'p'))); if (v > 0) r.style.setProperty('--sat', v + 'px'); } catch (e) {} } })();</script>

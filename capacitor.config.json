@@ -1,0 +1,13 @@
+{
+  "appId": "com.aaaclinics.lvl",
+  "appName": "AAA Clinics LVL",
+  "webDir": "app-web",
+  "backgroundColor": "#f0e6da",
+  "server": {
+    "appStartPath": "/app/index.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f0e6da"
+  }
+}

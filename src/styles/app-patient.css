@@ -1,0 +1,342 @@
+/* LVL app, PATIENT SIDE ONLY. Imported by pages/app/index.astro, and by pages/app/kit.astro for its sample of the intro art (.pt-art).
+   Every rule sits under .pt or starts with pt-, so nothing reaches the clinic side or the website. The shared pieces (.app-*) are in styles/app.css and are used as they are.
+   A phone is one column. From 900px (an iPad held sideways) every screen is two panes, or a wide card, never a stretched phone column.
+   Movement here is transform and opacity only (the fine lines of the intro art draw themselves, which repaints only their own small layer), and stops under "reduce motion". */
+.pt-top-note { margin: var(--a3) var(--gut) 0; max-width: 560px; align-self: center; }
+.pt-mid { align-self: center; }
+.pt .app-actions > .pt-mid { flex: 0 0 auto; }
+/* Once the clinic shares a plan the result has three buttons, which run off a phone's width in one row: stack them there. */
+@media (max-width: 639px) {
+  .pt [data-screen='result'] .app-actions:has([data-s='plan-btn']:not([hidden])) { flex-direction: column; align-items: stretch; gap: var(--a2); padding-top: var(--a4); }
+  .pt [data-screen='result'] .app-actions:has([data-s='plan-btn']:not([hidden])) > .app-btn { flex: none; }
+}
+.pt fieldset { width: 100%; }
+@media (max-width: 899px) { .pt .pt-wide-only { display: none !important; } }
+@media (min-width: 900px) { .pt .pt-narrow-only { display: none !important; } .pt .app-screen.wide.center .app-split { align-items: center; } }
+@media (max-width: 899px) { .pt .app-split { gap: var(--a5); } }
+
+/* The top bar waits while the splash plays: the mark is the only thing on the first screen. */
+.pt .app-top { transition: opacity var(--d-3) var(--e-out); }
+.pt:not([data-at]) .app-top, .pt[data-at='splash'] .app-top { opacity: 0; visibility: hidden; }
+
+/* Inside the iPhone app the splash takes over from the launch picture, so the mark is where that picture has it: the middle of the whole
+   screen, 144 points across (ios/App/App/Base.lproj/LaunchScreen.storyboard and the cover in SceneDelegate.swift), and it does not animate in:
+   it is already there. Only the line and the word arrive. Change the size in all three places (and tools/build_app_icons.mjs) or not at all. */
+html[data-app='native'] .pt .app-splash { position: fixed; inset: 0; z-index: 5; display: block; min-height: 0; padding: 0; }
+html[data-app='native'] .pt .app-splash-mark { position: absolute; left: 50%; top: 50%; width: 144px; transform: translate(-50%, -50%); animation: none; }
+html[data-app='native'] .pt .app-splash-mark .logo { display: block; }
+html[data-app='native'] .pt .app-splash-line { position: absolute; left: 50%; top: calc(50% + 58px); margin-left: -36px; }
+html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; right: 0; top: calc(50% + 84px); margin: 0; }
+
+/* The two quiet links under the intro and the sign-in screen: one line, set apart from the buttons. */
+.pt-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 var(--a3); margin-top: var(--a4); padding: 0 var(--gut) max(var(--a3), calc(var(--safe-b) + 4px)); font-size: .9rem; }
+.pt .app-body .pt-foot { padding: 0; margin-top: 0; }
+.pt-foot .app-link { color: var(--fg-2); font-weight: 500; }
+.pt-foot i { width: 3px; height: 3px; border-radius: 50%; background: var(--fg-2); opacity: .7; }
+
+/* Intro. A phone: the layer's photo in a tall arch, with the words on its faded foot. A tablet held sideways: the arch beside the words, both large.
+   A tablet held upright: the phone's stack, larger. The pager runs to both edges of the screen (the body's side padding is given to each card
+   instead), so a card being swiped leaves at the edge of the glass and not at a line 20px in from it.
+   The arch takes the height that is left on the screen, so no band stands empty over it and nothing scrolls: --fit is the screen less the clock
+   and home-bar areas, and --rest is everything else on the screen (the bar, the words, the dots, the buttons and the two links: measured, plus 8px to spare,
+   6px on a short phone, so a line that sets a pixel taller on another device still does not make the screen scroll).
+   --pt-vh is the small viewport height where the browser has one; 100vh before that (iOS 15.0 to 15.3). A custom property cannot fall back
+   by being written twice, so it is set under @supports. */
+.pt { --pt-vh: 100vh; } @supports (height: 100svh) { .pt { --pt-vh: 100svh; } }
+.pt [data-screen='intro'] .app-body { justify-content: center; gap: var(--a2); max-width: none; padding: var(--a2) 0 0; }
+.pt [data-screen='intro'] .app-actions { padding-top: var(--a1); padding-bottom: var(--a2); position: static; background: none; }
+.pt [data-screen='intro'] .app-page { --lap: 52px; --rest: 306px; --fit: calc(var(--pt-vh) - var(--safe-t) - max(var(--a3), var(--safe-b) + 4px)); --wide: min(100vw - var(--gut) * 2, 464px);
+  --ah: clamp(200px, var(--fit) - var(--rest), var(--wide) * 1.42); --aw: min(var(--wide), var(--ah) / 1.1); gap: 0; padding: 0 max(var(--gut), env(safe-area-inset-right, 0px)) 0 max(var(--gut), env(safe-area-inset-left, 0px)); }
+.pt-intro-words { position: relative; z-index: 1; display: grid; gap: var(--a2); justify-items: center; margin-top: calc(var(--lap, 0px) * -1); } /* the verb and the top of the name sit on the photo's foot, which is plain page colour by then */
+.pt-intro-words > :nth-child(2) { --i: 1; } .pt-intro-words > :nth-child(3) { --i: 2; }
+/* A short phone: the face is shown closer and higher with a shorter fade, so the marks keep their size and the ones on the jaw stay clear of the fade; the links sit nearer the buttons. */
+@media (max-width: 899px) and (max-height: 700px) { .pt [data-screen='intro'] .app-page { --rest: 292px; } .pt [data-screen='intro'] .pt-art { --zoom: 1.1; --fade: 13%; --fy: .62; } .pt [data-screen='intro'] .pt-foot { margin-top: var(--a1); } }
+@media (max-width: 359px) { .pt [data-screen='intro'] .app-page { --rest: 332px; } } /* the longest line wraps here */
+@media (min-width: 700px) and (max-width: 899px) { .pt [data-screen='intro'] .app-page { --wide: min(100vw - var(--gut) * 2, 560px); } } /* room for a larger arch */
+/* A tablet held upright, the largest ones too (1024 x 1366), and any window that is taller than wide: the stack, with a larger arch and larger words.
+   Side by side is only for a screen wider than it is tall. On a tall one the arch would be a thin strip, with half the screen empty over and under it. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .pt [data-screen='intro'] .app-page { --wide: min(100vw - var(--gut) * 2, 560px); --lap: 60px; --rest: 340px; }
+  .pt-intro-words { gap: var(--a3); }
+  .pt [data-screen='intro'] .app-title { font-size: 3.4rem; line-height: 1; }
+  .pt [data-screen='intro'] .app-sub { font-size: 1.2rem; }
+  .pt [data-screen='intro'] .app-eyebrow { font-size: .9rem; }
+}
+@media (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
+  .pt [data-screen='intro'] .app-body { padding-top: var(--a3); }
+  /* The arch is never taller than 1.42 times its width, however narrow 38vw is: the gold frame is drawn for a box up to 1.55 (.pt-art holds it to that as well). */
+  .pt [data-screen='intro'] .app-page { --lap: 0px; --rest: 272px; --ah: clamp(260px, min(var(--fit) - var(--rest), 38vw * 1.42), 640px); --aw: min(var(--ah) / 1.28, 38vw); flex-direction: row; justify-content: center; gap: clamp(40px, 6vw, 96px); text-align: left; }
+  .pt-intro-words { flex: 0 1 400px; justify-items: start; gap: var(--a3); } /* room for the longest lead (Volume's, 358px at this size) on one line with some to spare; the same box on every card, so the arch does not move from card to card */
+  .pt [data-screen='intro'] .app-title { font-size: 4rem; line-height: 1; }
+  .pt [data-screen='intro'] .app-sub { font-size: 1.3rem; }
+  .pt [data-screen='intro'] .app-eyebrow { font-size: .9rem; }
+}
+
+/* INTRO ART (components/app/IntroArt.astro). The size is --aw by --ah, set by whoever holds it. Inside that box: a hairline gold frame, and
+   12/424 of the width in from it the photo's panel, a static arch (rounded corners and overflow, never an animated clip, so the photo is
+   painted once and then only moved by the compositor). The photo (.pt-art-stage, always 4:5, with the marks on it) covers the panel:
+   --fx and --fy say which part shows when it is cropped, --zoom brings the face closer, --dy lowers a head that would touch the arch.
+   The box is never taller than 1.55 times its width, whatever it is given: the frame is drawn for a box up to 660/424 (its viewBox), and on a taller
+   one its two sides would fall outside and leave a loose arc over the photo.
+   The foot fades to the page colour (::after); with --lap the last part is plain page colour, and the words sit there with their usual contrast.
+   At rest everything is drawn: that is what shows with reduced motion, without scripts, or if an animation fails. All the motion is in the block below. */
+.pt-art { --w: var(--aw, 300px); --h: min(var(--ah, 384px), var(--w) * 1.55); --in: calc(var(--w) * .0283); --pw: calc(var(--w) - var(--in) * 2); --ph: calc(var(--h) - var(--in)); --sw: calc(max(var(--pw), var(--ph) * .8) * var(--zoom, 1));
+  position: relative; flex: none; width: var(--w); height: var(--h); overflow: hidden; pointer-events: none; }
+.pt-art[data-art='ligaments'] { --fx: .47; --fy: .32; --ox: 44%; --oy: 50%; }
+.pt-art[data-art='volume'] { --fx: .45; --fy: .3; --ox: 42%; --oy: 50%; --dy: .03; --fade: 18%; } /* a shorter fade: her dark ponytail runs down into it, and a long fade over dark hair turns to grey smoke */
+.pt-art[data-art='lift'] { --fx: .44; --fy: .28; --ox: 42%; --oy: 46%; }
+.pt-art-panel { position: absolute; inset: var(--in) var(--in) 1px; overflow: hidden; border-radius: 999px 999px 0 0; background: #e8dbc9; } /* the photos' own backdrop colour, so the arch is there before the photo is */
+.pt-art-stage { position: absolute; left: calc((var(--pw) - var(--sw)) * var(--fx, .5)); top: calc((var(--ph) - var(--sw) * 1.25) * var(--fy, .3) + var(--sw) * 1.25 * var(--dy, 0)); width: var(--sw); height: calc(var(--sw) * 1.25); transform-origin: var(--ox, 50%) var(--oy, 50%); }
+.pt-art-stage > img { display: block; width: 100%; height: 100%; max-width: none; }
+.pt-art-frame { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--h) - 2px); fill: none; stroke: var(--gold); stroke-width: 1.3; stroke-opacity: .8; stroke-linecap: round; } /* drawn taller than any panel and cut at its own foot (preserveAspectRatio "slice"), 2px short of the art's, so its two ends run on under the fade and stop under its solid part */
+.pt-art-frame path { stroke-dasharray: 1 1; }
+.pt-art::after { --f: calc(100% - var(--lap, 0px)); content: ''; position: absolute; inset: auto 0 0; height: calc(var(--lap, 0px) + var(--fade, 24%));
+  background: linear-gradient(rgb(240 230 218 / 0), rgb(240 230 218 / .28) calc(var(--f) * .3), rgb(240 230 218 / .66) calc(var(--f) * .56), rgb(240 230 218 / .92) calc(var(--f) * .8), var(--bg) calc(var(--f) - 3px)) 0 0 / 100% calc(100% + 4px) no-repeat; }
+/* The fade is drawn 4px taller than its box and not repeated. Its height is rarely a whole number of screen pixels, and a repeated fade then starts
+   again in the last row: one clear row, through which the foot of the photo and of the frame showed as a hairline. The panel also stops 1px short of the foot, and the frame 2px. */
+/* The marks: SVG in the photo's 740 x 925 units. .d draws itself (pathLength 1), .pop and .fade arrive; a line over a darker or cream line of its own shape reads on any skin. */
+.pt-art-marks { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pt-art-marks .d { stroke-dasharray: 1 1; }
+.pt-art-marks .peg { transform-box: fill-box; transform-origin: 50% 50%; }
+.pt-art-marks .ln-u { stroke-width: 5.2; } .pt-art-marks .ln { stroke-width: 2.1; }
+.pt-art-marks .ring { stroke: var(--app-blue); stroke-width: 1.9; fill: #fcf7ee; } .pt-art-marks .halo { stroke: #fcf7ee; stroke-opacity: .6; stroke-width: 1.3; } .pt-art-marks .dot { fill: var(--app-blue); stroke: none; }
+.pt-art-marks .curve { stroke-width: 1.8; }
+.pt-art-marks .was { stroke-width: 2.6; stroke-dasharray: .1 9.5; opacity: .62; }
+.pt-art-marks .glow { stroke-width: 9; stroke-opacity: .07; } .pt-art-marks .glow.wide { stroke-width: 19; stroke-opacity: .045; } /* a soft light under each arrow, in two steps so it has no edge; it is gone before the head (its own gradient) */
+.pt-art-marks .case { stroke-width: 5.4; } .pt-art-marks .line { stroke-width: 2.6; }
+.pt-art-marks .head .case { stroke: #2a190b; stroke-opacity: .34; } .pt-art-marks .head .line { stroke: #fffaf0; }
+.pt-art-marks .head.jaw { transform: translate(438px, 476px) rotate(-62.3deg); } .pt-art-marks .head.cheek { transform: translate(384px, 332px) rotate(-76.7deg); } .pt-art-marks .head.brow { transform: translate(344px, 222px) rotate(-88.3deg); }
+/* Volume's light, and the small gleam behind a ligament peg: plain elements placed in percent of the photo, so their motion is the compositor's alone. */
+.pt-art-light { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: var(--ar, 1); border-radius: 50%; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); background: radial-gradient(closest-side, rgb(255 250 236 / .92), rgb(255 240 208 / .58) 32%, rgb(255 230 184 / .22) 64%, rgb(255 222 164 / 0)); }
+.pt-art-light.soft { opacity: .62; } /* the two small ones: fullness, not a spot of light */
+.pt-art-glint { position: absolute; left: var(--x); top: var(--y); width: 9%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(255 251 242 / .95), rgb(255 246 230 / .42) 46%, rgb(255 246 230 / 0)); opacity: 0; }
+/* Until its photo has arrived (.wait, set and taken off by scripts/app/patient.js; never set without scripts) a card holds its marks back,
+   so nothing is drawn on an empty arch, and their arrival starts when the photo is there. The frame and the words do not wait. */
+.pt-art.wait :is(.pt-art-marks, .pt-art-light, .pt-art-glint) { visibility: hidden; }
+.pt-art.wait :is(.pt-art-marks, .pt-art-marks *, .pt-art-light, .pt-art-glint) { animation: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  /* A card that is not the current one (the pager marks it aria-hidden) keeps its photo, a touch closer, and holds back the frame, the marks and
+     the words; they let go softly as it leaves. Without the pager no card is marked, so every card is simply complete. */
+  .app-page[aria-hidden='true'] .pt-art-stage { transform: scale(1.07); transition: transform .7s var(--e-out); }
+  .app-page[aria-hidden='true'] :is(.pt-art-frame, .pt-art-marks, .pt-art-light) { opacity: 0; transition: opacity .3s ease-out; }
+  .app-page[aria-hidden='true'] .pt-intro-words > * { opacity: 0; transform: translate3d(0, 10px, 0); transition: opacity .2s ease-out, transform .2s ease-out; }
+  /* The current card (.on, from the pager) plays its arrival: named animations, so they start when the card becomes current, start again each
+     time it does, and for the first card start when its screen is shown (it is .on while the screen is still hidden, and nothing runs in there). */
+  .app-page.on .pt-art-stage { animation: pt-art-settle 2.6s cubic-bezier(.16, 1, .3, 1) both; }
+  .app-page.on .pt-art-frame path { animation: pt-art-draw 1.7s var(--e-in-out) .15s both; }
+  .app-page.on .pt-art-marks { will-change: transform; } /* a layer of its own while it draws, so the photo under it is not painted again */
+  .app-page.on .pt-art-light.breathe { will-change: transform, opacity; } /* and one for the light that breathes: without it Chrome paints the light again on every frame */
+  .app-page.on .pt-art-marks .d { animation: pt-art-draw var(--dur, .8s) var(--e-in-out) calc(var(--t, 0s) + .5s) both; }
+  .app-page.on .pt-art-marks .pop { animation: pt-art-pop .55s var(--e-spring) calc(var(--t, 0s) + .5s) both; }
+  .app-page.on .pt-art-marks .fade { animation: pt-art-fade .9s var(--e-out) calc(var(--t, 0s) + .3s) both; }
+  .app-page.on .pt-art-marks .head.jaw { animation: pt-art-jaw var(--dur) linear calc(var(--t, 0s) + .5s) both; }
+  .app-page.on .pt-art-marks .head.cheek { animation: pt-art-cheek var(--dur) linear calc(var(--t, 0s) + .5s) both; }
+  .app-page.on .pt-art-marks .head.brow { animation: pt-art-brow var(--dur) linear calc(var(--t, 0s) + .5s) both; }
+  .app-page.on .pt-art-light { animation: pt-art-bloom 1.3s var(--e-out) calc(var(--t, 0s) + .45s) both; }
+  .app-page.on .pt-intro-words > * { animation: pt-art-word .7s var(--e-out) calc(var(--i, 0) * 90ms + 140ms) both; }
+  /* One quiet motion stays on each card: a gleam behind the cheek peg, the cheek's light breathing, the arrows drifting up. */
+  .app-page.on .pt-art-glint { animation: pt-art-gleam 5.2s var(--e-in-out) 2.6s infinite; }
+  .app-page.on .pt-art-light.breathe { animation: pt-art-bloom 1.3s var(--e-out) calc(var(--t, 0s) + .45s) both, pt-art-breathe 3.8s var(--e-in-out) 2.4s infinite alternate; }
+  .app-page.on .pt-art-marks.rise { animation: pt-art-rise 3.6s var(--e-in-out) 2.8s infinite alternate; }
+}
+@keyframes pt-art-settle { from { transform: scale(1.07); } }
+@keyframes pt-art-draw { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } }
+@keyframes pt-art-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes pt-art-fade { from { opacity: 0; } }
+@keyframes pt-art-bloom { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(.5); } }
+@keyframes pt-art-breathe { to { opacity: .72; transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(1.07); } }
+@keyframes pt-art-gleam { 0%, 55%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.7); } 28% { opacity: .85; transform: translate(-50%, -50%) scale(1.1); } }
+@keyframes pt-art-rise { to { transform: translate3d(0, -.7%, 0); } }
+@keyframes pt-art-word { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+/* The arrow heads ride the tip of their line as it draws, and stay hidden until the line has a visible length. Made by tools/intro_heads.mjs from
+   the three curves in data/intro-art.js, with the line's easing worked in (so they run "linear"): change a curve and these must be made again. */
+@keyframes pt-art-jaw { 0% { opacity: 0; transform: translate(250.3px, 592px) rotate(-0.1deg) scale(.6); } 12% { transform: translate(253.3px, 592px) rotate(-1deg) scale(.6); } 24% { transform: translate(265.1px, 591.4px) rotate(-4.6deg) scale(.6); } 34% { opacity: 0; transform: translate(286.4px, 588.5px) rotate(-10.7deg) scale(.6); } 42% { transform: translate(316.7px, 580.4px) rotate(-19.1deg) scale(.85); } 50% { opacity: 1; transform: translate(360px, 559.9px) rotate(-31.7deg); } 58% { transform: translate(397.9px, 530.2px) rotate(-44.5deg); } 66% { transform: translate(418.5px, 506.7px) rotate(-52.8deg); } 76% { transform: translate(430.7px, 488.8px) rotate(-58.5deg); } 88% { transform: translate(436.7px, 478.4px) rotate(-61.6deg); } 100% { transform: translate(438px, 476px) rotate(-62.3deg); } }
+@keyframes pt-art-cheek { 0% { opacity: 0; transform: translate(270.2px, 479.9px) rotate(-19.9deg) scale(.6); } 12% { transform: translate(272.5px, 479.1px) rotate(-21.1deg) scale(.6); } 24% { transform: translate(281.7px, 475.1px) rotate(-25.6deg) scale(.6); } 34% { opacity: 0; transform: translate(297.4px, 466.2px) rotate(-33deg) scale(.6); } 42% { transform: translate(318.2px, 450.1px) rotate(-42.4deg) scale(.85); } 50% { opacity: 1; transform: translate(344.9px, 420px) rotate(-54.3deg); } 58% { transform: translate(365.3px, 385.3px) rotate(-64.4deg); } 66% { transform: translate(375.4px, 361.2px) rotate(-70.3deg); } 76% { transform: translate(380.9px, 344px) rotate(-74.1deg); } 88% { transform: translate(383.5px, 334.3px) rotate(-76.2deg); } 100% { transform: translate(384px, 332px) rotate(-76.7deg); } }
+@keyframes pt-art-brow { 0% { opacity: 0; transform: translate(328px, 321.8px) rotate(-75.1deg) scale(.6); } 12% { transform: translate(328.4px, 320.6px) rotate(-75.2deg) scale(.6); } 24% { transform: translate(329.7px, 315.6px) rotate(-75.7deg) scale(.6); } 34% { opacity: 0; transform: translate(331.9px, 306.4px) rotate(-76.7deg) scale(.6); } 42% { transform: translate(334.9px, 293.1px) rotate(-78.1deg) scale(.85); } 50% { opacity: 1; transform: translate(338.8px, 272.3px) rotate(-80.5deg); } 58% { transform: translate(341.8px, 251.5px) rotate(-83.3deg); } 66% { transform: translate(343.1px, 237.9px) rotate(-85.4deg); } 76% { transform: translate(343.7px, 228.5px) rotate(-87.1deg); } 88% { transform: translate(344px, 223.2px) rotate(-88.1deg); } 100% { transform: translate(344px, 222px) rotate(-88.3deg); } }
+
+/* Welcome (create an account, sign in). The consent is a card to tap, like an answer. */
+.pt-consent .app-option-box { min-height: 68px; padding-block: 12px 13px; }
+.pt-consent .app-option-box strong { font-size: 1rem; }
+/* An answer card that is a tick box (the consent, "None of these") shows a square box, not a round one. */
+.pt .app-option input[type='checkbox'] + .app-option-box::after { border-radius: 9px; } .pt .app-option input[type='checkbox'] + .app-option-box { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' fill='none'%3E%3Crect x='.75' y='.75' width='24.5' height='24.5' rx='8.25' stroke='%232c1a0d' stroke-opacity='.3' stroke-width='1.5'/%3E%3C/svg%3E"); }
+@media (max-width: 899px) { .pt [data-screen='join'] .app-body { justify-content: flex-start; padding-top: clamp(var(--a3), calc((100vh - 700px) * .2), 40px); padding-bottom: var(--a3); } .pt [data-screen='join'] .app-actions { padding-top: var(--a3); } }
+@media (min-width: 900px) { .pt-welcome .app-title { font-size: 3.6rem; line-height: 1; } .pt-welcome .app-sub { font-size: 1.2rem; } .pt-welcome { gap: var(--a4); } }
+
+/* Home. The group sits in the middle of the screen; the card for a first check-in carries the drawing on a phone. */
+.pt [data-screen='home'] .app-body { padding-bottom: clamp(32px, 10vh, 120px); }
+.pt-hello { margin-block: 0 var(--a1); }
+.pt .app-hero .app-row { margin-top: var(--a2); }
+.pt-hero-art { width: 104px; margin: 0 0 var(--a4) -2px; color: var(--app-cream); }
+.pt-hero-art svg { display: block; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.pt .app-hero:not(.light) .app-draw .accent-blue { stroke: #8fb4c4; }
+.pt-side-art { display: none; }
+.pt-chev { width: 22px; height: 22px; color: var(--fg-2); }
+.pt [data-h='result'] { width: 100%; cursor: pointer; }
+.pt [data-h='result'] .app-ring { color: var(--gold); }
+@media (min-width: 900px) {
+  .pt-hero-art { display: none; }
+  .pt-side-art { display: grid; width: min(100%, 400px, 52svh); }
+  .pt-side { align-items: stretch; } .pt-side .pt-mid { align-self: flex-start; }
+  .pt [data-screen='home'] .app-hero { padding: 36px; gap: var(--a4); }
+}
+
+/* A check: the drawing, the question, one line. The layer and the count are in the top bar. */
+.pt-q-head { align-items: center; gap: var(--a3); text-align: center; }
+.pt-brief { font-size: 1rem; }
+.pt-brief .app-link { display: inline-block; min-height: 0; padding-block: 14px; margin-block: -14px; font-size: inherit; line-height: inherit; white-space: nowrap; } /* a link in the sentence: the padding keeps the touch target tall, and the margin stops it moving the line */
+.pt-q .app-option.quiet .app-option-box { min-height: 52px; }
+@media (max-width: 899px) { .pt-q .app-body { padding-top: var(--a3); padding-bottom: max(var(--a4), calc(var(--safe-b) + 6px)); justify-content: flex-start; } .pt-q .app-split { gap: var(--a4); } .pt-q-head { gap: var(--a2); }
+  .pt-q .app-option-box { min-height: 62px; padding-block: 10px 11px; } .pt-q .app-options { gap: 8px; } }
+@media (max-width: 599px) and (max-height: 760px) { .pt-q .app-option-box { min-height: 60px; padding-block: 9px 10px; } .pt-q .pt-face { width: 84px; } .pt-q .app-title { font-size: 1.8rem; } }
+@media (min-width: 900px) { .pt-q-head { align-items: flex-start; gap: var(--a4); text-align: left; } .pt-q .pt-face { width: min(208px, 25svh); margin-bottom: var(--a2); } .pt-brief { font-size: 1.0625rem; } }
+
+/* The face drawing from the self-check (components/CheckFace.astro): where to look, in the layer's own mark. The mark breathes; the face does not move. */
+.pt-face { flex: none; display: grid; place-items: center; width: 112px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fbf3e6, #ecdcc5 78%); box-shadow: 0 0 0 1px rgb(143 108 69 / .2); }
+.pt .cface { width: 74%; height: auto; overflow: visible; }
+.pt .cface .skin path { stroke: var(--fg); stroke-width: 1.4; opacity: .7; } .pt .cface .skin .faint { opacity: .28; }
+.pt .cface .mk { stroke: var(--k); color: var(--k); stroke-width: 2; animation: pt-breathe 1.9s var(--e-in-out) .7s infinite alternate; }
+.pt .cface .l { --k: #416372; } .pt .cface .v { --k: #8f6c45; } .pt .cface .i { --k: var(--fg); }
+.pt .cface .dot { fill: currentColor; stroke: none; } .pt .cface .ring { fill: #f6ead9; stroke-width: 1.6; }
+.pt .cface .wash { fill: currentColor; fill-opacity: .2; stroke-dasharray: 2.2 3.2; stroke-width: 1.4; } .pt .cface .dots { stroke-dasharray: 1.5 4; } .pt .cface .ghost { opacity: .5; stroke-dasharray: 2.5 3.5; } .pt .cface .bold { stroke-width: 2.4; }
+@keyframes pt-breathe { from { opacity: 1; } to { opacity: .42; } }
+
+/* Safety: "None of these", then eight small cards, two across. */
+.pt-flags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a2); width: 100%; }
+.pt-flags .app-tick > span { min-height: 62px; height: 100%; padding: 9px 12px 10px 48px; border-radius: var(--r-m); background: var(--app-card); box-shadow: var(--sh-1); font-size: .95rem; line-height: 1.25; }
+.pt-flags .app-tick > span::before, .pt-flags .app-tick > span::after { left: 12px; top: 50%; margin-top: -13px; }
+.pt-flags .app-tick input:checked + span { box-shadow: inset 0 0 0 2px var(--fg), var(--sh-1); }
+.pt-flags b { font-weight: 620; letter-spacing: -.005em; } .pt-flags small { font-size: .8rem; line-height: 1.25; }
+.pt-911 { align-self: flex-start; font-size: 1rem; }
+@media (max-width: 899px) { .pt [data-screen='safety'] .app-body { justify-content: flex-start; padding-top: clamp(var(--a3), calc((100vh - 700px) * .2), 40px); padding-bottom: var(--a2); } .pt [data-screen='safety'] .app-option-box { min-height: 56px; } .pt [data-screen='safety'] .app-split { gap: var(--a3); } .pt [data-screen='safety'] .app-stack { gap: var(--a3); }
+  .pt-flags .app-tick > span { min-height: 58px; } .pt [data-screen='safety'] .app-actions { padding-top: var(--a3); } }
+@media (max-width: 359px) { .pt-flags { grid-template-columns: minmax(0, 1fr); } }
+
+/* Review */
+.pt-left { justify-content: flex-start; gap: 8px; padding-inline: 0; overflow: visible; }
+.pt .pt-left .app-thumb { flex: 1 1 0; min-width: 0; width: auto; max-width: 96px; height: auto; aspect-ratio: 3 / 4; }
+@media (max-width: 899px) { .pt [data-screen='review'] .app-body { justify-content: flex-start; padding-top: clamp(var(--a3), calc((100vh - 700px) * .2), 40px); padding-bottom: var(--a2); } .pt [data-screen='review'] .app-split, .pt [data-screen='review'] .app-stack.loose { gap: var(--a3); } .pt .pt-left .app-thumb { max-width: 66px; }
+  .pt [data-screen='review'] .app-list-row { min-height: 50px; } .pt [data-screen='review'] textarea { min-height: 84px; } .pt [data-screen='review'] .app-actions { padding-top: var(--a3); } }
+.pt .app-list-row .k { flex: 1 1 auto; font-weight: 600; }
+.pt .app-list-row.tap > span:last-child { color: var(--fg-2); }
+.pt div.app-thumb { cursor: default; }
+
+/* Result: the rings and their three names, then the words (patient.js brings the words in after the rings have filled). */
+.pt-reveal { display: grid; justify-items: center; gap: var(--a4); }
+.pt-reveal .app-result { width: min(100%, 244px, 33svh); }
+.pt-key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--a1) var(--a5); width: auto; }
+.pt-key li { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 7px; min-height: 0; font-size: .86rem; line-height: 1.3; }
+.pt-key li span { font-weight: 600; } .pt-key li b { grid-column: 2; margin: 0; font-weight: 400; text-align: left; }
+.pt-words { align-items: center; gap: var(--a4); text-align: center; }
+.pt-status { display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px 9px; border-radius: 18px; background: var(--app-teal-soft); color: #33525f; font-size: .9rem; font-weight: 600; line-height: 1.3; text-align: left; }
+.pt-status::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } .pt-status:empty { display: none; }
+@media (max-width: 899px) { .pt [data-screen='result'] .app-body { justify-content: flex-start; padding-top: var(--a3); padding-bottom: var(--a2); } .pt [data-screen='result'] .app-split { gap: var(--a4); } .pt-words { gap: var(--a3); } .pt-reveal .app-result { width: min(100%, 228px, 30svh); } }
+@media (min-width: 900px) {
+  .pt-reveal { gap: var(--a6); } .pt-reveal .app-result { width: min(100%, 372px, 46svh); } .pt-reveal .app-result-mid b { font-size: 7rem; } .pt-reveal .app-result-mid small { font-size: .8rem; }
+  .pt-key { gap: var(--a1) var(--a7); } .pt-key li { font-size: .95rem; }
+  .pt-words { align-items: flex-start; gap: var(--a5); text-align: left; } .pt-words .app-title { font-size: 3.4rem; line-height: 1; } .pt-words .app-sub { font-size: 1.2rem; }
+}
+
+/* Account */
+#pt-edit-form { display: grid; gap: var(--a5); }
+.pt-who { display: grid; justify-items: center; gap: var(--a2); padding-block: var(--a3) var(--a2); text-align: center; }
+.pt-who .app-avatar { margin-bottom: var(--a2); }
+.pt a.app-list-row { color: inherit; text-decoration: none; }
+.pt .app-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* A screen is a grid item with its own layer, so the full-screen camera inside it has to be lifted over the top bar (z-index 40) here. */
+.pt .app-screen.cover { z-index: 50; }
+/* THE SCAN. The camera fills the screen; everything else floats over it: the back button and the angle's name at the top, the row of six
+   below them, one line of guidance, the oval in the middle, and the shutter at the bottom. Three states (data-mode): off (the short guide and
+   Start, or what went wrong), live, and kept (the photo just taken). --ow is the oval's width, shared by the oval, the arrow and the start-up pulse. */
+.pt-cam.app-cam { --ow: min(64vw, 42vh, 340px); display: block; padding: 0; }
+.pt-cam > * { justify-self: auto; align-self: auto; } /* the old tablet layout aligned these grid items; here they are placed by hand */
+.pt-cam .app-cam-view { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; border-radius: 0; background: #0d0805; }
+.pt-cam[data-mode='off'] .app-cam-view { box-shadow: none; }
+.pt-cam::before, .pt-cam::after { content: ''; position: absolute; z-index: 3; left: 0; right: 0; pointer-events: none; transition: opacity var(--d-4) var(--e-out); }
+.pt-cam::before { top: 0; height: calc(var(--safe-t) + 230px); background: linear-gradient(rgb(13 8 5 / .72), rgb(13 8 5 / .38) 55%, rgb(13 8 5 / 0)); }
+.pt-cam::after { bottom: 0; height: calc(var(--safe-b) + 170px); background: linear-gradient(rgb(13 8 5 / 0), rgb(13 8 5 / .6)); }
+.pt-cam[data-mode='off']::before, .pt-cam[data-mode='off']::after { opacity: 0; }
+.pt-cam .app-cam-top { position: absolute; z-index: 4; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 640px; padding: calc(var(--safe-t) + 6px) 12px 0; }
+.pt-cam .app-cam-btn { background: rgb(13 8 5 / .32); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pt-cam .app-cam-step { text-shadow: 0 1px 12px rgb(13 8 5 / .5); }
+.pt-cam .app-cam-step b { font-weight: 400; }
+/* The row of six: a small circle per angle, the photo inside once it is taken, a ring round the one on show. */
+.pt-cam .app-thumbs.pt-scan-thumbs { position: absolute; z-index: 4; top: calc(var(--safe-t) + 64px); left: 0; right: 0; justify-self: stretch; align-self: auto; display: flex; justify-content: center; gap: 10px; width: auto; padding: 4px; overflow: visible; transition: opacity var(--d-3) var(--e-out); }
+.pt-cam[data-intro='on'] .pt-scan-thumbs { opacity: 0; pointer-events: none; }
+.pt-cam .pt-scan-thumbs .app-thumb { --rad: 50%; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgb(249 242 233 / .14); box-shadow: inset 0 0 0 1px rgb(249 242 233 / .22); transition: transform var(--d-3) var(--e-spring), box-shadow var(--d-3) var(--e-out); }
+.pt-cam .pt-scan-thumbs .app-thumb > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pt-cam .pt-scan-thumbs .app-thumb.done { box-shadow: inset 0 0 0 1.5px #dbbf9d; }
+.pt-cam .pt-scan-thumbs .app-thumb.done::after { display: none; }
+.pt-cam .pt-scan-thumbs .app-thumb img { animation: app-fade var(--d-3) var(--e-out) both; }
+.pt-cam .pt-scan-thumbs .app-thumb[aria-current='true'] { transform: scale(1.1); box-shadow: 0 0 0 2px #0d0805, 0 0 0 3.5px #f9f2e9; }
+/* One line of guidance, large, under the row. A new line rises in (.swap). */
+.pt-cam .app-cam-advice { position: absolute; z-index: 4; top: calc(var(--safe-t) + 128px); left: 50%; transform: translateX(-50%); width: min(100% - 40px, 20em); max-width: none; margin: 0; padding: 0; text-align: center; font-family: var(--serif); font-size: clamp(1.3rem, 5.4vw, 1.75rem); font-weight: 400; line-height: 1.18; color: #f9f2e9; text-shadow: 0 1px 16px rgb(13 8 5 / .55); transition: color var(--d-3) var(--e-out); }
+.pt-cam .app-cam-advice.good { color: #ecd3b1; }
+.pt-cam .app-cam-advice.swap { animation: pt-swap .46s var(--e-out) both; }
+.pt-cam[data-intro='on'] .app-cam-advice { visibility: hidden; }
+/* The oval: a fine line, gold and solid once the head is right. The ring round it fills while the person holds still; it pulses once on the shot. */
+.pt-cam .app-cam-oval { top: 52%; width: var(--ow); max-height: none; border: 1.5px solid rgb(249 242 233 / .55); box-shadow: 0 0 0 100vmax rgb(13 8 5 / .28); transition: border-color var(--d-3) var(--e-out), box-shadow var(--d-4) var(--e-out); animation: pt-oval-in var(--d-4) var(--e-out) both; }
+.pt-cam .app-cam-view.good .app-cam-oval { border-style: solid; border-color: #dbbf9d; box-shadow: 0 0 0 100vmax rgb(13 8 5 / .16), 0 0 28px rgb(219 191 157 / .35); }
+.pt-cam .app-cam-oval.snap { animation: pt-snap .6s var(--e-out); }
+/* The arrow: which way to turn, beside the oval, nudging that way. Hidden when there is no way to go (data-dir=""). */
+.pt-cue { position: absolute; z-index: 2; left: 50%; top: 52%; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgb(13 8 5 / .34); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #ecd3b1; opacity: 0; transition: opacity var(--d-3) var(--e-out), transform var(--d-4) var(--e-out); pointer-events: none; }
+.pt-cue svg { width: 22px; height: 22px; }
+.pt-cue[data-dir='right'] { opacity: 1; transform: translateX(calc(var(--ow) / 2 + 34px)); }
+.pt-cue[data-dir='left'] { opacity: 1; transform: translateX(calc(var(--ow) / -2 - 34px)) rotate(180deg); }
+.pt-cue[data-dir='down'] { opacity: 1; transform: translateY(calc(var(--ow) * .667 + 34px)) rotate(90deg); }
+.pt-cue[data-dir]:not([data-dir='']) svg { animation: pt-nudge 1.2s var(--e-in-out) infinite; }
+/* Starting the camera: the oval breathes where it is about to appear, instead of a spinner. */
+.pt-cam .app-cam-view[aria-busy='true'] .app-cam-say { visibility: hidden; }
+.pt-cam .app-cam-view[aria-busy='true']::after { content: ''; position: absolute; left: 50%; top: 52%; width: var(--ow); aspect-ratio: 3 / 4; border-radius: 50%; border: 1.5px solid rgb(249 242 233 / .5); transform: translate(-50%, -50%); animation: pt-oval-breathe 1.6s var(--e-in-out) infinite; }
+/* Before the first photo: the drawing (the oval drawing itself, then its six angles), one heading, three tips, Start. */
+.pt-cam .app-cam-say { padding: calc(var(--safe-t) + 72px) 28px calc(var(--safe-b) + 120px); gap: 22px; }
+.pt-scan-intro { display: grid; justify-items: center; gap: 14px; }
+.pt-scan-mark { width: 92px; height: auto; margin-bottom: 6px; overflow: visible; }
+.pt-scan-mark .o { fill: none; stroke: #f9f2e9; stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pt-draw 1.1s var(--e-in-out) .15s forwards; }
+.pt-scan-mark .t { fill: #dbbf9d; transform-box: fill-box; transform-origin: center; animation: app-pop .5s var(--e-spring) calc(1s + var(--i) * 90ms) both, pt-tick 3.6s var(--e-in-out) calc(1.8s + var(--i) * 600ms) infinite; }
+.pt-scan-h { margin: 0; font-family: var(--serif); font-size: clamp(1.55rem, 6.4vw, 2rem); font-weight: 400; line-height: 1.1; color: #f9f2e9; animation: app-pop-in var(--d-4) var(--e-out) .35s both; }
+.pt-scan-tips { display: grid; justify-items: start; gap: 9px; margin: 4px 0 0; padding: 0; list-style: none; color: #e6d6c2; font-size: 1.0625rem; line-height: 1.35; }
+.pt-scan-tips li { display: flex; align-items: center; gap: 12px; animation: app-pop-in var(--d-4) var(--e-out) both; }
+.pt-scan-tips li:nth-child(1) { animation-delay: .5s; } .pt-scan-tips li:nth-child(2) { animation-delay: .6s; } .pt-scan-tips li:nth-child(3) { animation-delay: .7s; }
+.pt-scan-tips li::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: #dbbf9d; }
+.pt-scan-fine { margin: 6px 0 0; color: #a8927a; font-size: .92rem; animation: app-fade var(--d-4) var(--e-out) .85s both; }
+.pt-cam [data-act='cam-on'] { min-width: 200px; animation: app-pop-in var(--d-4) var(--e-out) .9s both; }
+.pt-cam [data-c='still'] { animation: app-fade var(--d-3) var(--e-out) both; }
+/* The photo just taken, flying into its circle (made in patient.js, removed when it lands). */
+.pt-fly { position: fixed; z-index: 70; border-radius: 50%; transform-origin: 50% 50%; box-shadow: 0 0 0 2px #dbbf9d, 0 12px 32px rgb(0 0 0 / .45); pointer-events: none; }
+.pt-cam .app-cam-flash.go { animation: pt-flash .55s ease-out; }
+/* The bottom row: Choose a photo, the shutter, Skip (Next once this angle is kept). */
+.pt-cam .app-cam-bar { position: absolute; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto; width: 100%; max-width: 520px; gap: 12px; padding: 0 16px max(18px, calc(var(--safe-b) + 10px)); }
+.pt-cam .app-cam-bar > :first-child { justify-self: start; } .pt-cam .app-cam-bar > :last-child { justify-self: end; } .pt-cam .app-cam-bar > .app-shutter { grid-column: 2; grid-row: 1; }
+.pt-cam .app-cam-side { min-width: 84px; padding-inline: 10px; font-size: .9rem; white-space: nowrap; color: #f9f2e9; text-shadow: 0 1px 8px rgb(13 8 5 / .6); }
+.pt-cam .app-cam-side.solid { background: rgb(249 242 233 / .14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #f9f2e9; text-shadow: none; padding-inline: 18px; }
+.pt-cam[data-mode='kept'] .app-cam-side.solid { background: #f9f2e9; color: #1f150c; }
+.pt-cam:is([data-mode='kept'], [data-mode='off']) .app-shutter { visibility: hidden; }
+.pt-cam .app-shutter { transition: transform var(--d-3) var(--e-spring), opacity var(--d-3); } .pt-cam .app-shutter.ready { transform: scale(1.06); }
+@keyframes pt-swap { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pt-oval-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.92); } }
+@keyframes pt-snap { 40% { transform: translate(-50%, -50%) scale(1.05); border-color: #f9f2e9; } }
+@keyframes pt-nudge { 0%, 100% { transform: translateX(-2px); opacity: .7; } 50% { transform: translateX(4px); opacity: 1; } }
+/* Its own name: pt-breathe is the face marks' (above), and a second one of that name moved them. */
+@keyframes pt-oval-breathe { 0%, 100% { opacity: .35; transform: translate(-50%, -50%) scale(.97); } 50% { opacity: .85; transform: translate(-50%, -50%) scale(1); } }
+@keyframes pt-draw { to { stroke-dashoffset: 0; } }
+@keyframes pt-tick { 0%, 12%, 100% { transform: scale(1); } 6% { transform: scale(1.6); } }
+@keyframes pt-flash { from { opacity: .55; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .pt .cface .mk, .pt-cam [data-c='still'], .pt-cam .app-cam-oval, .pt-cam .app-cam-advice.swap, .pt-cue svg, .pt-scan-mark .t, .pt-scan-h, .pt-scan-tips li, .pt-scan-fine, .pt-cam [data-act='cam-on'], .pt-cam .pt-scan-thumbs .app-thumb img { animation: none; } .pt-scan-mark .o { animation: none; stroke-dashoffset: 0; } .pt-cam .app-cam-view[aria-busy='true']::after { animation: none; opacity: .6; } .pt .app-top { transition: none; } }
+@media (forced-colors: active) { .pt-face, .pt-flags .app-tick > span { border: 1px solid; } }
+@media print { .pt-cam, .pt .app-actions { display: none !important; } }
+
+/* Booking and the plan */
+.pt-book { width: 100%; max-width: 460px; } .pt-book .app-seg { align-self: start; }
+.pt-plan { width: 100%; }
+[data-screen='plan'] .app-body { max-width: 900px; margin-inline: auto; }
+
+/* Sign in with Apple: Apple's own look (black, the logo, the words), then a quiet "or with your email" line. Shown only in an iPhone build that can use it. */
+.pt-apple { display: grid; gap: var(--a4); }
+.pt-apple-btn { gap: 8px; background: #000; color: #fff; }
+.pt-apple-btn svg { width: 19px; height: 19px; margin-top: -3px; }
+.pt-or { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--fg-2); font-size: .9rem; }
+.pt-or::before, .pt-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* Under the phone field on One more step, only when the email is hidden with Apple. */
+.pt-f-hint { margin: calc(var(--a2) * -1) 2px 0; color: var(--fg-2); font-size: .88rem; line-height: 1.4; }

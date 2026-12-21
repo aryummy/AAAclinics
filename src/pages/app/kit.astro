@@ -1,0 +1,333 @@
+---
+// The LVL app's reference page: every piece of styles/app.css on one page, working, with each animation playable. Not linked from anywhere, noindex.
+// It is for the people building and reviewing the app. Copy the markup from here; the class names are printed over each piece.
+import Base from '../../layouts/Base.astro';
+import AppHead from '../../components/app/AppHead.astro';
+import AppBar from '../../components/app/AppBar.astro';
+import Logo from '../../components/Logo.astro';
+import IntroArt from '../../components/app/IntroArt.astro';
+import '../../styles/app-patient.css'; // only for the intro art (.pt-art); every other rule in it is under .pt, which this page does not use
+const face = 'M50 9c19 0 31 15 31 37 0 26-14 45-31 45S19 72 19 46C19 24 31 9 50 9z';
+const intro = [
+  ['Ligaments', 'Support comes first.', 'ligaments'],
+  ['Volume', 'Then what has been lost is restored.', 'volume'],
+  ['Lift', 'Last, tissue is put back where it sat.', 'lift'],
+];
+---
+<Base title="LVL app kit" desc="The parts of the LVL app, for the people building it." noindex touchIcon="/app/icons/apple-touch-icon.png">
+  <Fragment slot="head"><AppHead /></Fragment>
+  <div class="app-shell kit" id="kit">
+    <AppBar side="patient" title="Kit" account />
+    <div class="app-screens"><section class="app-screen wide"><div class="app-body">
+
+      <header class="app-stack app-stagger">
+        <p class="app-eyebrow">LVL app</p>
+        <h1 class="app-title xl" tabindex="-1">Every part, <em>working.</em></h1>
+        <p class="app-sub">One idea per screen. One headline, one short line, one main action.</p>
+      </header>
+
+      <div class="kit-grid">
+
+        <section class="kit-sec"><h2 class="kit-h">Words <code>.app-eyebrow .app-title (.xl .s) .app-sub .app-fine .app-link</code></h2>
+          <div class="app-stack">
+            <p class="app-eyebrow">Before your visit</p>
+            <h3 class="app-title">Send the clinic a first look.</h3>
+            <p class="app-sub">Four photos and nine quick checks.</p>
+            <p class="app-fine">This is a guide for your visit. It is not a diagnosis.</p>
+            <button class="app-link" type="button">I already have an account</button>
+          </div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Buttons <code>.app-btn (.soft .ghost .teal .danger .small .block .icon) .app-pill</code></h2>
+          <div class="app-row flow">
+            <button class="app-btn" type="button">Start check-in</button>
+            <button class="app-btn soft" type="button">Not now</button>
+            <button class="app-btn ghost" type="button">Skip</button>
+          </div>
+          <div class="app-row flow">
+            <button class="app-btn teal small" type="button">Call the clinic</button>
+            <button class="app-btn danger small" type="button">Delete my data</button>
+            <button class="app-btn small" type="button" disabled>Disabled</button>
+            <button class="app-btn small" type="button" data-busy>Tap: busy</button>
+            <button class="app-btn icon small soft" type="button" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></button>
+          </div>
+          <div class="app-row flow"><button class="app-pill demo" type="button" data-sheet-open="app-test">Test</button><button class="app-pill" type="button">A pill</button></div>
+          <button class="app-btn block" type="button">Full width (.block)</button>
+        </section>
+
+        <section class="kit-sec wide"><h2 class="kit-h">Screens <code>go(from, to, dir)</code> <code>.app-screens &gt; .app-screen &gt; .app-body + .app-actions</code></h2>
+          <div class="kit-phone">
+            <div class="app-screens" id="kit-screens">
+              <section class="app-screen center" data-n="0"><div class="app-body app-stagger"><p class="app-eyebrow">Step 1</p><h3 class="app-title">One idea per screen.</h3><p class="app-sub">The screen slides in. Its parts follow, one after another.</p></div>
+                <div class="app-actions"><button class="app-btn" type="button" data-go="1">Next</button></div></section>
+              <section class="app-screen center" data-n="1" hidden><div class="app-body app-stagger"><p class="app-eyebrow">Step 2</p><h3 class="app-title">Back knows the way.</h3><p class="app-sub">Going back, the screen comes from the left.</p></div>
+                <div class="app-actions"><button class="app-btn soft fit" type="button" data-go="0" data-dir="back">Back</button><button class="app-btn" type="button" data-go="2">Next</button></div></section>
+              <section class="app-screen center" data-n="2" hidden><div class="app-body app-stagger"><p class="app-eyebrow">Step 3</p><h3 class="app-title">Some screens rise.</h3><p class="app-sub">The account screen comes up from below (dir 'up').</p></div>
+                <div class="app-actions"><button class="app-btn soft fit" type="button" data-go="1" data-dir="back">Back</button><button class="app-btn" type="button" data-go="0" data-dir="up">Start again</button></div></section>
+            </div>
+          </div>
+          <p class="app-fine">The top bar follows: <code>bar.title()</code>, <code>bar.back()</code>, <code>bar.progress()</code> from <code>scripts/app/shell.js</code>. Press Next and watch the bar.</p>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Hero card <code>.app-hero (.light) .app-hero-title</code></h2>
+          <div class="app-hero app-stagger">
+            <p class="app-eyebrow">Your check-in</p>
+            <h3 class="app-hero-title">Ready when you are.</h3>
+            <p class="app-sub">It takes about five minutes.</p>
+            <button class="app-btn" type="button">Start check-in</button>
+          </div>
+          <div class="app-hero">
+            <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow">In progress</p><h3 class="app-hero-title">Pick up where you left off.</h3></div>
+              <div class="app-ring" data-ring="0.6" style="color: #dbbf9d"><span></span></div></div>
+            <button class="app-btn" type="button">Continue</button>
+          </div>
+          <div class="app-hero light">
+            <p class="app-eyebrow">Sent</p>
+            <h3 class="app-hero-title">The clinic has it.</h3>
+            <ol class="app-timeline" data-replay-self>
+              <li data-state="done"><strong>Received</strong><small>Today, 2:14 pm</small></li>
+              <li data-state="now"><strong>Reviewed</strong><small>The clinic is looking at it</small></li>
+              <li data-state="todo"><strong>Consultation booked</strong></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Cards <code>.app-card (.tap .flat) .app-media .app-chip .app-note .app-empty</code></h2>
+          <button class="app-card tap" type="button">
+            <span class="app-media"><img class="app-media-pic" src="/img/model/card-volume.webp" alt="" width="56" height="72" />
+              <span class="app-media-body"><strong>Sample: Avery Example</strong><small>Toronto, 2 hours ago</small>
+                <span class="app-chips"><span class="app-chip" data-level="2">Likely 2</span><span class="app-chip" data-status="new">New</span></span></span></span>
+          </button>
+          <div class="app-chips"><span class="app-chip" data-status="new">New</span><span class="app-chip" data-status="reviewed">Reviewed</span><span class="app-chip" data-status="booked">Booked</span>
+            <span class="app-chip" data-level="none">No level yet</span><span class="app-chip" data-level="0">Likely 0</span><span class="app-chip" data-level="1">Likely 1</span><span class="app-chip" data-level="3">Likely 3</span><span class="app-chip confirmed" data-level="2">Confirmed 2</span><span class="app-chip sample">Sample</span></div>
+          <div class="app-card flat"><h3>A quiet card (.flat)</h3><p class="app-fine">For things that sit back.</p></div>
+          <p class="app-note"><strong>A note.</strong> One line of help.</p>
+          <p class="app-note warn"><strong>No connection.</strong> Check your internet, then try again.</p>
+          <p class="app-note good"><strong>Saved.</strong> The patient can see it now.</p>
+          <div class="app-empty"><h3 class="app-title s">Nothing here yet.</h3><p class="app-sub">When a patient sends one, it shows up here by itself.</p></div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Answer cards <code>.app-options &gt; label.app-option (.quiet) &gt; input + .app-option-box</code></h2>
+          <fieldset><legend class="app-title s" style="margin-bottom: 16px">Does your jawline look softer than it did?</legend>
+            <div class="app-options">
+              <label class="app-option"><input type="radio" name="kit-q" value="0" /><span class="app-option-box"><strong>Not at all</strong></span></label>
+              <label class="app-option"><input type="radio" name="kit-q" value="1" checked /><span class="app-option-box"><strong>A little</strong><small>Only in some light</small></span></label>
+              <label class="app-option"><input type="radio" name="kit-q" value="2" /><span class="app-option-box"><strong>Clearly</strong></span></label>
+              <label class="app-option quiet"><input type="radio" name="kit-q" value="unsure" /><span class="app-option-box"><strong>Not sure</strong></span></label>
+            </div></fieldset>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Ticks <code>.app-ticks &gt; label.app-tick &gt; input + span</code> <code>.app-tick.solo</code></h2>
+          <div class="app-ticks">
+            <label class="app-tick"><input type="checkbox" /><span>I am pregnant or breastfeeding</span></label>
+            <label class="app-tick"><input type="checkbox" checked /><span>I get cold sores</span></label>
+            <label class="app-tick"><input type="checkbox" /><span>I have permanent filler in my face<small>Even from years ago</small></span></label>
+          </div>
+          <label class="app-tick solo"><input type="checkbox" /><span>I understand this is a guide, not a diagnosis.</span></label>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Fields <code>.app-field &gt; input[placeholder=" "] + label + .app-field-msg</code> <code>.app-search</code></h2>
+          <div class="app-fields" id="kit-fields">
+            <div class="app-field"><input id="kit-name" type="text" placeholder=" " autocomplete="off" /><label for="kit-name">Full name</label></div>
+            <div class="app-field"><input id="kit-email" type="email" placeholder=" " autocomplete="off" inputmode="email" value="sam@" aria-invalid="true" aria-describedby="kit-email-msg" /><label for="kit-email">Email</label><p class="app-field-msg" id="kit-email-msg">That email does not look right. Please check it.</p></div>
+            <div class="app-field"><input id="kit-phone" type="tel" placeholder=" " autocomplete="off" inputmode="tel" aria-describedby="kit-phone-msg" /><label for="kit-phone">Phone (optional)</label><p class="app-field-msg hint" id="kit-phone-msg">Only if you would like a call.</p></div>
+            <div class="app-field select"><select id="kit-clinic"><option value="toronto">Toronto</option><option value="vancouver">Vancouver</option></select><label for="kit-clinic">Clinic</label></div>
+            <div class="app-field area"><textarea id="kit-note" placeholder=" " rows="3"></textarea><label for="kit-note">Anything you would like us to know</label></div>
+          </div>
+          <button class="app-btn soft small" type="button" data-shake="#kit-fields">Shake (not accepted)</button>
+          <label class="app-search"><span class="sr">Search patients</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.6" /><path d="M13.4 13.4L17 17" /></svg><input type="search" placeholder="Search by name" /></label>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Segmented, tabs, grade <code>.app-seg</code> <code>.app-tabs &gt; .app-tab</code> <code>.app-grade</code></h2>
+          <div class="app-seg" role="radiogroup" aria-label="Show" data-bind>
+            <label><input type="radio" name="kit-seg" value="all" checked /><span>All<small>4</small></span></label>
+            <label><input type="radio" name="kit-seg" value="new" /><span>New<small>2</small></span></label>
+            <label><input type="radio" name="kit-seg" value="reviewed" /><span>Reviewed</span></label>
+            <label><input type="radio" name="kit-seg" value="booked" /><span>Booked</span></label>
+          </div>
+          <div class="app-seg" role="group" aria-label="Clinic" data-bind data-press>
+            <button type="button" aria-pressed="true">Toronto</button><button type="button" aria-pressed="false">Vancouver</button>
+          </div>
+          <div>
+            <div class="app-tabs" role="tablist" aria-label="Patient" id="kit-tabs">
+              <button class="app-tab" type="button" role="tab" id="kit-t1" aria-controls="kit-p1" aria-selected="true">Photos</button>
+              <button class="app-tab" type="button" role="tab" id="kit-t2" aria-controls="kit-p2" aria-selected="false">Answers</button>
+              <button class="app-tab" type="button" role="tab" id="kit-t3" aria-controls="kit-p3" aria-selected="false">Grade</button>
+              <button class="app-tab" type="button" role="tab" id="kit-t4" aria-controls="kit-p4" aria-selected="false">Book</button>
+            </div>
+            <div class="app-tabpanel" role="tabpanel" id="kit-p1" aria-labelledby="kit-t1" tabindex="0"><div class="app-thumbs l" style="justify-content: flex-start">
+              <button class="app-thumb done" type="button" aria-current="true"><img src="/img/model/card-volume.webp" alt="" /><span>Front</span></button><button class="app-thumb" type="button"><span>Left</span></button><button class="app-thumb" type="button"><span>Right</span></button><button class="app-thumb" type="button"><span>Down</span></button></div></div>
+            <div class="app-tabpanel" role="tabpanel" id="kit-p2" aria-labelledby="kit-t2" tabindex="0" hidden>
+              <dl class="app-list"><div class="app-list-row"><dt>Jawline</dt><dd>A little</dd></div><div class="app-list-row"><dt>Temples</dt><dd>Not at all</dd></div><div class="app-list-row"><dt>Cheeks</dt><dd>Clearly</dd></div></dl></div>
+            <div class="app-tabpanel" role="tabpanel" id="kit-p3" aria-labelledby="kit-t3" tabindex="0" hidden>
+              <div class="app-card" data-layer="lig"><div class="app-row between flow"><div class="app-stack tight"><h3>Zygomatic ligament</h3><p class="app-fine">Cheek anchor</p></div>
+                <div class="app-grade" role="radiogroup" aria-label="Zygomatic ligament, grade 0 to 3">{[0, 1, 2, 3].map((n) => <label><input type="radio" name="kit-grade" value={n} checked={n === 1} /><span>{n}</span></label>)}</div></div></div></div>
+            <div class="app-tabpanel" role="tabpanel" id="kit-p4" aria-labelledby="kit-t4" tabindex="0" hidden><p class="app-sub">The booking calendar goes here.</p></div>
+          </div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Progress <code>.app-progress</code> <code>.app-ring (.s .l)</code> <code>.app-skel</code> <code>.app-avatar</code></h2>
+          <div class="app-progress" id="kit-progress" role="progressbar" aria-label="Sample progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <div class="app-row flow" style="gap: 20px">
+            <div class="app-ring s" data-ring="0.25"></div><div class="app-ring" data-ring="0.6" data-label="60%"><span></span></div><div class="app-ring l" data-ring="0.85" data-label="7 of 9" style="color: var(--gold)"><span></span></div>
+            <span class="app-avatar">SL</span><span class="app-avatar l gold">SL</span>
+          </div>
+          <button class="app-btn soft small" type="button" id="kit-progress-go">Play</button>
+          <div class="app-stack"><span class="app-skel title"></span><span class="app-skel line"></span><span class="app-skel line" style="width: 60%"></span><span class="app-skel card"></span></div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Result <code>result(el, &#123; layers, value &#125;)</code> <code>.app-result .app-result-key</code></h2>
+          <div class="app-card app-center">
+            <div class="app-result" id="kit-result"></div>
+            <ul class="app-result-key"><li data-layer="ligaments"><i></i>Ligaments<b>Early</b></li><li data-layer="volume"><i></i>Volume<b>Moderate</b></li><li data-layer="lift"><i></i>Lift<b>Early</b></li></ul>
+            <p class="app-fine">A likely level, from your own answers. The clinic confirms it in person.</p>
+            <div class="app-row flow" style="justify-content: center"><button class="app-btn soft small" type="button" data-result="2">Play (level 2)</button><button class="app-btn soft small" type="button" data-result="3">Level 3</button><button class="app-btn ghost small" type="button" data-result="none">Not sure</button></div>
+          </div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Timeline <code>ol.app-timeline &gt; li[data-state]</code></h2>
+          <div class="app-card"><ol class="app-timeline" id="kit-timeline">
+            <li data-state="done"><strong>Received</strong><small>Saturday, 10:02 am</small></li>
+            <li data-state="done"><strong>Reviewed</strong><small>Confirmed level 2</small></li>
+            <li data-state="now"><strong>Consultation booked</strong><small>The clinic will pick a time</small></li>
+          </ol></div>
+          <button class="app-btn soft small" type="button" data-again="#kit-timeline">Play again</button>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Sheet and toast <code>dialog.app-sheet</code> <code>openSheet() closeSheet() toast()</code></h2>
+          <div class="app-row flow">
+            <button class="app-btn soft small" type="button" id="kit-ask">Ask in a sheet</button>
+            <button class="app-btn soft small" type="button" data-toast="Saved." data-tone="good">Toast</button>
+            <button class="app-btn soft small" type="button" data-toast="That did not save." data-tone="warn">Warning toast</button>
+          </div>
+          <p class="app-fine" id="kit-answer" aria-live="polite"></p>
+          <dialog class="app-sheet" id="kit-sheet" aria-labelledby="kit-sheet-h">
+            <span class="app-sheet-grab" aria-hidden="true"></span>
+            <h3 class="app-title s" id="kit-sheet-h" tabindex="-1" data-sheet-focus>Delete your account and data?</h3>
+            <p class="app-sub">Your account, check-ins and photos are removed. This cannot be undone.</p>
+            <div class="app-sheet-actions"><button class="app-btn danger block" type="button" data-sheet-close="yes">Delete</button><button class="app-btn soft block" type="button" data-sheet-close="no">Keep</button></div>
+          </dialog>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Lists <code>dl.app-list &gt; .app-list-row (.tap)</code></h2>
+          <dl class="app-list"><div class="app-list-row"><dt>Name</dt><dd>Sample Person</dd></div><div class="app-list-row"><dt>Email</dt><dd>sample@example.com</dd></div><div class="app-list-row"><dt>Clinic</dt><dd>Toronto</dd></div></dl>
+          <div class="app-list"><button class="app-list-row tap" type="button">Edit details</button><a class="app-list-row tap" href="/app/clinic/">Clinic staff</a><button class="app-list-row tap" type="button">Sign out</button><button class="app-list-row tap danger" type="button">Delete my data on this device</button></div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Bottom bar <code>.app-actions</code> <code>.app-stat</code></h2>
+          <p class="app-fine">Sticky at the bottom of a screen, clear of the home indicator. Shown here in place.</p>
+          <div class="kit-bar"><div class="app-actions"><button class="app-btn soft fit" type="button">Back</button><button class="app-btn" type="button">Next</button></div></div>
+          <div class="kit-bar"><div class="app-actions"><span class="app-stat"><small>Suggested</small><b>Level 2</b></span><span class="app-stat grow"><small>Confirmed</small><b>Signature</b></span><button class="app-btn fit" type="button">Save</button></div></div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Camera <code>.app-screen.cover &gt; .app-cam</code></h2>
+          <p class="app-fine">Full screen and dark. Here the picture is a sample; the real screen puts the video in <code>.app-cam-view</code>.</p>
+          <button class="app-btn soft small" type="button" id="kit-cam-open">Open the camera screen</button>
+          <div class="app-cam" id="kit-cam" role="dialog" aria-label="Camera sample" hidden>
+            <div class="app-cam-top"><button class="app-cam-btn" type="button" id="kit-cam-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button><p class="app-cam-step">Front<span>1 of 4</span></p></div>
+            <div class="app-cam-view good" id="kit-cam-view"><img src="/img/model/portrait.webp" alt="" /><div class="app-cam-oval"></div><div class="app-cam-flash" id="kit-cam-flash"></div></div>
+            <p class="app-cam-advice good" aria-live="polite">Hold still</p>
+            <div class="app-thumbs"><button class="app-thumb" type="button" aria-current="true"><span>Front</span></button><button class="app-thumb" type="button"><span>Left</span></button><button class="app-thumb" type="button"><span>Right</span></button><button class="app-thumb" type="button"><span>Down</span></button></div>
+            <div class="app-cam-bar"><button class="app-cam-side" type="button">Choose a photo</button><button class="app-shutter ready" type="button" id="kit-shutter" aria-label="Take the photo"></button><span></span></div>
+          </div>
+        </section>
+
+        <section class="kit-sec wide"><h2 class="kit-h">Intro <code>.app-splash</code> <code>.app-pager &gt; .app-page</code> <code>.app-dots</code> <code>IntroArt.astro: .pt-art, sized by --aw and --ah</code></h2>
+          <div class="kit-two">
+            <div class="kit-phone"><div class="app-splash" id="kit-splash"><div class="app-splash-mark"><Logo word={false} /></div><span class="app-splash-line"></span><p class="app-splash-word">LVL</p></div></div>
+            <div class="kit-phone"><div class="app-stack" style="padding: 24px 16px 16px; flex: 1; justify-content: center">
+              <div class="app-pager" id="kit-pager" aria-label="What LVL means" style="--aw: 236px; --ah: 300px">
+                {intro.map(([name, line, id]) => <div class="app-page">
+                  <IntroArt layer={id} />
+                  <h3 class="app-title">{name}</h3><p class="app-sub">{line}</p></div>)}
+              </div>
+              <div class="app-dots" id="kit-dots"></div>
+              <div class="app-row between"><button class="app-btn ghost small" type="button">Skip</button><button class="app-btn small" type="button" id="kit-pager-next">Next</button></div>
+            </div></div>
+          </div>
+          <div class="app-row flow"><button class="app-btn soft small" type="button" id="kit-splash-go">Play the splash</button></div>
+          <h3 class="kit-h">Line drawing <code>.app-art .app-draw</code> <code>draw(el)</code></h3>
+          <div class="app-row flow">
+            <div class="app-art app-draw" id="kit-draw" style="width: 112px; margin: 0"><svg viewBox="0 0 100 100" aria-hidden="true">
+              <path pathLength="1" d={face} /><path class="accent-blue" pathLength="1" style="--i: 2" d="M19 38H6M20 54H5M26 70H10" /><path class="accent" pathLength="1" style="--i: 3" d="M73 50c-2 9-9 13-16 11" /><path class="float" pathLength="1" style="--i: 4" d="M50 60V34M41 43l9-9 9 9" />
+            </svg></div>
+            <button class="app-btn soft small" type="button" id="kit-draw-go">Draw it again</button>
+          </div>
+        </section>
+
+        <section class="kit-sec"><h2 class="kit-h">Staggered list <code>stagger(container)</code> <code>countUp(el, to)</code></h2>
+          <div class="app-stack" id="kit-list">{['Avery', 'Jordan', 'Morgan', 'Riley'].map((n) => <div class="app-card"><h3>Sample: {n} Example</h3></div>)}</div>
+          <div class="app-row"><button class="app-btn soft small" type="button" id="kit-stagger">Play</button><span class="app-stat"><small>Count</small><b id="kit-count">0</b></span></div>
+        </section>
+
+      </div>
+    </div></section></div>
+  </div>
+</Base>
+
+<style>
+  .kit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; align-items: start; }
+  @media (min-width: 900px) { .kit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px clamp(32px, 5vw, 64px); } .kit-sec.wide { grid-column: 1 / -1; } }
+  .kit-sec { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .kit-sec > :global(.app-btn:not(.block)) { align-self: flex-start; }
+  .kit-h { font-family: inherit; font-size: .95rem; font-weight: 640; line-height: 1.5; letter-spacing: 0; padding-bottom: 10px; box-shadow: inset 0 -1px 0 var(--line); }
+  .kit-h code, .kit :global(.app-fine code) { font: 500 .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg-2); }
+  .kit-h code { display: block; }
+  .kit-phone { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 393px; min-height: 420px; margin-inline: auto; border-radius: 32px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), var(--sh-2); overflow: hidden; }
+  .kit-phone :global(.app-actions) { position: static; }
+  .kit-two { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); } @media (min-width: 900px) { .kit-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kit-bar { border-radius: 20px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); overflow: hidden; } .kit-bar :global(.app-actions) { position: static; padding-top: 16px; }
+  .kit-log { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--app-sunk); font: 500 .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 3em; }
+</style>
+
+<script>
+  import { go, stagger, countUp, progress, ring, result, bindIndicator, tabs, openSheet, toast, pager, splash, shake, replay, draw, flash } from '../../scripts/app/motion.js';
+  import { bar } from '../../scripts/app/shell.js';
+
+  const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+  // Screens, and the bar that follows them
+  const screens = $$('#kit-screens > .app-screen'); let at = 0;
+  const follow = () => { bar.title(at ? `Step ${at + 1}` : 'Kit'); bar.progress(at ? (at + 1) / 3 : null); bar.back(at ? () => show(at - 1, 'back') : null); };
+  const show = (n, dir) => { const from = screens[at]; at = n; follow(); go(from, screens[n], dir, { scroll: false, focus: false }); };
+  $('#kit-screens').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) show(+b.dataset.go, b.dataset.dir || 'forward'); });
+
+  // Segmented controls, tabs
+  for (const g of $$('[data-bind]')) bindIndicator(g);
+  for (const g of $$('[data-press]')) g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) for (const x of $$('button', g)) x.setAttribute('aria-pressed', String(x === b)); });
+  tabs($('#kit-tabs'));
+
+  // Progress, rings
+  const rings = () => { for (const r of $$('[data-ring]')) { ring(r, 0); setTimeout(() => ring(r, +r.dataset.ring, { label: r.dataset.label }), 60); } progress($('#kit-progress'), 0); setTimeout(() => progress($('#kit-progress'), .7), 60); };
+  rings(); $('#kit-progress-go').addEventListener('click', rings);
+
+  // Result
+  const layers = { 2: [1, 2, 1], 3: [2, 2, 3], none: [null, null, null] };
+  const reveal = (k) => result($('#kit-result'), { layers: ['ligaments', 'volume', 'lift'].map((id, i) => ({ id, level: layers[k][i] })), value: k === 'none' ? null : +k, words: 'Not sure yet' });
+  reveal('2'); for (const b of $$('[data-result]')) b.addEventListener('click', () => reveal(b.dataset.result));
+
+  // Things that play again
+  for (const b of $$('[data-again]')) b.addEventListener('click', () => { const el = $(b.dataset.again); el.hidden = true; void el.offsetWidth; el.hidden = false; });
+  for (const b of $$('[data-shake]')) b.addEventListener('click', () => shake($(b.dataset.shake)));
+  for (const b of $$('[data-busy]')) b.addEventListener('click', () => { b.setAttribute('aria-busy', 'true'); setTimeout(() => b.removeAttribute('aria-busy'), 1400); });
+  $('#kit-stagger').addEventListener('click', () => { stagger($('#kit-list')); countUp($('#kit-count'), 128, { ms: 1100 }); });
+
+  // Sheet, toast
+  $('#kit-ask').addEventListener('click', async (e) => { const answer = await openSheet($('#kit-sheet'), { opener: e.currentTarget }); $('#kit-answer').textContent = `The sheet answered: ${answer || '(closed without an answer)'}`; });
+  for (const b of $$('[data-toast]')) b.addEventListener('click', () => toast(b.dataset.toast, { tone: b.dataset.tone }));
+
+  // Camera sample
+  const cam = $('#kit-cam'); let camBack = null;
+  $('#kit-cam-open').addEventListener('click', (e) => { camBack = e.currentTarget; cam.hidden = false; document.documentElement.classList.add('app-locked'); $('#kit-cam-close').focus(); });
+  const camShut = () => { cam.hidden = true; document.documentElement.classList.remove('app-locked'); camBack?.focus(); };
+  $('#kit-cam-close').addEventListener('click', camShut);
+  cam.addEventListener('keydown', (e) => { if (e.key === 'Escape') camShut(); });
+  $('#kit-shutter').addEventListener('click', () => { flash($('#kit-cam-flash')); cam.querySelector('.app-thumb').classList.add('done'); });
+
+  // Intro
+  const pg = pager($('#kit-pager'), { dots: $('#kit-dots') });
+  $('#kit-pager-next').addEventListener('click', () => pg.go((pg.index() + 1) % pg.count));
+  $('#kit-draw-go').addEventListener('click', () => draw($('#kit-draw')));
+  $('#kit-splash-go').addEventListener('click', async () => { const el = $('#kit-splash'); el.classList.remove('out'); for (const c of el.children) replay(c, c.className.split(' ')[0]); await splash(el, { hold: 1700 }); await new Promise((r) => setTimeout(r, 500)); el.classList.remove('out'); });
+
+</script>

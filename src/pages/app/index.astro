@@ -1,0 +1,383 @@
+---
+// The LVL app, patient side. One idea per screen: splash, three intro cards, an account, home, the check-in (photos, about you, the nine
+// mirror checks one at a time, safety, review), the result, and the account screen.
+// The questions and their scoring are the self-check's own (data/selfcheck.js). The screens are run by scripts/app/patient.js; the camera by scripts/app/camera.js.
+// A check-in goes to the clinic's online storage (scripts/app/store.js). Not in the navigation, not in the sitemap, and marked noindex.
+import Base from '../../layouts/Base.astro';
+import AppHead from '../../components/app/AppHead.astro';
+import AppBar from '../../components/app/AppBar.astro';
+import Logo from '../../components/Logo.astro';
+import CheckFace from '../../components/CheckFace.astro';
+import IntroArt from '../../components/app/IntroArt.astro';
+import '../../styles/app-patient.css';
+import { layers } from '../../data/lvl.js';
+import { clinics } from '../../data/site.js';
+import { about, care, checks, steps, unsure } from '../../data/selfcheck.js';
+import { AGES, LIKELY_NOTE, LIMITS, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
+
+const layerOf = (c) => layers.find((l) => l.id === c.layer);
+const group = (id) => about.find((g) => g.id === id);
+// One line for each check. The full instruction (data/selfcheck.js) opens from "How to check".
+const brief = {
+  's-jaw': 'Sit upright at a mirror. Follow the edge of your jaw from ear to chin.',
+  's-down': 'Hold a mirror flat at waist height and look down into it.',
+  's-back': 'Lie back with a mirror above your face. Compare with sitting upright.',
+  'v-temple': 'Look straight on, beside the outer end of each eyebrow.',
+  'v-eye': 'Face the light. Look for a groove from the inner corner of the eye toward the cheek.',
+  'v-cheek': 'Look at the cheek below the eye. Compare with an older photo if you have one.',
+  'f-cheek': 'With a clean fingertip on the cheekbone, slide the skin gently up and back.',
+  'f-jaw': 'With a clean fingertip in front of the earlobe, slide the skin gently up and back.',
+  'f-brow': 'With a clean fingertip, lift the outer end of one eyebrow a few millimetres.',
+};
+const face = 'M50 9c19 0 31 15 31 37 0 26-14 45-31 45S19 72 19 46C19 24 31 9 50 9z';
+const x = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
+// The marks of the three layers on the one face: ligaments at the sides, volume in the cheeks, lift up the middle.
+const marks = { lig: ['M19 38H6M20 54H5M26 70H10', 'M81 38h13M80 54h15M74 70h16'], vol: ['M27 50c2 9 9 13 16 11', 'M73 50c-2 9-9 13-16 11'], up: 'M50 60V34M41 43l9-9 9 9' };
+// The safety questions in a few words each, so the screen is a handful of cards, not a list to read. The meaning is the full sentence's
+// (SAFETY_PATIENT in data/app.js, which is also what a screen reader hears); the ids and what is saved do not change.
+const safetyShort = {
+  preg: ['Pregnant or breastfeeding'], thin: ['Blood thinners', 'or I bleed or bruise easily'], hsv: ['Cold sores'], auto: ['Autoimmune condition', 'or I heal slowly'],
+  perm: ['Permanent filler', 'in my face'], iso: ['Isotretinoin', 'now, or stopped under 6 months ago'], keloid: ['Keloids or raised scars'], infect: ['Infection or broken skin', 'on my face now'],
+};
+---
+<Base title="LVL check-in" desc="The AAA Clinics check-in: four guided photos and nine mirror checks, sent to the clinic. A test version, not open to patients yet." noindex touchIcon="/app/icons/apple-touch-icon.png">
+  <Fragment slot="head"><AppHead /></Fragment>
+  <div class="app-shell pt" id="pt">
+    <AppBar side="patient" title="" account />
+    <noscript><p class="app-note warn pt-top-note">This page needs scripts to run. You can book a free assessment without it: <a class="app-link" href="/book/">Book a free assessment</a></p></noscript>
+    <p class="app-note warn pt-top-note" id="pt-storage" role="alert" hidden></p>
+
+    <div class="app-screens">
+      <!-- 1. Splash: the mark and nothing else (the top bar waits). It is in the page from the first paint, so nothing is blank while the scripts load. -->
+      <noscript><style>.pt [data-screen="splash"] { display: none; }</style></noscript>
+      <section class="app-screen center" data-screen="splash" aria-label="AAA Clinics LVL">
+        <div class="app-splash" id="pt-splash"><div class="app-splash-mark"><Logo word={false} /></div><span class="app-splash-line"></span><p class="app-splash-word">LVL</p></div>
+        <!-- Notes when the splash is first drawn (patient.js holds it from then), and inside the iPhone app tells the shell so: a cover
+             (the launch picture again) sits over the page until the mark is drawn. SceneDelegate.swift listens for lvlReady. -->
+        <script is:inline>(function () { requestAnimationFrame(function () { window.lvlShown = performance.now(); requestAnimationFrame(function () { var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.lvlReady; if (h) try { h.postMessage(''); } catch (e) {} }); }); })();</script>
+      </section>
+
+      <!-- 2. Intro: three cards, each the layer's photo in an arch with its marks (IntroArt.astro). On a tablet the arch is beside the words. -->
+      <section class="app-screen wide center" data-screen="intro" aria-labelledby="pt-h-intro" hidden>
+        <div class="app-body">
+          <h1 class="sr" id="pt-h-intro" tabindex="-1">The LVL method: ligaments, volume, lift</h1>
+          <div class="app-pager" id="pt-pager" aria-label="The three layers. Swipe, or use the arrow keys.">
+            {layers.map((l, i) => <div class="app-page">
+              <IntroArt layer={l.id} first={i === 0} />
+              <div class="pt-intro-words"><p class="app-eyebrow">{l.verb}</p><h2 class="app-title">{l.name}</h2><p class="app-sub">{l.lead}</p></div>
+            </div>)}
+          </div>
+          <div class="app-dots" id="pt-dots"></div>
+        </div>
+        <div class="app-actions"><button class="app-btn ghost" type="button" data-act="intro-skip">Skip</button><button class="app-btn" type="button" data-act="intro-next">Next</button></div>
+        <p class="pt-foot"><button class="app-link" type="button" data-nav="signin">I already have an account</button></p>
+      </section>
+
+      <!-- 3. Create an account. The one place, with the result, that says this is not a diagnosis. -->
+      <form class="app-screen wide center" data-screen="join" id="pt-join" aria-labelledby="pt-h-join" novalidate hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-join" tabindex="-1">Welcome.<br />Let us set you up.</h1><p class="app-sub">So the clinic knows who the check-in is from.</p></header>
+          <div class="app-stack app-stagger">
+            <div class="pt-apple" data-apple hidden><button class="app-btn block pt-apple-btn" type="button" data-act="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C4 18.46 2.96 15.65 2.96 13c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.62 0 2.89.06 4.38 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.95 4.45z" /></svg>Continue with Apple</button><p class="pt-or"><span>or with your email</span></p></div>
+            <div class="app-seg pt-via" role="radiogroup" aria-label="Make the account with" data-phone-only hidden><label><input type="radio" name="via" value="email" checked /><span>Email</span></label><label><input type="radio" name="via" value="phone" /><span>Mobile number</span></label></div>
+            <div class="app-fields">
+              <div class="app-field"><input id="pt-name" name="name" type="text" placeholder=" " maxlength={LIMITS.name} autocomplete="name" aria-describedby="pt-name-msg" /><label for="pt-name">Full name</label><p class="app-field-msg" id="pt-name-msg"></p></div>
+              <div class="app-field" data-via-email><input id="pt-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="pt-email-msg" /><label for="pt-email">Email</label><p class="app-field-msg" id="pt-email-msg"></p></div>
+              <div class="app-field secret"><input id="pt-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="pt-pass-msg" /><label for="pt-pass">Password, 8 characters or more</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button><p class="app-field-msg" id="pt-pass-msg"></p></div>
+              <div class="app-field"><input id="pt-phone" name="phone" type="tel" inputmode="tel" placeholder=" " maxlength={LIMITS.phone} autocomplete="tel" aria-describedby="pt-phone-msg" /><label for="pt-phone" data-phone-label>Phone (optional)</label><p class="app-field-msg" id="pt-phone-msg"></p></div>
+            </div>
+            <fieldset class="app-stack tight"><legend class="sr">Your clinic</legend>
+              <div class="app-seg" id="pt-clinic" role="radiogroup" aria-label="Your clinic" aria-describedby="pt-clinic-msg">{clinics.map((c) => <label><input type="radio" name="clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
+              <p class="app-field-msg" id="pt-clinic-msg"></p></fieldset>
+            <div class="app-stack tight"><label class="app-option pt-consent"><input type="checkbox" name="consent" aria-describedby="pt-consent-msg" /><span class="app-option-box"><strong>I understand this is a guide, not a diagnosis.</strong><small>I agree that my details, photos and answers are stored online for the clinic to see.</small></span></label>
+              <p class="app-field-msg" id="pt-consent-msg"></p></div>
+          </div>
+        </div></div>
+        <div class="app-actions stack"><button class="app-btn block" type="submit">Create account</button><button class="app-link pt-mid" type="button" data-nav="signin">I already have an account</button></div>
+      </form>
+
+      <!-- 3b. Sign in -->
+      <form class="app-screen wide center" data-screen="signin" id="pt-signin" aria-labelledby="pt-h-signin" novalidate hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-signin" tabindex="-1">Welcome back.</h1><p class="app-sub">Sign in to see your check-in.</p></header>
+          <div class="app-stack loose app-stagger">
+            <div class="pt-apple" data-apple hidden><button class="app-btn block pt-apple-btn" type="button" data-act="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C4 18.46 2.96 15.65 2.96 13c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.62 0 2.89.06 4.38 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.95 4.45z" /></svg>Continue with Apple</button><p class="pt-or"><span>or with your email</span></p></div>
+            <div class="app-fields"><div class="app-field"><input id="pt-in-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="pt-in-msg" /><label for="pt-in-email" data-in-label>Email</label><p class="app-field-msg" id="pt-in-msg"></p></div>
+              <div class="app-field secret"><input id="pt-in-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="pt-in-pass-msg" /><label for="pt-in-pass">Password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button><p class="app-field-msg" id="pt-in-pass-msg"></p></div></div>
+            <button class="app-btn block" type="submit">Sign in</button>
+            <p class="pt-foot"><button class="app-link" type="button" data-nav="join">Create an account</button></p>
+          </div>
+        </div></div>
+      </form>
+
+      <!-- 3b2. The 6-digit code that finishes making an account, sent by email or by text. Also met when an account whose code was never typed signs in. -->
+      <form class="app-screen wide center" data-screen="code" id="pt-code" aria-labelledby="pt-h-code" novalidate hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-code" tabindex="-1" data-c="title">Check your email.</h1><p class="app-sub" data-c="sub">We sent you a 6-digit code. Type it here to finish making your account.</p></header>
+          <div class="app-stack loose app-stagger">
+            <div class="app-fields"><div class="app-field"><input id="pt-code-in" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder=" " maxlength="10" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="pt-code-msg" /><label for="pt-code-in">Code</label><p class="app-field-msg" id="pt-code-msg"></p></div></div>
+            <button class="app-btn block" type="submit">Confirm</button>
+            <p class="pt-foot"><button class="app-link" type="button" data-act="code-again">Send a new code</button><i aria-hidden="true"></i><button class="app-link" type="button" data-act="code-back" data-c="back">Change email</button></p>
+          </div>
+        </div></div>
+      </form>
+
+      <!-- 3c. After a first Sign in with Apple: the name (Apple's, when it gave one), the clinic and the consent tick, which the email form asks for. -->
+      <form class="app-screen wide center" data-screen="finish" id="pt-finish" aria-labelledby="pt-h-finish" novalidate hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-finish" tabindex="-1">One more step.</h1><p class="app-sub">So the clinic knows who you are and where to see you.</p></header>
+          <div class="app-stack app-stagger">
+            <div class="app-fields">
+              <div class="app-field"><input id="pt-f-name" name="name" type="text" placeholder=" " maxlength={LIMITS.name} autocomplete="name" aria-describedby="pt-f-name-msg" /><label for="pt-f-name">Full name</label><p class="app-field-msg" id="pt-f-name-msg"></p></div>
+              <div class="app-field"><input id="pt-f-phone" name="phone" type="tel" inputmode="tel" placeholder=" " maxlength={LIMITS.phone} autocomplete="tel" aria-describedby="pt-f-phone-msg pt-f-hidden" /><label for="pt-f-phone">Phone (optional)</label><p class="app-field-msg" id="pt-f-phone-msg"></p></div>
+              <p class="pt-f-hint" id="pt-f-hidden" hidden>Your email is hidden with Apple, so a phone number is the quickest way for the clinic to reach you.</p>
+            </div>
+            <fieldset class="app-stack tight"><legend class="sr">Your clinic</legend>
+              <div class="app-seg" id="pt-f-clinic" role="radiogroup" aria-label="Your clinic" aria-describedby="pt-f-clinic-msg">{clinics.map((c) => <label><input type="radio" name="clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
+              <p class="app-field-msg" id="pt-f-clinic-msg"></p></fieldset>
+            <div class="app-stack tight"><label class="app-option pt-consent"><input type="checkbox" name="consent" aria-describedby="pt-f-consent-msg" /><span class="app-option-box"><strong>I understand this is a guide, not a diagnosis.</strong><small>I agree that my details, photos and answers are stored online for the clinic to see.</small></span></label>
+              <p class="app-field-msg" id="pt-f-consent-msg"></p></div>
+          </div>
+        </div></div>
+        <div class="app-actions stack"><button class="app-btn block" type="submit">Continue</button><button class="app-link pt-mid" type="button" data-act="signout">Sign out</button></div>
+      </form>
+
+      <!-- 4. Home. One card says what to do next. On a tablet the drawing, or the steps and the result, sit beside it. -->
+      <section class="app-screen wide center" data-screen="home" aria-labelledby="pt-h-home" hidden>
+        <div class="app-body"><div class="app-split">
+          <div class="app-stack loose app-stagger">
+            <h1 class="app-title xl pt-hello" id="pt-h-home" tabindex="-1">Hello, <em data-h="name"></em></h1>
+            <div class="app-hero" data-h="start">
+              <div class="pt-hero-art app-draw" aria-hidden="true"><svg viewBox="0 0 100 100">
+                <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
+              </svg></div>
+              <p class="app-eyebrow">Before your visit</p>
+              <h2 class="app-hero-title">Send the clinic a first look.</h2>
+              <p class="app-sub">A face scan from six angles and nine quick checks. About five minutes.</p>
+              <div class="app-row"><button class="app-btn fit" type="button" data-act="start">Start check-in</button></div>
+            </div>
+            <div class="app-hero" data-h="going" hidden>
+              <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow">In progress</p><h2 class="app-hero-title">Pick up where you left off.</h2></div><div class="app-ring l" data-h="ring"></div></div>
+              <div class="app-row"><button class="app-btn fit" type="button" data-act="continue">Continue</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
+            </div>
+            <div class="app-hero light" data-h="sent" hidden>
+              <p class="app-eyebrow">Sent</p>
+              <h2 class="app-hero-title" data-h="sent-title">The clinic has it.</h2>
+              <p class="app-sub pt-wide-only" data-h="sent-sub"></p>
+              <ol class="app-timeline pt-narrow-only" data-h="timeline"></ol>
+              <div class="app-row flow"><button class="app-btn fit" type="button" data-nav="plan" data-h="plan" hidden>See your plan</button><button class="app-btn fit" type="button" data-nav="book" data-h="book">Book your consultation</button></div>
+            </div>
+          </div>
+          <div class="app-stack app-stagger pt-side">
+            <div class="app-art app-draw pt-side-art" data-h="art" aria-hidden="true"><svg viewBox="0 0 100 100">
+              <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
+            </svg></div>
+            <div class="app-card pt-wide-only" data-h="steps" hidden><ol class="app-timeline" data-h="timeline-wide"></ol></div>
+            <button class="app-card tap" type="button" data-nav="result" data-h="result" hidden>
+              <span class="app-media"><span class="app-ring" data-h="result-ring"></span><span class="app-media-body"><strong data-h="result-title"></strong><small>See your result</small></span>
+                <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></span>
+            </button>
+            <button class="app-btn soft pt-mid" type="button" data-act="again" data-h="again" hidden>Start a new check-in</button>
+          </div>
+        </div></div>
+      </section>
+
+      <!-- 5a. Photos: the camera, full screen -->
+      <section class="app-screen cover" data-screen="photos" aria-label="Photos" hidden>
+        <div class="app-cam pt-cam" id="pt-cam" data-mode="off">
+          <div class="app-cam-top"><button class="app-cam-btn" type="button" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg></button>
+            <h1 class="app-cam-step" tabindex="-1" data-focus><b data-c="name">{VIEWS[0].name}</b><span data-c="count">1 of {VIEWS.length}</span></h1>
+            <button class="app-cam-btn" type="button" data-act="flip" aria-label="Switch camera" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.2-3.6L20 7.5" /><path d="M20 3.5v4h-4" /><path d="M20 15a8 8 0 0 1-14.2 3.6L4 16.5" /><path d="M4 20.5v-4h4" /></svg></button></div>
+          <div class="app-cam-view" data-c="view">
+            <video playsinline muted aria-label="Live view from the camera" hidden></video>
+            <img data-c="still" alt="" hidden />
+            <div class="app-cam-oval" data-c="oval" aria-hidden="true" hidden></div>
+            <span class="pt-cue" data-c="cue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7" /></svg></span>
+            <div class="app-cam-say" data-c="say">
+              <!-- Before the camera opens: what is coming, in three lines, and one button. The drawing is the oval with its six angles. -->
+              <div class="pt-scan-intro" data-c="intro">
+                <svg class="pt-scan-mark" viewBox="0 0 120 140" aria-hidden="true"><ellipse class="o" cx="60" cy="70" rx="38" ry="50" pathLength="1" />{VIEWS.map((_, i) => { const a = (-90 + i * 60) * Math.PI / 180; return <circle class="t" cx={(60 + 52 * Math.cos(a)).toFixed(1)} cy={(70 + 62 * Math.sin(a)).toFixed(1)} r="3.2" style={`--i:${i}`} />; })}</svg>
+                <h2 class="pt-scan-h">{VIEWS.length} photos, about a minute</h2>
+                <ul class="pt-scan-tips"><li>Face a window or a bright lamp</li><li>Hair back, glasses off</li><li>Hold the phone at eye level</li></ul>
+                <p class="pt-scan-fine">Each photo takes itself when you hold still.</p>
+              </div>
+              <p data-c="say-text" hidden></p><button class="app-btn cream fit" type="button" data-act="cam-on">Start</button></div>
+            <div class="app-cam-flash" data-c="flash"></div>
+          </div>
+          <p class="app-cam-advice" data-c="advice" aria-live="polite">{VIEWS[0].how}</p>
+          <div class="app-thumbs pt-scan-thumbs" role="group" aria-label={`The ${VIEWS.length} angles`}>{VIEWS.map((v) => <button class="app-thumb" type="button" data-view={v.id}><span>{v.short}</span></button>)}</div>
+          <div class="app-cam-bar"><button class="app-cam-side" type="button" data-act="pick">Choose a photo</button><button class="app-shutter" type="button" data-act="shoot" aria-label="Take the photo" disabled></button><button class="app-cam-side solid" type="button" data-act="cam-next">Skip</button></div>
+          <input class="sr" type="file" accept="image/*" data-c="file" tabindex="-1" aria-label="Choose a photo from this device" />
+        </div>
+      </section>
+
+      <!-- 5b. About you: four short screens. The question on the left and the answers on the right on a tablet, like the checks. -->
+      <section class="app-screen wide center pt-auto" data-screen="age" data-title="About you" aria-labelledby="pt-h-age" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-age" tabindex="-1">How old are you?</h1><p class="app-sub">The clinic plans differently at different ages.</p></header>
+          <div class="app-options app-stagger" role="radiogroup" aria-labelledby="pt-h-age">{AGES.map((v) => <label class="app-option"><input type="radio" name="age" value={v} /><span class="app-option-box"><strong>{v}</strong></span></label>)}</div>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
+      </section>
+      <section class="app-screen wide center pt-auto" data-screen="focus" data-title="About you" aria-labelledby="pt-h-focus" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-focus" tabindex="-1">{group('focus').q}</h1></header>
+          <div class="app-options app-stagger" role="radiogroup" aria-labelledby="pt-h-focus">{group('focus').options.map(([v, t, d]) => <label class="app-option"><input type="radio" name="focus" value={v} /><span class="app-option-box"><strong>{t}</strong>{d && <small>{d}</small>}</span></label>)}</div>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
+      </section>
+      <section class="app-screen wide center" data-screen="prior" data-title="About you" aria-labelledby="pt-h-prior" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-prior" tabindex="-1">{group('prior').q}</h1><p class="app-sub">Tick any that apply.</p></header>
+          <fieldset><legend class="sr">{group('prior').q}</legend><div class="app-ticks">{group('prior').options.map(([v, t]) => <label class="app-tick"><input type="checkbox" name="prior" value={v} /><span>{t}</span></label>)}</div></fieldset>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
+      </section>
+      <section class="app-screen wide center pt-auto" data-screen="weight" data-title="About you" aria-labelledby="pt-h-weight" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-weight" tabindex="-1">{group('weight').q}</h1></header>
+          <div class="app-options app-stagger" role="radiogroup" aria-labelledby="pt-h-weight">{group('weight').options.map(([v, t]) => <label class="app-option"><input type="radio" name="weight" value={v} /><span class="app-option-box"><strong>{t}</strong></span></label>)}</div>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
+      </section>
+
+      <!-- 5c. The nine checks, one per screen: the drawing, the question, one line, the answers. A tap on an answer moves on by itself.
+           The layer and the count are in the top bar (data-title), so the screen itself holds one idea. -->
+      {checks.map((c, i) => { const l = layerOf(c); return (
+        <section class="app-screen wide center pt-auto pt-q" data-screen={c.id} data-layer={l.id} data-title={`${l.name} \u00b7 ${i + 1} of ${checks.length}`} aria-labelledby={`pt-h-${c.id}`} hidden>
+          <div class="app-body"><div class="app-split">
+            <div class="app-stack app-stagger pt-q-head">
+              <div class="pt-face"><CheckFace show={c.id} /></div>
+              <h1 class="app-title" id={`pt-h-${c.id}`} tabindex="-1"><span class="sr">{l.name}, check {i + 1} of {checks.length}. </span>{c.q}</h1>
+              <p class="app-sub pt-brief"><span id={`pt-how-${c.id}`}>{brief[c.id]}</span> <button class="app-link" type="button" data-act="how" data-how={c.how} data-care={c.touch ? care : ''} data-name={c.name}>How to check</button></p>
+            </div>
+            <div class="app-options app-stagger" role="radiogroup" aria-labelledby={`pt-h-${c.id}`} aria-describedby={`pt-how-${c.id}`}>
+              {steps.map((s, v) => <label class="app-option"><input type="radio" name={c.id} value={v} /><span class="app-option-box"><strong>{s}</strong><small>{c.opts[v]}</small></span></label>)}
+              <label class="app-option quiet"><input type="radio" name={c.id} value="unsure" /><span class="app-option-box"><strong>{unsure.label}</strong></span></label>
+              {c.touch && <p class="app-fine app-center pt-care">Had filler, threads or surgery here in the last month? Choose Not sure.</p>}
+            </div>
+          </div></div>
+          <div class="app-actions" hidden><button class="app-btn" type="button" data-act="next">Next</button></div>
+        </section>); })}
+
+      <!-- 5d. Safety: "None of these" first, then eight short cards -->
+      <section class="app-screen wide center" data-screen="safety" data-title="Safety" aria-labelledby="pt-h-safety" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack app-stagger"><h1 class="app-title" id="pt-h-safety" tabindex="-1">Does any of this apply to you?</h1><p class="app-note pt-911">If your face droops suddenly, call 911.</p></header>
+          <fieldset class="app-stack app-stagger"><legend class="sr">Tick any that apply to you, or None of these</legend>
+            <label class="app-option"><input type="checkbox" name="safety-none" /><span class="app-option-box"><strong>None of these</strong></span></label>
+            <div class="pt-flags">{SAFETY_PATIENT.map(([id, label]) => { const [t, more] = safetyShort[id] || [label]; return <label class="app-tick"><input type="checkbox" name="safety" value={id} aria-label={label} /><span><b>{t}</b>{more && <small>{more}</small>}</span></label>; })}</div>
+          </fieldset>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
+      </section>
+
+      <!-- 5e. Review and send -->
+      <section class="app-screen wide center" data-screen="review" data-title="Review" aria-labelledby="pt-h-review" hidden>
+        <div class="app-body"><div class="app-split">
+          <div class="app-stack loose app-stagger"><header class="app-stack tight"><h1 class="app-title" id="pt-h-review" tabindex="-1">Ready to send?</h1><p class="app-sub">The clinic gets your photos and answers.</p></header>
+            <div class="app-thumbs l pt-left" data-r="photos" role="group" aria-label="Your photos"></div></div>
+          <div class="app-stack app-stagger">
+            <div class="app-list">
+              <button class="app-list-row tap" type="button" data-edit="photos"><span class="k">Photos</span><span data-r="n-photos"></span></button>
+              <button class="app-list-row tap" type="button" data-edit="about"><span class="k">About you</span><span data-r="n-about"></span></button>
+              <button class="app-list-row tap" type="button" data-edit="checks"><span class="k">Checks</span><span data-r="n-checks"></span></button>
+              <button class="app-list-row tap" type="button" data-edit="safety"><span class="k">Safety</span><span data-r="n-safety"></span></button>
+            </div>
+            <div class="app-field area"><textarea id="pt-concern" name="concern" placeholder=" " maxlength={LIMITS.concern} rows="3"></textarea><label for="pt-concern">A note for the clinic (optional)</label></div>
+          </div>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-act="next" data-r="send">Send to the clinic</button></div>
+      </section>
+
+      <!-- 6. Sent: the rings fill and the number counts in, then the words arrive (patient.js stages it). One line says where it is now;
+           the full timeline is on Home. This is the second and last place that says it is not a diagnosis. -->
+      <section class="app-screen wide center" data-screen="result" aria-labelledby="pt-h-result" hidden>
+        <div class="app-body"><div class="app-split even">
+          <div class="pt-reveal"><div class="app-result" data-s="rings"></div><ul class="app-result-key pt-key" data-s="key"></ul></div>
+          <div class="app-stack pt-words" data-s="words">
+            <header class="app-stack tight"><p class="app-eyebrow" data-s="eyebrow">From your answers</p><h1 class="app-title" id="pt-h-result" tabindex="-1" data-s="title"></h1><p class="app-sub" data-s="text"></p></header>
+            <p class="app-fine" data-s="note">{LIKELY_NOTE}</p>
+            <p class="pt-status" data-s="status" aria-live="polite"></p>
+          </div>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-nav="plan" data-s="plan-btn" hidden>See your plan</button><button class="app-btn" type="button" data-nav="book" data-s="book-btn">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back">Done</button></div>
+      </section>
+
+      <!-- 6a. Booking: the clinic, a day in the next weeks (closed days faint), a free time. The database checks the time is open and nobody else has it. -->
+      <section class="app-screen wide center" data-screen="book" data-title="Consultation" aria-labelledby="pt-h-book" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack app-stagger">
+            <div class="app-stack tight"><h1 class="app-title" id="pt-h-book" tabindex="-1" data-k="h">Book your consultation.</h1><p class="app-sub" data-k="sub">Thirty minutes, in person, to confirm your level and plan.</p></div>
+            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine">This is a test version. No real appointment is held.</p>
+              <div class="app-row flow"><button class="app-btn small" type="button" data-act="book-change">Change the time</button><button class="app-btn small ghost" type="button" data-act="book-cancel">Cancel</button></div></div>
+          </header>
+          <form class="app-stack app-stagger pt-book" data-k="form" novalidate>
+            <div class="app-seg" role="radiogroup" aria-label="Clinic" data-k="clinics">{clinics.map((c) => <label><input type="radio" name="k-clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
+            <div class="app-stack tight"><div class="cl-week" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <span>{d}</span>)}</div><div class="cl-days" role="radiogroup" aria-label="Day" data-k="days"></div></div>
+            <div class="cl-times" role="radiogroup" aria-label="Time" data-k="times"></div><p class="app-fine" data-k="pick">Choose a day to see its times.</p>
+            <p class="app-field-msg" role="alert" data-k="err"></p>
+          </form>
+        </div></div>
+        <div class="app-actions" data-k="actions"><button class="app-btn" type="button" data-act="book-send">Book this time</button></div>
+      </section>
+
+      <!-- 6b. The plan the clinic shared: the same document as the clinic's plan PDF, and the PDF itself. -->
+      <section class="app-screen" data-screen="plan" data-title="Your plan" aria-labelledby="pt-h-plan" hidden>
+        <div class="app-body app-stack loose">
+          <h1 class="sr" id="pt-h-plan" tabindex="-1">Your LVL plan</h1>
+          <div class="pt-plan" data-p="doc"></div>
+          <div class="app-row flow"><button class="app-btn" type="button" data-act="plan-pdf">Save as PDF</button><button class="app-btn ghost" type="button" data-nav="book">Book or change your consultation</button></div>
+        </div>
+      </section>
+
+      <!-- 7. Account -->
+      <section class="app-screen" data-screen="account" data-title="Account" aria-labelledby="pt-h-account" hidden>
+        <div class="app-body app-stagger">
+          <header class="pt-who"><span class="app-avatar l gold" aria-hidden="true" data-a="initials"></span><h1 class="app-title s" id="pt-h-account" tabindex="-1" data-a="name"></h1><p class="app-fine">Your AAA Clinics account.</p></header>
+          <dl class="app-list">
+            <div class="app-list-row"><dt>Email</dt><dd data-a="email"></dd></div>
+            <div class="app-list-row"><dt>Phone</dt><dd data-a="phone"></dd></div>
+            <div class="app-list-row"><dt>Clinic</dt><dd data-a="clinic"></dd></div>
+          </dl>
+          <div class="app-list">
+            <button class="app-list-row tap" type="button" data-act="edit">Edit details</button>
+            <button class="app-list-row tap" type="button" data-act="signout">Sign out</button>
+            <button class="app-list-row tap danger" type="button" data-act="delete">Delete my account and data</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sheets -->
+    <dialog class="app-sheet" id="pt-how" aria-labelledby="pt-how-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={x} /></svg></button>
+      <p class="app-eyebrow">How to check</p>
+      <h2 class="app-title s" id="pt-how-h" tabindex="-1" data-sheet-focus></h2>
+      <p class="app-sub" data-how-text></p>
+      <p class="app-note" data-how-care hidden></p>
+      <div class="app-sheet-actions"><button class="app-btn block" type="button" data-sheet-close>Got it</button></div>
+    </dialog>
+    <dialog class="app-sheet" id="pt-ask" aria-labelledby="pt-ask-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <h2 class="app-title s" id="pt-ask-h" tabindex="-1" data-sheet-focus></h2>
+      <p class="app-sub" data-ask-text></p>
+      <div class="app-sheet-actions"><button class="app-btn block" type="button" data-sheet-close="yes" data-ask-yes></button><button class="app-btn soft block" type="button" data-sheet-close data-ask-no></button></div>
+    </dialog>
+    <dialog class="app-sheet" id="pt-edit" aria-labelledby="pt-edit-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={x} /></svg></button>
+      <h2 class="app-title s" id="pt-edit-h" tabindex="-1" data-sheet-focus>Your details</h2>
+      <form id="pt-edit-form" novalidate autocomplete="off">
+        <div class="app-fields">
+          <div class="app-field"><input id="pt-e-name" name="name" type="text" placeholder=" " maxlength={LIMITS.name} autocomplete="off" aria-describedby="pt-e-name-msg" /><label for="pt-e-name">Full name</label><p class="app-field-msg" id="pt-e-name-msg"></p></div>
+          <div class="app-field"><input id="pt-e-phone" name="phone" type="tel" inputmode="tel" placeholder=" " maxlength={LIMITS.phone} autocomplete="off" aria-describedby="pt-e-phone-msg" /><label for="pt-e-phone">Phone (optional)</label><p class="app-field-msg" id="pt-e-phone-msg"></p></div>
+          <div class="app-field select"><select id="pt-e-clinic" name="clinic">{clinics.map((c) => <option value={c.id}>{c.city}</option>)}</select><label for="pt-e-clinic">Clinic</label></div>
+        </div>
+        <div class="app-sheet-actions"><button class="app-btn block" type="submit">Save</button></div>
+      </form>
+    </dialog>
+  </div>
+</Base>
+<script>import '../../scripts/app/patient.js';</script>

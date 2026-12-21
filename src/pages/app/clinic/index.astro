@@ -1,0 +1,384 @@
+---
+// The clinic side of the LVL app: the staff sign-in, the door, the inbox and one check-in (Overview, Photos, Answers, Grade, Plan, Book).
+// Everything it shows comes from the clinic's online storage, for signed-in staff only (scripts/app/clinic-store.js). Not in the navigation, and marked noindex.
+// Fixed things (the 19 findings, the safety flags, the level choices) are written here; anything from a record is put in by scripts/app/clinic.js, as text.
+// The parts come from styles/app.css (see /app/kit/); what only this page needs is in styles/app-clinic.css, where every class starts with cl-.
+import Base from '../../../layouts/Base.astro';
+import AppHead from '../../../components/app/AppHead.astro';
+import AppBar from '../../../components/app/AppBar.astro';
+import '../../../styles/app-clinic.css';
+import { FINDINGS, SAFETY, STATUSES, STATUS_WORDS, LIMITS, AGES } from '../../../data/app.js';
+import { SKIN_GROUPS, SKIN_SCALE, SKIN_TYPES, FITZ, PAY } from '../../../data/plan.js';
+import { clinics } from '../../../data/site.js';
+const steps = [...FINDINGS.map((l) => [l.id, l.name]), ['skin', 'Skin'], ['confirm', 'Confirm']];
+// The six parts of the grading have to fit one row on a phone, so the long names are cut there (the button keeps its full name for a screen reader).
+const shortStep = { lig: 'Lig', vol: 'Vol', ten: 'Ten', confirm: 'Done' };
+const tabList = [['overview', 'Overview'], ['photos', 'Photos'], ['answers', 'Answers'], ['grade', 'Grade'], ['plan', 'Plan'], ['book', 'Book']];
+const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
+---
+<Base title="Clinic side" desc="The clinic side of the LVL app, for staff. A test version." noindex touchIcon="/app/icons/apple-touch-icon.png">
+  <Fragment slot="head"><AppHead /></Fragment>
+  <div class="app-shell cl" id="cl">
+    <AppBar side="clinic" title="">
+      <button slot="end" class="app-btn icon small ghost cl-menu-btn" type="button" data-cl="menu" data-sheet-open="cl-menu" aria-haspopup="dialog" aria-label="Menu" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg></button>
+    </AppBar>
+    <noscript><p class="app-note warn cl-stop">The clinic side needs scripts to run. Turn scripts on and reload the page.</p></noscript>
+    <p class="app-note warn cl-stop" role="alert" data-stop></p>
+
+    <div class="app-screens">
+      <!-- The door: staff sign in with an email and a password. Only people on the staff list get past it, and the database checks that again. -->
+      <form class="app-screen center" data-screen="door" id="cl-signin" aria-labelledby="cl-h-door" novalidate>
+        <div class="app-body app-stagger app-center">
+          <div class="app-art app-draw cl-art" aria-hidden="true"><svg viewBox="0 0 100 100">
+            <path pathLength="1" style="--i:0" class="accent-blue" d="M50 8a42 42 0 1 1-29.7 12.3" />
+            <path pathLength="1" style="--i:1" class="accent" d="M50 22a28 28 0 1 1-24.2 13.9" />
+            <path pathLength="1" style="--i:2" d="M50 36a14 14 0 1 1-13.3 9.7" />
+            <path pathLength="1" style="--i:4" class="float" d="M44.5 50.5l4 4 7.5-8.5" />
+          </svg></div>
+          <p class="app-eyebrow">Clinic staff</p>
+          <h1 class="app-title xl" id="cl-h-door" tabindex="-1">The <em>clinic</em> side.</h1>
+          <p class="app-sub">See each check-in, confirm the level, book the visit.</p>
+          <div class="app-fields cl-fields">
+            <div class="app-field"><input id="cl-in-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="cl-in-msg" /><label for="cl-in-email">Staff email</label></div>
+            <div class="app-field secret"><input id="cl-in-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="cl-in-msg" /><label for="cl-in-pass">Password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button></div>
+            <p class="app-field-msg" id="cl-in-msg" role="alert"></p>
+          </div>
+        </div>
+        <div class="app-actions stack">
+          <button class="app-btn" type="submit">Sign in</button>
+          <a class="app-btn ghost" href="/app/">Patient side</a>
+        </div>
+      </form>
+
+      <!-- The second step, every time after the password: the 6-digit code from the staff member's authenticator app. -->
+      <form class="app-screen center" data-screen="code" id="cl-code" aria-labelledby="cl-h-code" novalidate hidden>
+        <div class="app-body app-stagger app-center">
+          <div class="app-art app-draw cl-art s" aria-hidden="true"><svg viewBox="0 0 100 100">
+            <rect pathLength="1" style="--i:0" class="accent-blue" x="30" y="10" width="40" height="80" rx="9" />
+            <path pathLength="1" style="--i:1" class="accent" d="M40 50h4M48 50h4M56 50h4" />
+            <path pathLength="1" style="--i:2" d="M45 80h10" />
+          </svg></div>
+          <p class="app-eyebrow">Step 2 of 2</p>
+          <h1 class="app-title" id="cl-h-code" tabindex="-1">Enter your <em>code</em>.</h1>
+          <p class="app-sub">Open your authenticator app and type the 6-digit code for AAA Clinics.</p>
+          <div class="app-fields cl-fields">
+            <div class="app-field"><input class="cl-otp" id="cl-code-in" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder=" " autocomplete="one-time-code" spellcheck="false" aria-describedby="cl-code-msg" /><label for="cl-code-in">6-digit code</label></div>
+            <p class="app-field-msg" id="cl-code-msg" role="alert"></p>
+          </div>
+        </div>
+        <div class="app-actions stack">
+          <button class="app-btn" type="submit">Sign in</button>
+          <button class="app-btn ghost" type="button" data-cl-act="restart">Use another account</button>
+        </div>
+      </form>
+
+      <!-- Once per staff member: adding the clinic to an authenticator app (Google Authenticator, 1Password, Apple Passwords and others). -->
+      <form class="app-screen center" data-screen="setup" id="cl-setup" aria-labelledby="cl-h-setup" novalidate hidden>
+        <div class="app-body app-stagger app-center">
+          <p class="app-eyebrow">One-time setup</p>
+          <h1 class="app-title" id="cl-h-setup" tabindex="-1">Add a <em>second step</em>.</h1>
+          <p class="app-sub">Staff can see every patient, so signing in also takes a code from an authenticator app.</p>
+          <ol class="cl-setup">
+            <li>
+              <p class="cl-setup-h">Add AAA Clinics to your authenticator app</p>
+              <div class="cl-qr" aria-busy="true"><img id="cl-qr" alt="A code to scan with your authenticator app" width="168" height="168" hidden /></div>
+              <p class="cl-setup-small">Scan it with your phone, or <a id="cl-qr-link" href="#">open it in an app on this device</a>.</p>
+              <p class="cl-setup-small">Or type this key: <code id="cl-qr-key" class="cl-key"></code> <button class="cl-copy" type="button" data-cl-act="copy-key">Copy</button></p>
+            </li>
+            <li>
+              <p class="cl-setup-h">Type the 6-digit code it shows</p>
+              <div class="app-fields cl-fields">
+                <div class="app-field"><input class="cl-otp" id="cl-setup-in" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder=" " autocomplete="one-time-code" spellcheck="false" aria-describedby="cl-setup-msg" /><label for="cl-setup-in">6-digit code</label></div>
+                <p class="app-field-msg" id="cl-setup-msg" role="alert"></p>
+              </div>
+            </li>
+          </ol>
+        </div>
+        <div class="app-actions stack">
+          <button class="app-btn" type="submit">Turn on and sign in</button>
+          <button class="app-btn ghost" type="button" data-cl-act="restart">Cancel</button>
+        </div>
+      </form>
+      <script is:inline>try { if (sessionStorage.getItem('aaa-lvl-clinic')) document.querySelector('#cl [data-screen="door"]').hidden = true; } catch (e) {}</script>
+
+      <!-- The desk: the inbox, and one check-in. Side by side on a tablet, one at a time on a phone. -->
+      <section class="app-screen wide" data-screen="desk" hidden>
+        <div class="app-body cl-desk">
+
+          <div class="cl-pane cl-inbox" data-pane="inbox" data-lenis-prevent>
+            <header class="app-stack tight">
+              <h1 class="app-title" id="cl-h-inbox" tabindex="-1">Inbox</h1>
+              <p class="app-sub" data-i="line" aria-live="polite"></p>
+            </header>
+            <div class="cl-tools" data-i="tools">
+              <label class="app-search"><span class="sr">Search by name</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.6" /><path d="M13.4 13.4L17 17" /></svg>
+                <input id="cl-q" type="search" placeholder="Search by name" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label>
+              <label class="cl-pick"><span class="sr">Clinic</span>
+                <select id="cl-clinic"><option value="all">Both clinics</option>{clinics.map((c) => <option value={c.id}>{c.city}</option>)}</select></label>
+              <div class="app-seg cl-status" role="radiogroup" aria-label="Status" data-i="status">
+                {[['all', 'All'], ...STATUSES.map((s) => [s, STATUS_WORDS[s]])].map(([v, t]) => <label><input type="radio" name="cl-status" value={v} checked={v === 'all'} /><span>{t}<small data-n={v}></small></span></label>)}
+              </div>
+            </div>
+            <ul class="cl-cards" data-i="rows"></ul>
+            <div class="app-empty" data-i="none" hidden>
+              <h2 class="app-title s">No check-ins yet.</h2>
+              <p class="app-sub">When a patient sends one, it shows up here by itself.</p>
+            </div>
+            <div class="app-empty" data-i="nomatch" hidden>
+              <h2 class="app-title s">Nothing matches.</h2>
+              <button class="app-btn soft small" type="button" data-clear>Show everything</button>
+            </div>
+          </div>
+
+          <div class="cl-pane cl-chart" data-pane="patient">
+            <div class="app-empty cl-blank" data-p="blank">
+              <div class="app-art app-draw cl-art s" aria-hidden="true"><svg viewBox="0 0 100 100">
+                <path pathLength="1" style="--i:0" d="M50 14c15 0 24 12 24 29 0 20-11 35-24 35S26 63 26 43c0-17 9-29 24-29z" />
+                <path pathLength="1" style="--i:2" class="accent" d="M38 46c4-3 8-3 11 0M53 46c3-3 7-3 11 0" />
+                <path pathLength="1" style="--i:3" class="accent-blue float" d="M43 62c5 3 10 3 15 0" />
+              </svg></div>
+              <h2 class="app-title s">Choose a check-in.</h2>
+              <p class="app-sub">Photos, answers, grading and booking open here.</p>
+            </div>
+
+            <article class="cl-chart-in" data-p="chart" aria-labelledby="cl-h-patient" hidden>
+              <header class="cl-head">
+                <span class="cl-face" data-p="face" aria-hidden="true"></span>
+                <div class="app-stack tight">
+                  <h2 class="app-title s" id="cl-h-patient" tabindex="-1" data-p="name"></h2>
+                  <p class="app-fine" data-p="meta"></p>
+                  <div class="app-chips" data-p="chips"></div>
+                </div>
+                <button class="app-btn icon small soft" type="button" data-p="more" aria-haspopup="dialog" aria-label="Details and more">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg></button>
+              </header>
+              <p class="app-note warn" data-p="stale" hidden><strong>Someone else changed this.</strong> <button class="app-link cl-inline" type="button" data-reload>Load the newer version</button></p>
+
+              <i class="cl-anchor" data-p="anchor" aria-hidden="true"></i>
+              <div class="app-tabs" role="tablist" aria-label="This check-in" id="cl-tabs">
+                {tabList.map(([id, t], i) => <button class="app-tab" type="button" role="tab" id={`cl-t-${id}`} aria-controls={`cl-p-${id}`} aria-selected={i === 0 ? 'true' : 'false'}>{t}{id === 'grade' && <i class="cl-dot" data-s="unsaved" role="img" aria-label="not saved yet" hidden></i>}{id === 'book' && <i class="cl-dot" data-s="booked" hidden></i>}</button>)}
+              </div>
+
+              <!-- Overview: the level (likely or confirmed), the six angles, and where everything stands -->
+              <div class="app-tabpanel" role="tabpanel" id="cl-p-overview" aria-labelledby="cl-t-overview" tabindex="0">
+                <div class="app-stack loose cl-over">
+                  <div class="app-hero light cl-over-level"><p class="app-eyebrow" data-o="k"></p><h3 class="app-hero-title" data-o="level"></h3><p class="app-sub" data-o="words"></p></div>
+                  <div class="cl-strip" data-o="strip" role="group" aria-label="The scan, by angle"></div>
+                  <dl class="app-list" data-o="facts"></dl>
+                  <div class="app-row flow"><button class="app-btn small" type="button" data-o="grade">Grade the face</button><button class="app-btn small soft" type="button" data-o="plan">Build the plan</button><button class="app-btn small soft" type="button" data-o="book">Booking</button></div>
+                </div>
+              </div>
+
+              <!-- Photos -->
+              <div class="app-tabpanel" role="tabpanel" id="cl-p-photos" aria-labelledby="cl-t-photos" tabindex="0" hidden>
+                <div class="cl-shots">
+                  <button class="cl-photo" type="button" data-v="open" aria-label="Make the photo larger"><img alt="" data-v="img" hidden /><span class="cl-photo-tag" data-v="tag"></span><span class="cl-photo-say" data-v="say" hidden></span></button>
+                  <div class="app-thumbs l" data-v="thumbs"></div>
+                  <p class="app-fine cl-count" data-v="count"></p>
+                </div>
+              </div>
+
+              <!-- Answers: what the patient told us -->
+              <div class="app-tabpanel" role="tabpanel" id="cl-p-answers" aria-labelledby="cl-t-answers" tabindex="0" hidden>
+                <div class="app-card cl-likely">
+                  <div class="app-result" data-p="result"></div>
+                  <div class="app-stack">
+                    <ul class="app-result-key" data-p="key"></ul>
+                    <p class="app-fine">From the patient's own answers. Not confirmed.</p>
+                  </div>
+                </div>
+                <figure class="app-card flat cl-concern"><figcaption class="app-eyebrow">In their words</figcaption><blockquote data-p="concern"></blockquote></figure>
+                <div class="cl-checks" data-p="layers"></div>
+                <dl class="app-list" data-p="facts"></dl>
+              </div>
+
+              <!-- Grade: the clinician's own grading, one layer at a time, then the level -->
+              <div class="app-tabpanel" role="tabpanel" id="cl-p-grade" aria-labelledby="cl-t-grade" tabindex="0" hidden>
+                <form id="cl-review" class="app-stack loose" novalidate>
+                  <div class="app-seg cl-steps" role="group" aria-label="Part of the grading" data-steps>
+                    {steps.map(([id, t], i) => <button type="button" data-step-to={id} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={shortStep[id] ? t : undefined}>{shortStep[id] ? <><span class="cl-long">{t}</span><span class="cl-short" aria-hidden="true">{shortStep[id]}</span></> : t}</button>)}
+                  </div>
+
+                  {FINDINGS.map((l, i) => <section class="app-stack" data-step={l.id} data-layer={l.id} aria-labelledby={`cl-h-${l.id}`} hidden={i > 0}>
+                    <div class="app-card cl-layer">
+                      <header class="app-row between">
+                        <div class="app-stack tight"><p class="app-eyebrow">{l.verb}</p><h3 class="app-title s" id={`cl-h-${l.id}`} tabindex="-1">{l.name}</h3></div>
+                        <div class="app-ring cl-meter" data-meter={l.id} role="img"></div>
+                      </header>
+                      <p class="app-fine">{l.sub}</p>
+                      <ol class="cl-scale" aria-label="What each grade means">{l.scale.map((w, v) => <li><b>{v}</b>{w}</li>)}</ol>
+                      <div class="cl-finds" data-grades>
+                        {l.items.map((it) => <div class="cl-find" role="radiogroup" aria-labelledby={`cl-f-${it.id}`}>
+                          <p id={`cl-f-${it.id}`}><strong>{it.name}</strong><small>{it.note}</small><em class="cl-word" data-word={it.id}></em></p>
+                          <div class="app-grade">{l.scale.map((w, v) => <label><input type="radio" name={`g-${it.id}`} value={v} aria-label={`${v}, ${w}`} /><span>{v}</span></label>)}</div>
+                        </div>)}
+                      </div>
+                    </div>
+                    <div class="app-row between">
+                      <p class="app-fine" data-score={l.id}></p>
+                      <button class="app-btn soft small" type="button" data-step-to={steps[i + 1][0]}>Next: {steps[i + 1][1]}</button>
+                    </div>
+                  </section>)}
+
+                  <!-- Skin: the surface, for the SkinCeuticals routine and the skin treatments. It does not change the level. -->
+                  <section class="app-stack" data-step="skin" data-layer="skin" aria-labelledby="cl-h-skin" hidden>
+                    <div class="app-card cl-layer">
+                      <header class="app-row between">
+                        <div class="app-stack tight"><p class="app-eyebrow">Surface</p><h3 class="app-title s" id="cl-h-skin" tabindex="-1">Skin</h3></div>
+                        <div class="app-ring cl-meter" data-meter="skin" role="img"></div>
+                      </header>
+                      <p class="app-fine">For the skin routine and the skin treatments on the plan. It does not change the level.</p>
+                      <div class="app-fields cl-skin-facts">
+                        <div class="app-field select"><select id="cl-skin-type" name="skin-type"><option value="">Not chosen</option>{SKIN_TYPES.map((t) => <option value={t}>{t}</option>)}</select><label for="cl-skin-type">Skin type</label></div>
+                        <div class="app-field select"><select id="cl-fitz" name="fitz"><option value="0">Not chosen</option>{FITZ.map((t, i) => <option value={i + 1}>{t}</option>)}</select><label for="cl-fitz">Fitzpatrick type</label></div>
+                      </div>
+                      <label class="app-tick solo"><input type="checkbox" name="ret" /><span>Already uses a retinoid<small>Then the routine leaves Retinol out.</small></span></label>
+                      <ol class="cl-scale" aria-label="What each grade means">{SKIN_SCALE.map((w, v) => <li><b>{v}</b>{w}</li>)}</ol>
+                      {SKIN_GROUPS.map((g) => <div class="app-stack tight"><h4 class="cl-legend">{g.g}</h4><div class="cl-finds" data-grades>
+                        {g.items.map((it) => <div class="cl-find" role="radiogroup" aria-labelledby={`cl-f-${it.id}`}>
+                          <p id={`cl-f-${it.id}`}><strong>{it.name}</strong><small>{it.note}</small><em class="cl-word" data-word={it.id}></em></p>
+                          <div class="app-grade">{SKIN_SCALE.map((w, v) => <label><input type="radio" name={`g-${it.id}`} value={v} aria-label={`${v}, ${w}`} /><span>{v}</span></label>)}</div>
+                        </div>)}
+                      </div></div>)}
+                    </div>
+                    <div class="app-row between">
+                      <p class="app-fine" data-score="skin"></p>
+                      <button class="app-btn soft small" type="button" data-step-to="confirm">Next: Confirm</button>
+                    </div>
+                  </section>
+
+                  <section class="app-stack loose" data-step="confirm" aria-labelledby="cl-h-confirm" hidden>
+                    <fieldset class="app-stack">
+                      <legend class="app-title s" id="cl-h-confirm" tabindex="-1">Confirm the level.</legend>
+                      <div class="app-seg cl-levels" role="radiogroup" aria-label="Confirmed level" data-levels>
+                        <label><input type="radio" name="level" value="auto" checked /><span>Suggested<small data-s="chip"></small></span></label>
+                        {[0, 1, 2, 3, 4].map((n) => <label><input type="radio" name="level" value={n} aria-label={`Level ${n}`} /><span>{n}</span></label>)}
+                      </div>
+                      <p class="cl-level-words" data-s="words" aria-live="polite"></p>
+                    </fieldset>
+                    <fieldset class="app-stack">
+                      <legend class="cl-legend">Safety flags</legend>
+                      <p class="app-fine">What the patient ticked is ticked already. Check each one in the room.</p>
+                      <div class="app-ticks">{SAFETY.map(([id, label, note]) => <label class="app-tick"><input type="checkbox" name="flag" value={id} /><span>{label}<small>{note}</small><small class="cl-told" data-told={id} hidden>The patient ticked this.</small></span></label>)}</div>
+                    </fieldset>
+                    <div class="app-fields">
+                      <div class="app-field"><input id="cl-by" name="by" type="text" placeholder=" " autocomplete="off" maxlength={LIMITS.by} /><label for="cl-by">Assessed by</label></div>
+                      <div class="app-field area"><textarea id="cl-notes" name="notes" placeholder=" " rows="3" maxlength={LIMITS.notes} aria-describedby="cl-notes-msg"></textarea><label for="cl-notes">Notes</label><p class="app-field-msg hint" id="cl-notes-msg">Only the clinic sees these.</p></div>
+                    </div>
+                    <label class="app-tick solo"><input type="checkbox" name="share" /><span>Share the level and the plan with the patient<small>They see the plan as it shows on the Plan tab, and can save it as a PDF. When this is off, they see "reviewed" and any booking, without the level or the plan.</small></span></label>
+                  </section>
+                </form>
+                <!-- The level being worked out, and Save. Only here, on the tab it belongs to, at the bottom edge. -->
+                <div class="cl-sum">
+                  <p class="app-stat grow"><small data-s="con-k" role="status">Your grading</small><b data-s="con"></b></p>
+                  <button class="app-btn fit" type="submit" form="cl-review" data-s="save">Save</button>
+                </div>
+              </div>
+
+              <!-- Plan: the treatment plan, as on the clinic's plan PDF. Filled in from the grading until a line is changed by hand. One item per line. -->
+              <div class="app-tabpanel" role="tabpanel" id="cl-p-plan" aria-labelledby="cl-t-plan" tabindex="0" hidden>
+                <div class="app-stack loose cl-plan">
+                  <header class="app-row between cl-plan-head"><div class="app-stack tight"><h3 class="app-title s" tabindex="-1" data-l="h">The plan.</h3><p class="app-fine" data-l="line"></p></div><button class="app-btn small soft" type="button" data-l="refill">Fill in again from the grading</button></header>
+                  <div class="cl-plan-grid">
+                    <div class="app-fields cl-plan-form" data-l="form">
+                      <div class="app-field select"><select id="cl-p-age" name="p-age" form="cl-review"><option value="">Not given</option>{AGES.map((a) => <option value={a}>{a}</option>)}</select><label for="cl-p-age">Age group</label></div>
+                      {FINDINGS.map((l) => <div class="app-field area"><textarea id={`cl-p-tx-${l.id}`} name={`p-tx-${l.id}`} form="cl-review" placeholder=" " rows="2"></textarea><label for={`cl-p-tx-${l.id}`}>{l.name} · {l.verb}</label></div>)}
+                      <div class="app-field area"><textarea id="cl-p-schedule" name="p-schedule" form="cl-review" placeholder=" " rows="3"></textarea><label for="cl-p-schedule">Schedule</label></div>
+                      <div class="cl-two"><div class="app-field"><input id="cl-p-price" name="p-price" form="cl-review" type="text" placeholder=" " maxlength="40" autocomplete="off" /><label for="cl-p-price">Package price</label></div>
+                        <div class="app-field"><input id="cl-p-value" name="p-value" form="cl-review" type="text" placeholder=" " maxlength="40" autocomplete="off" /><label for="cl-p-value">Regular value</label></div></div>
+                      <div class="app-field area"><textarea id="cl-p-includes" name="p-includes" form="cl-review" placeholder=" " rows="5"></textarea><label for="cl-p-includes">The package includes</label></div>
+                      <div class="app-field select"><select id="cl-p-pay" name="p-pay" form="cl-review">{PAY.map((t) => <option value={t}>{t}</option>)}</select><label for="cl-p-pay">Payment</label></div>
+                      <div class="app-field area"><textarea id="cl-p-shape" name="p-shape" form="cl-review" placeholder=" " rows="3"></textarea><label for="cl-p-shape">Facial shape (for example: HA for lips)</label></div>
+                      <div class="app-field area"><textarea id="cl-p-am" name="p-am" form="cl-review" placeholder=" " rows="4"></textarea><label for="cl-p-am">Morning routine</label></div>
+                      <div class="app-field area"><textarea id="cl-p-pm" name="p-pm" form="cl-review" placeholder=" " rows="4"></textarea><label for="cl-p-pm">Evening routine</label></div>
+                      <div class="app-field area"><textarea id="cl-p-skintx" name="p-skintx" form="cl-review" placeholder=" " rows="3"></textarea><label for="cl-p-skintx">Skin treatments in the clinic</label></div>
+                      <ul class="app-fine cl-notes" data-l="notes"></ul>
+                    </div>
+                    <div class="app-stack cl-plan-see"><p class="app-eyebrow">What the patient sees</p><div data-l="doc"></div><button class="app-btn soft" type="button" data-l="pdf">Save as PDF</button></div>
+                  </div>
+                </div>
+                <div class="cl-sum">
+                  <p class="app-stat grow"><small data-l="con-k" role="status">The plan</small><b data-l="con"></b></p>
+                  <button class="app-btn fit" type="submit" form="cl-review" data-l="save">Save</button>
+                </div>
+              </div>
+
+              <!-- Book: clinic, a day in the next 30 (closed days cannot be chosen), a time -->
+              <div class="app-tabpanel" role="tabpanel" id="cl-p-book" aria-labelledby="cl-t-book" tabindex="0" hidden>
+                <div class="app-hero light" data-b="done" tabindex="-1" hidden>
+                  <p class="app-eyebrow">Consultation booked</p>
+                  <h3 class="app-hero-title" data-b="when"></h3>
+                  <p class="app-sub" data-b="where"></p>
+                  <div class="app-row flow"><button class="app-btn small" type="button" data-b="change">Change</button><button class="app-btn small ghost" type="button" data-b="cancel">Cancel the booking</button></div>
+                </div>
+                <form class="app-stack loose" data-b="form" novalidate>
+                  <h3 class="app-title s" data-b="h" tabindex="-1">Book the consultation.</h3>
+                  <div class="app-seg" role="radiogroup" aria-label="Clinic" data-b="clinics">
+                    {clinics.map((c) => <label><input type="radio" name="b-clinic" value={c.id} /><span>{c.city}</span></label>)}
+                  </div>
+                  <fieldset class="app-stack">
+                    <legend class="cl-legend">Day</legend>
+                    <div class="cl-week" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <span>{d}</span>)}</div>
+                    <div class="cl-days" data-b="days"></div>
+                  </fieldset>
+                  <fieldset class="app-stack">
+                    <legend class="cl-legend">Time <span>Thirty minutes.</span></legend>
+                    <div class="cl-times" data-b="times"></div>
+                    <p class="app-fine" data-b="pick">Choose a day to see its times.</p>
+                  </fieldset>
+                  <p class="app-field-msg cl-err" role="alert" data-b="err"></p>
+                  <div class="app-row flow"><button class="app-btn" type="submit">Book consultation</button><button class="app-btn ghost" type="button" data-b="keep" hidden>Keep the current booking</button></div>
+                </form>
+                <p class="app-fine">The patient sees this time in their app. It is a test: it is not in the live calendar, and no invite is sent.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- The small menu behind the three dots in the bar -->
+    <dialog class="app-sheet" id="cl-menu" aria-labelledby="cl-menu-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
+      <h2 class="app-title s" id="cl-menu-h" tabindex="-1" data-sheet-focus>Clinic side</h2>
+      <div class="app-list">
+        <a class="app-list-row tap" href="/app/">Patient side</a>
+        <button class="app-list-row tap" type="button" data-sheet-close="close">Sign out</button>
+      </div>
+    </dialog>
+
+    <!-- One check-in: how to reach the person, and removing it -->
+    <dialog class="app-sheet" id="cl-more" aria-labelledby="cl-more-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
+      <h2 class="app-title s" id="cl-more-h" tabindex="-1" data-sheet-focus data-m="name"></h2>
+      <dl class="app-list" data-m="facts"></dl>
+      <div class="app-list">{clinics.map((c) => <a class="app-list-row tap" data-cal={c.id} href={c.booking} target="_blank" rel="noopener noreferrer">Live calendar, {c.city}</a>)}</div>
+      <div class="app-sheet-actions"><button class="app-btn danger block" type="button" data-sheet-close="remove">Remove this check-in</button></div>
+    </dialog>
+
+    <!-- A question before anything that cannot be undone -->
+    <dialog class="app-sheet" id="cl-ask" aria-labelledby="cl-ask-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <h2 class="app-title s" id="cl-ask-h" tabindex="-1" data-sheet-focus></h2>
+      <p class="app-sub" data-ask="text"></p>
+      <div class="app-sheet-actions"><button class="app-btn block" type="button" data-sheet-close="yes" data-ask="yes"></button><button class="app-btn soft block" type="button" data-sheet-close data-ask="no"></button></div>
+    </dialog>
+
+    <!-- The photo, larger -->
+    <dialog class="cl-zoom" data-z="box" aria-label="Photo, larger">
+      <figure>
+        <img alt="" data-z="img" />
+        <figcaption>
+          <button class="app-cam-btn" type="button" data-z="prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg></button>
+          <span data-z="cap"></span>
+          <button class="app-cam-btn" type="button" data-z="next" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></button>
+        </figcaption>
+      </figure>
+      <button class="app-cam-btn cl-zoom-x" type="button" data-z="close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
+    </dialog>
+  </div>
+</Base>
+<script>import '../../../scripts/app/clinic.js';</script>
