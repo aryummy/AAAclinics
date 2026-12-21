@@ -20,14 +20,19 @@ const redirects = {
   '/policies/privacy-policy': '/privacy/', '/policies/terms-of-service': '/terms/', '/policies/refund-policy': '/refunds/', '/cookies': '/privacy/',
 };
 
+// Temporary (307) redirects, exact addresses: the face scan happens only in the iPhone app (decided 2026-12-21), so the website's copy of the
+// check-in and its design reference send visitors to the LVL page. The pages are still built, because the app is made from /app/. Not permanent,
+// so /app/ can later point to the App Store.
+const appOnly = ['/app/', '/app/index.html', '/app/kit/', '/app/kit/index.html'].map((from) => [from, '/lvl/']);
+
 const hostRules = {
   name: 'host-redirects',
   hooks: {
     'astro:build:done': ({ dir }) => {
       stampWorker(fileURLToPath(dir)); // the LVL app's service worker (dist/app/sw.js) gets the list of files it keeps for offline use
       const all = Object.entries(redirects);
-      writeFileSync(new URL('_redirects', dir), all.flatMap(([from, to]) => [`${encodeURI(from)} ${to} 301`, `${encodeURI(from)}/ ${to} 301`]).join('\n') + '\n');
-      writeFileSync(new URL('./vercel.json', import.meta.url), JSON.stringify({ trailingSlash: true, headers: [{ source: '/(.*)', has: [{ type: 'host', value: '.*\\.vercel\\.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }], redirects: all.map(([from, to]) => ({ source: `${encodeURI(from)}/`, destination: to, permanent: true })) }, null, 2) + '\n');
+      writeFileSync(new URL('_redirects', dir), [...appOnly.map(([from, to]) => `${from} ${to} 302`), ...all.flatMap(([from, to]) => [`${encodeURI(from)} ${to} 301`, `${encodeURI(from)}/ ${to} 301`])].join('\n') + '\n');
+      writeFileSync(new URL('./vercel.json', import.meta.url), JSON.stringify({ trailingSlash: true, headers: [{ source: '/(.*)', has: [{ type: 'host', value: '.*\\.vercel\\.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }], redirects: [...appOnly.map(([source, destination]) => ({ source, destination, permanent: false })), ...all.map(([from, to]) => ({ source: `${encodeURI(from)}/`, destination: to, permanent: true }))] }, null, 2) + '\n');
     },
   },
 };

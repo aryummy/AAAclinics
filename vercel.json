@@ -19,6 +19,26 @@
   ],
   "redirects": [
     {
+      "source": "/app/",
+      "destination": "/lvl/",
+      "permanent": false
+    },
+    {
+      "source": "/app/index.html",
+      "destination": "/lvl/",
+      "permanent": false
+    },
+    {
+      "source": "/app/kit/",
+      "destination": "/lvl/",
+      "permanent": false
+    },
+    {
+      "source": "/app/kit/index.html",
+      "destination": "/lvl/",
+      "permanent": false
+    },
+    {
       "source": "/products/dermal-fillers/",
       "destination": "/treatments/dermal-fillers/",
       "permanent": true
