@@ -11,7 +11,7 @@ import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, 
 import * as store from './store.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
-import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, tooSoon, timeWords } from './patient-flow.js';
+import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, timeWords } from './patient-flow.js';
 import { shrink, PHOTO_MESSAGE } from './photo.js';
 import { loadDetector, aim } from './scan.js';
 import { createCamera, hasCamera, CAMERA_WORDS } from './camera.js';
@@ -30,7 +30,12 @@ function run() {
   const storageNote = document.getElementById('pt-storage');
   const stepInputs = $$('[data-screen] :is(input, textarea)').filter((n) => isStep(n.closest('[data-screen]').dataset.screen) && n.type !== 'file');
 
-  let acc = null, d = blankDraft(newId()), rec = null; // who is signed in, the check-in in progress, the newest check-in that was sent
+  let acc = null, d = blankDraft(newId()); // who is signed in, the check-in in progress
+  // The check-ins that were sent, newest first, and what to show of them (overview in patient-flow.js): rec is the newest, visit the one its booking is
+  // on, planRec the one with the plan, shown the newest with that booking. Only setSent changes them.
+  let sent = [], rec = null, visit = null, planRec = null, shown = null;
+  const setSent = (list) => { sent = list; ({ rec, visit, plan: planRec, shown } = overview(sent)); };
+  const updateSent = (one) => setSent(sent.some((x) => x.id === one.id) ? sent.map((x) => (x.id === one.id ? one : x)) : [one, ...sent]);
   let pending = null; // an account waiting for its code: { via: 'email' | 'phone', to, from: 'join' | 'signin' }
   let resetting = null; // a forgotten password being reset: { to, verified } (verified: the emailed code was right and is used up)
   let at = null, depth = 0, editing = null, timer = 0, autoPending = false, busy = false, shownAt = 0; // shownAt: when the screen on show arrived
@@ -75,7 +80,7 @@ function run() {
     if (PUBLIC.includes(id) || id === 'finish') return 'home';
     if (isStep(id) && !d.started) return 'home';
     if ((id === 'result' || id === 'book') && !rec) return 'home';
-    if (id === 'plan' && !rec?.plan) return 'home';
+    if (id === 'plan' && !planRec) return 'home';
     return id;
   }
   // Where the app's own Back goes from a screen (null: no Back button).
@@ -138,13 +143,13 @@ function run() {
     mem.clear(); dropMine(); stored = new Set(); wantCam = false; camProblem = '';
     try { await store.prune(d.id); } catch {} // photos from a check-in that was never sent do not stay on the device
     try { stored = new Set(await store.photoViews(d.id)); } catch {}
-    try { rec = (await store.mine())[0] || null; } catch (e) { rec = null; storageDown(e); }
+    try { setSent(await store.mine()); } catch (e) { setSent([]); storageDown(e); }
     push();
   }
   async function enterAccount(account) { acc = account; storageNote.hidden = true; await load(); await nav('home', { replace: true }); }
-  // Whatever ended the account here (signing out, deleting it, signing out in another tab), this tab keeps none of its saved progress.
+  // Whatever ended the account here (signing out, deleting it, signing out in another tab), this device keeps none of its saved progress.
   function leaveAccount(to = 'signin') {
-    acc = null; rec = null; d = blankDraft(newId()); mem.clear(); dropMine(); stored = new Set(); push(); store.draft.clear();
+    acc = null; setSent([]); d = blankDraft(newId()); mem.clear(); dropMine(); stored = new Set(); push(); store.draft.clear();
     for (const f of [joinForm, inForm, finishForm, codeForm, forgotForm, resetForm]) { f.reset(); clearErrors(f); }
     pending = null; resetting = null; showVia();
     return nav(to, { dir: 'back', replace: true });
@@ -360,24 +365,25 @@ function run() {
   function paintHome() {
     h('name').textContent = `${firstName(acc.name) || 'there'}.`;
     const mode = d.started ? 'going' : rec ? 'sent' : 'start';
-    for (const k of ['start', 'going', 'sent']) h(k).hidden = k !== mode;
+    for (const k of ['start', 'going']) h(k).hidden = k !== mode;
+    const showSent = !!rec && (mode === 'sent' || statusOf(shown).booked || !!planRec); h('sent').hidden = !showSent; // a new check-in under way does not hide a booking or a plan
     if (mode === 'going') { const p = draftProgress(d, have().length); ring(h('ring'), p, { label: `${Math.round(p * 100)}%` }); }
-    if (mode === 'sent') { const s = statusOf(rec); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(rec); timeline(h('timeline'), rec); h('plan').hidden = !rec.plan; h('book').textContent = s.booked ? 'Change your booking' : 'Book your consultation'; }
+    if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
     // Beside the card on a tablet: the drawing until something is sent, then the steps and the result.
-    h('art').hidden = !!rec; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), rec);
+    h('art').hidden = !!rec; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
     h('result').hidden = !rec; h('again').hidden = !rec || d.started;
     if (rec) { const l = levelOf(rec); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
   }
   async function refresh() {
-    const was = rec ? statusOf(rec).status : null, wasId = rec?.id, hadPlan = !!rec?.plan;
+    const was = rec ? statusOf(shown).status : null, wasId = rec?.id, planWas = planRec?.id;
     let list; try { list = await store.mine(); } catch { return; }
     storageNote.hidden = true;
     if (!acc) return;
-    rec = list[0] || null;
-    if (rec && rec.id === wasId && rec.plan && !hadPlan) toast('Your LVL plan is ready. Open it from Home.', { tone: 'good', ms: 5200 });
-    else if (rec && rec.id === wasId) { const now = statusOf(rec); if (now.status !== was) toast(now.status === 'booked' ? statusLine(rec) : now.status === 'reviewed' ? 'The clinic has reviewed your check-in.' : 'Your status changed.', { tone: 'good', ms: 4200 }); }
+    setSent(list);
+    if (rec && rec.id === wasId && planRec && planRec.id !== planWas) toast('Your LVL plan is ready. Open it from Home.', { tone: 'good', ms: 5200 });
+    else if (rec && rec.id === wasId) { const now = statusOf(shown); if (now.status !== was && now.status !== 'past') toast(now.status === 'booked' ? statusLine(shown) : now.status === 'reviewed' ? 'The clinic has reviewed your check-in.' : 'Your status changed.', { tone: 'good', ms: 4200 }); }
     if (at === 'home') paintHome(); else if (at === 'result') { if (rec) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
-    else if (at === 'plan') { if (rec?.plan) paintPlan(); else nav('home', { dir: 'back', replace: true }); }
+    else if (at === 'plan') { if (planRec) paintPlan(); else nav('home', { dir: 'back', replace: true }); }
     else if (at === 'book') { if (!rec) nav('home', { dir: 'back', replace: true }); else if (!changing) paintBook(); }
   }
   async function startOver(opener) {
@@ -603,7 +609,7 @@ function run() {
       for (const [v, blob] of mem) if (!stored.has(v)) { await store.putPhoto(d.id, v, blob); stored.add(v); } // photos first, so the clinic's list finds them
       stored = new Set(await store.photoViews(d.id)); // what is really there, so the record never lists a photo that is not there
       const made = makeRecord({ id: d.id, contact: { name: acc.name, email: acc.email, phone: acc.phone }, clinic: acc.clinic, concern: d.concern, answers: d.answers, safety: d.safety, photos: [...stored], now: Date.now() });
-      rec = await store.put(made); storageNote.hidden = true;
+      updateSent(await store.put(made)); storageNote.hidden = true;
       await store.draft.clear();
     } catch (e) {
       // Nothing is lost: the answers are still on the page and the photos are still in memory. The person can try again.
@@ -618,11 +624,11 @@ function run() {
   const s = (k) => $(`[data-s="${k}"]`);
   function paintResult({ quiet = false } = {}) {
     const l = levelOf(rec);
-    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = statusLine(rec);
+    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = statusLine(shown);
     s('key').replaceChildren(...l.r.layers.map((x) => { const li = el('li'); li.dataset.layer = x.id; li.append(el('i'), el('span', '', x.name), el('b', '', x.level === null ? noLevel : levelNames[x.level])); return li; }));
     const sig = `${rec.id}:${l.shared}:${l.value}`; if (quiet && s('rings').dataset.sig === sig) return;
     s('rings').dataset.sig = sig;
-    s('plan-btn').hidden = !rec.plan; s('book-btn').textContent = rec.booking ? 'See your booking' : 'Book your consultation';
+    s('plan-btn').hidden = !rec.plan; { const st = statusOf(shown); s('book-btn').textContent = st.booked ? 'See your booking' : st.past ? 'Book another visit' : 'Book your consultation'; }
     const hold = calm() ? 0 : 260; // the screen is still arriving
     reveal(s('rings'), { layers: l.r.layers.map((x) => ({ id: x.id, level: x.level })), value: l.value, caption: l.caption, words: 'Not sure yet', wait: hold, label: `${l.title}. ${l.r.layers.map((x) => `${x.name}: ${x.level === null ? noLevel : levelNames[x.level]}`).join('. ')}.` });
     if (calm()) return;
@@ -636,7 +642,9 @@ function run() {
   let changing = false, takenSet = new Set(), real = null, loadingFor = ''; // real: the clinic's free times, null while they load
   const two = (n) => String(n).padStart(2, '0'), isoOf = (t) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
   const kClinic = () => $('input[name="k-clinic"]:checked', bookForm)?.value || '', kDay = () => $('input[name="k-day"]:checked', bookForm)?.value || '', kTime = () => $('input[name="k-time"]:checked', bookForm)?.value || '';
-  function nextDays() { const out = [], t = new Date(); t.setHours(12, 0, 0, 0); for (let i = 1; i <= 42; i++) { const x = new Date(t); x.setDate(t.getDate() + i); out.push(x); } return out; }
+  // From the clinic's own tomorrow, as in the database: a phone in another time zone may already be on the next day, or still on the last one.
+  function nextDays() { const [y, m, day] = clinicNow(kClinic()).slice(0, 10).split('-').map(Number); return Array.from({ length: 42 }, (_, i) => new Date(y, m - 1, day + 1 + i, 12)); }
+  const booking = () => (statusOf(shown).booked ? visit.booking : null); // the visit still ahead, on whichever check-in it was made
   async function loadTaken() {
     const days = nextDays(), clinic = kClinic(), from = isoOf(days[0]), to = isoOf(days.at(-1));
     real = null; loadingFor = clinic; drawDays('');
@@ -644,7 +652,7 @@ function run() {
     if (loadingFor !== clinic || kClinic() !== clinic) return; // the person chose the other clinic meanwhile
     real = cal; takenSet = tk;
   }
-  const isMine = (iso, t) => !!rec?.booking && rec.booking.clinic === kClinic() && rec.booking.date === iso && rec.booking.time === t;
+  const isMine = (iso, t) => { const b = booking(); return !!b && b.clinic === kClinic() && b.date === iso && b.time === t; };
   const freeAt = (iso) => (real?.ok ? real.times.get(iso) || [] : []).filter((t) => !takenSet.has(`${iso} ${t}`) || isMine(iso, t));
   // The line under the days: loading, a failure, no free times (with the clinic's number), or what to do next.
   function pickNote(anyDay) {
@@ -653,7 +661,7 @@ function run() {
     else if (!real.ok) note.replaceChildren('The clinic\u2019s times could not be loaded. Check your connection and try again, or call ', call(), '.');
     else if (!anyDay) note.replaceChildren(`No times are open online at ${c?.city || 'this clinic'} right now. Please call `, call(), ' to book.');
     else note.replaceChildren('Choose a day to see its times.');
-    k('actions').hidden = !anyDay || !!(rec?.booking && !changing);
+    k('actions').hidden = !anyDay || !!(booking() && !changing);
   }
   function drawDays(keep = '') {
     const days = nextDays(), pads = Array.from({ length: days[0].getDay() }, () => { const i = el('i'); i.setAttribute('aria-hidden', 'true'); return i; });
@@ -673,11 +681,11 @@ function run() {
     k('pick').hidden = slots.length > 0; pickNote(anyFree()); k('err').textContent = '';
   }
   async function paintBook() {
-    const b = rec?.booking, form = !b || changing;
+    const b = booking(), st = statusOf(shown), form = !b || changing;
     k('done').hidden = !b || changing; bookForm.hidden = !form; k('actions').hidden = !form;
-    k('h').textContent = !b ? 'Book your consultation.' : changing ? 'Choose a new time.' : 'Your consultation.';
-    k('sub').hidden = !!b && !changing;
-    if (b) { const st = statusOf(rec); k('when').textContent = st.when; k('where').textContent = st.where; }
+    k('h').textContent = !b ? (st.past ? 'Book another visit.' : 'Book your consultation.') : changing ? 'Choose a new time.' : 'Your consultation.';
+    k('sub').hidden = (!!b && !changing) || st.past;
+    if (b) { k('when').textContent = st.when; k('where').textContent = st.where; }
     if (!form) return;
     const clinic = clinics.find((x) => x.id === (b?.clinic || rec?.clinic || acc?.clinic))?.id || clinics[0].id;
     $(`input[name="k-clinic"][value="${clinic}"]`, bookForm).checked = true; bookSeg?.update?.();
@@ -688,20 +696,20 @@ function run() {
   });
   async function sendBooking(btn) {
     if (busy || !rec) return;
-    const booking = { clinic: kClinic(), date: kDay(), time: kTime() };
-    if (!booking.date || !booking.time) { k('err').textContent = booking.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(booking.date ? 'times' : 'days')); return; }
+    const want = { clinic: kClinic(), date: kDay(), time: kTime() };
+    if (!want.date || !want.time) { k('err').textContent = want.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(want.date ? 'times' : 'days')); return; }
     busy = true; btn.setAttribute('aria-busy', 'true');
-    try { rec = await store.book(rec.id, booking); changing = false; await paintBook(); focusTop(); toast(statusLine(rec), { tone: 'good', ms: 4200 }); }
+    try { updateSent(await store.book(visit.id, want)); changing = false; await paintBook(); focusTop(); toast(statusLine(shown), { tone: 'good', ms: 4200 }); }
     catch (e) {
       const say = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE;
-      if (e?.kind === 'slot') { await loadTaken(); drawDays(booking.date); }
+      if (e?.kind === 'slot') { await loadTaken(); drawDays(want.date); }
       k('err').textContent = say;
     } finally { busy = false; btn.removeAttribute('aria-busy'); }
   }
   async function cancelBooking(opener) {
-    if (!rec?.booking || !(await ask('Cancel your consultation?', statusOf(rec).when, 'Cancel it', 'Keep it', opener, true))) return;
+    if (!rec || !booking() || !(await ask('Cancel your consultation?', statusOf(shown).when, 'Cancel it', 'Keep it', opener, true))) return;
     busy = true;
-    try { rec = await store.book(rec.id, null); changing = false; await paintBook(); toast('Your consultation is cancelled.'); }
+    try { updateSent(await store.book(visit.id, null)); changing = false; await paintBook(); toast('Your consultation is cancelled.'); }
     catch (e) { toast(e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; }
   }
   const focusTop = () => k('h').focus({ preventScroll: false });
@@ -709,14 +717,14 @@ function run() {
   // ---- the plan the clinic shared: the document, and its PDF. The face map is drawn on the person's own front photo when the clinic lined it up.
   let planImg = null, planFor = '';
   async function paintPlan() {
-    if (!rec?.plan) return;
-    if (planFor !== `${rec.id}:${rec.updated}`) { planFor = `${rec.id}:${rec.updated}`; planImg = null; if (rec.plan.align) planImg = await loadImage(await store.sentPhotoUrl(rec, 'front').catch(() => null)); }
-    renderPlan($('[data-p="doc"]'), rec.plan, planImg);
+    if (!planRec) return;
+    if (planFor !== `${planRec.id}:${planRec.updated}`) { planFor = `${planRec.id}:${planRec.updated}`; planImg = null; if (planRec.plan.align) planImg = await loadImage(await store.sentPhotoUrl(planRec, 'front').catch(() => null)); }
+    if (planRec) renderPlan($('[data-p="doc"]'), planRec.plan, planImg);
   }
   async function savePlanPdf(btn) {
-    if (!rec?.plan || btn.hasAttribute('aria-busy')) return;
+    if (!planRec || btn.hasAttribute('aria-busy')) return;
     btn.setAttribute('aria-busy', 'true');
-    try { const how = await givePdf(await planPdf(rec.plan, planImg), pdfName(rec.plan)); if (how === 'downloaded') toast('The PDF is saved.', { tone: 'good' }); }
+    try { const how = await givePdf(await planPdf(planRec.plan, planImg), pdfName(planRec.plan)); if (how === 'downloaded') toast('The PDF is saved.', { tone: 'good' }); }
     catch { toast('The PDF could not be made. Please try again.', { tone: 'warn', ms: 4200 }); } finally { btn.removeAttribute('aria-busy'); }
   }
 
@@ -740,11 +748,11 @@ function run() {
     try {
       const res = await store.updateAccount({ name: f.name.value, phone: f.phone.value, clinic: f.clinic.value });
       if (!res.ok) { if (res.errors.account) { await closeSheet(editSheet); leaveAccount(); } else showErrors(editForm, res.errors, ['name', 'phone']); return; }
-      acc = res.account; try { rec = (await store.mine())[0] || null; } catch {}
+      acc = res.account; try { setSent(await store.mine()); } catch {}
       paintAccount(); await closeSheet(editSheet); toast('Saved.', { tone: 'good' });
     } catch (err) { toast(err?.code === 'storage' ? err.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; btn.removeAttribute('aria-busy'); }
   });
-  // Signing out drops a check-in that is under way (it is kept for this tab only), so it asks first, as Start over does.
+  // Signing out drops a check-in that is under way (it is kept on this device only), so it asks first, as Start over does.
   async function signOut(opener) {
     if (d.started && !(await ask('Sign out?', 'Your check-in so far is removed from this device.', 'Sign out', 'Stay signed in', opener))) return;
     const old = d.started ? d.id : null;

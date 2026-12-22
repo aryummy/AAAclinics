@@ -343,8 +343,9 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
 
               <!-- Book: clinic, a day in the next 30 (closed days cannot be chosen), a time -->
               <div class="app-tabpanel" role="tabpanel" id="cl-p-book" aria-labelledby="cl-t-book" tabindex="0" hidden>
+                <p class="app-note" data-b="other" role="status" hidden></p>
                 <div class="app-hero light" data-b="done" tabindex="-1" hidden>
-                  <p class="app-eyebrow">Consultation booked</p>
+                  <p class="app-eyebrow" data-b="eyebrow">Consultation booked</p>
                   <h3 class="app-hero-title" data-b="when"></h3>
                   <p class="app-sub" data-b="where"></p>
                   <div class="app-row flow"><button class="app-btn small" type="button" data-b="change">Change</button><button class="app-btn small ghost" type="button" data-b="cancel">Cancel the booking</button></div>

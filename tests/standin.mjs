@@ -8,6 +8,7 @@
 // POST /test/staff {email} or {phone} puts an account on the staff list (staff powers still need the app code: aal2), /test/fail {on:true} refuses every request as if the connection were down, /test/state shows what is held.
 import { createServer } from 'node:http';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { clinicNow } from '../src/scripts/app/patient-flow.js';
 const CODES = process.env.CODES === '1', PHONE = process.env.PHONE === '1', sent = new Map(); // to -> the latest code
 const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(); let down = false;
 // The packages are made up here: the real ones, with the clinic's prices, are only in the database.
@@ -117,7 +118,7 @@ createServer(async (req, res) => {
       if (!c || c.patient_id !== uid) return send(400, { code: 'P0002', message: 'no such check-in' });
       if (!j.p_date) Object.assign(c, { booking_clinic: null, booking_date: null, booking_time: null, booking_by: null });
       else {
-        const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        const today = clinicNow(j.p_clinic).slice(0, 10), tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10); // the clinic's own day, as in the database
         if (!['toronto', 'vancouver'].includes(j.p_clinic) || j.p_date < tomorrow || !(/^([01]\d|2[0-3]):(00|15|30|45)$/.test(j.p_time || '') && j.p_time >= '06:00' && j.p_time <= '21:45')) return send(400, { code: 'LV001', message: 'that time cannot be booked' });
         if ([...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
         Object.assign(c, { booking_clinic: j.p_clinic, booking_date: j.p_date, booking_time: j.p_time, booking_by: 'patient' });
@@ -127,6 +128,7 @@ createServer(async (req, res) => {
     if (fn === 'delete_my_account') { for (const [id, x] of checkins) if (x.patient_id === uid) checkins.delete(id); if ([...files.keys()].some((k) => k.startsWith(`${uid}/`))) return send(400, { code: 'P0003', message: 'photos first' }); users.delete(uid); staff.delete(uid); return send(204); }
     if (!isStaff || !c) return send(403, { code: '42501', message: 'row-level security' });
     if (fn === 'save_review') { reviews.set(c.id, { checkin_id: c.id, grades: j.p_grades, flags: j.p_flags, level: j.p_level, notes: j.p_notes, assessed_by: j.p_by, share: j.p_share, plan: j.p_plan || {} }); Object.assign(c, { reviewed_at: now(), shared_level: j.p_share ? j.p_level : null, shared_plan: j.p_share ? j.p_doc : null }); }
+    else if (j.p_date && [...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
     else Object.assign(c, { booking_clinic: j.p_clinic, booking_date: j.p_date, booking_time: j.p_time, booking_by: j.p_date ? 'clinic' : null });
     c.updated_at = now(); return send(204);
   }

@@ -146,7 +146,7 @@ xcrun devicectl device install app --device <device> ios/build-phone/Build/Produ
 - Not done yet: when an account made with Apple is deleted, Apple asks apps to revoke the sign-in as well, which needs a key kept on a server. Check Apple's current rules before the App Store.
 
 - It needs a Mac with Xcode 26 or newer, Node 22 or newer and CocoaPods. Capacitor 9 is newer but needs Xcode 27, which this Mac does not have; move up when Xcode does.
-- Inside the app the pages are served from the app's own files at `capacitor://localhost`. The pages come from the app itself; only the sign-in, the check-ins and the photos go over the internet. Photos that are not sent yet (IndexedDB) and the half-finished form (sessionStorage) are kept under that address, inside the app's own storage, apart from Safari's.
+- Inside the app the pages are served from the app's own files at `capacitor://localhost`. The pages come from the app itself; only the sign-in, the check-ins and the photos go over the internet. Photos that are not sent yet (IndexedDB) and the half-finished form (localStorage) are kept under that address, inside the app's own storage, apart from Safari's.
 - The camera works through the web view. `ios/App/App/Info.plist` holds the sentence iOS shows when it asks for the camera. "Choose a photo instead" uses the iOS photo picker and needs no permission.
 - Links that leave the app (the live booking calendar, any website page) open in Safari, not inside the app. Phone and email links go to Phone and Mail. This is in `src/scripts/app/shell.js`.
 - The app icon and the launch screen (cream with the mark, no words) are filled in by `node tools/build_app_icons.mjs`.

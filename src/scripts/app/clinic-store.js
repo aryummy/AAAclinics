@@ -129,7 +129,14 @@ export async function packages() {
   return pkgs;
 }
 // booking: { clinic, date, time }, or null to cancel it.
-export async function saveBooking(id, b) { await ask(db().rpc('save_booking', { p_id: id, p_clinic: b?.clinic ?? null, p_date: b?.date ?? null, p_time: b?.time ?? null })); return fresh(id); }
+// A time another check-in already has is refused by the database: the error's `kind` is then 'slot'.
+export async function saveBooking(id, b) {
+  try { await ask(db().rpc('save_booking', { p_id: id, p_clinic: b?.clinic ?? null, p_date: b?.date ?? null, p_time: b?.time ?? null })); }
+  catch (e) { if (e?.cause?.code !== 'LV002') throw e; const no = new Error('Another patient already has that time. Please choose another.'); no.code = 'storage'; no.kind = 'slot'; throw no; }
+  return fresh(id);
+}
+// The times already booked in the app at a clinic between two days ('YYYY-MM-DD'): a Set of 'YYYY-MM-DD HH:MM'.
+export async function taken(clinic, from, to) { return new Set(((await ask(db().rpc('taken_slots', { p_clinic: clinic, p_from: from, p_to: to }))) || []).map((r) => `${r.day} ${r.at}`)); }
 // Removes a check-in and its photos for good, for the patient too.
 export async function remove(rec) {
   await ask(db().storage.from(LIVE.bucket).remove(viewIds.map((v) => photoPath(rec.accountId, rec.id, v))));

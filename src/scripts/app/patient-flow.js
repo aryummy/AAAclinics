@@ -50,33 +50,54 @@ export const draftProgress = (d, photoCount = 0) => (Math.min(viewIds.length, Ma
 export const dayWords = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : ''; };
 export const timeWords = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); if (!m) return ''; const h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'p.m.' : 'a.m.'}`; };
 export const whenWords = (iso) => { const t = new Date(iso); return Number.isNaN(t.getTime()) ? '' : t.toLocaleString('en-CA', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/[\s\u202f\u00a0]*([ap])\.?m\.?$/i, (_, c) => ` ${c.toLowerCase()}.m.`); }; // phones say PM and browsers say p.m.: one way here, the same as timeWords
-export function statusOf(rec) {
+// Date and time at a clinic, 'YYYY-MM-DD HH:MM', whatever time zone the phone is in. Toronto when the clinic is not known, as in the database.
+const zones = new Map();
+export function clinicNow(clinicId, now = Date.now()) {
+  const tz = (clinics.find((c) => c.id === clinicId) || clinics.find((c) => c.id === 'toronto')).tz;
+  if (!zones.has(tz)) zones.set(tz, new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
+  const p = Object.fromEntries(zones.get(tz).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+// True from an hour after a consultation starts (they take half an hour). It says the time has passed, not that the person came.
+export const visitOver = (bk, now = Date.now()) => !!(bk && dayWords(bk.date)) && clinicNow(bk.clinic, now - 3600000) > `${bk.date} ${timeWords(bk.time) ? bk.time : '23:59'}`;
+export function statusOf(rec, now = Date.now()) {
   const rv = rec?.review && typeof rec.review === 'object' ? rec.review : {}, bk = rec?.booking && typeof rec.booking === 'object' ? rec.booking : null;
-  const booked = !!(bk && dayWords(bk.date));
+  const dated = !!(bk && dayWords(bk.date)), past = dated && visitOver(bk, now), booked = dated && !past;
   const reviewed = rec?.status === 'reviewed' || (rec?.status === 'booked' && (rv.level != null || !!rv.by || Object.keys(rv.grades || {}).length > 0));
   const shared = rv.share === true && Number.isInteger(rv.level) && rv.level >= 0 && rv.level <= 4;
-  const clinic = booked ? clinics.find((c) => c.id === bk.clinic) || null : null;
-  return { status: booked ? 'booked' : reviewed ? 'reviewed' : 'new', reviewed, booked, shared, level: shared ? rv.level : null,
-    when: booked ? `${dayWords(bk.date)}${timeWords(bk.time) ? ` at ${timeWords(bk.time)}` : ''}` : '', where: clinic ? `${clinic.city}, ${clinic.street}` : '' };
+  const clinic = dated ? clinics.find((c) => c.id === bk.clinic) || null : null;
+  return { status: booked ? 'booked' : past ? 'past' : reviewed ? 'reviewed' : 'new', reviewed, booked, past, shared, level: shared ? rv.level : null,
+    when: dated ? `${dayWords(bk.date)}${timeWords(bk.time) ? ` at ${timeWords(bk.time)}` : ''}` : '', where: clinic ? `${clinic.city}, ${clinic.street}` : '' };
+}
+// WHAT TO SHOW WHEN THERE IS MORE THAN ONE CHECK-IN (list: newest first). A booking and a plan belong to the check-in they were made on, so a
+// newer check-in must not hide them. rec: the newest check-in. visit: the one a booking is made, changed or cancelled on (the soonest visit still
+// ahead, or the newest check-in). plan: the newest one with a shared plan. shown: the newest check-in with that visit's booking, for the status words.
+export function overview(list, now = Date.now()) {
+  const rec = list?.[0] || null; if (!rec) return { rec: null, visit: null, plan: null, shown: null };
+  const start = (r) => `${r.booking.date} ${r.booking.time}`;
+  const visit = list.filter((r) => statusOf(r, now).booked).sort((a, b) => (start(a) < start(b) ? -1 : 1))[0] || rec;
+  return { rec, visit, plan: list.find((r) => r.plan) || null, shown: visit === rec ? rec : { ...rec, booking: visit.booking } };
 }
 // The three lines of the timeline: [{ state: 'done' | 'now' | 'todo', title, lines: [] }].
-export function timelineOf(rec) {
-  const s = statusOf(rec);
+export function timelineOf(rec, now = Date.now()) {
+  const s = statusOf(rec, now);
   return [
     { state: 'done', title: 'Received', lines: [whenWords(rec?.created)].filter(Boolean) },
     { state: s.reviewed ? 'done' : 'now', title: 'Reviewed', lines: [s.reviewed ? 'A clinician has looked at it.' : 'The clinic is looking at it.'] },
-    { state: s.booked ? 'done' : 'now', title: s.booked ? 'Consultation booked' : 'Book your consultation', lines: s.booked ? [s.when, s.where, 'The clinic will contact you to confirm it.'].filter(Boolean) : ['Book a time in the app, or the clinic books it with you.'] },
+    s.past ? { state: 'done', title: 'Consultation', lines: [s.when, s.where].filter(Boolean) } : { state: s.booked ? 'done' : 'now', title: s.booked ? 'Consultation booked' : 'Book your consultation', lines: s.booked ? [s.when, s.where, 'The clinic will contact you to confirm it.'].filter(Boolean) : ['Book a time in the app, or the clinic books it with you.'] },
   ];
 }
 // One line for the result screen: where the check-in is now. The full timeline is on Home.
-export function statusLine(rec) {
-  const s = statusOf(rec);
+export function statusLine(rec, now = Date.now()) {
+  const s = statusOf(rec, now);
+  if (s.past) return `Your consultation was on ${dayWords(rec.booking.date)}.`;
   if (s.booked) return `${`Consultation booked for ${s.when}`.replace(/\.$/, '')}.`;
   return s.reviewed ? 'Reviewed. Book your consultation next.' : 'Received. You can book your consultation now.';
 }
 // The line under the headline of the Home card once a check-in is sent (shown where the timeline sits beside the card, not inside it).
-export function nextWords(rec) {
-  const s = statusOf(rec);
+export function nextWords(rec, now = Date.now()) {
+  const s = statusOf(rec, now);
+  if (s.past) return 'If you need another visit, you can book a new time.';
   if (s.booked) return [s.when, s.where].filter(Boolean).join(', ');
   return s.reviewed ? 'Book your consultation next.' : 'A clinician looks at your scan and answers. You can book your consultation now.';
 }

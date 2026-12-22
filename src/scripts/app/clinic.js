@@ -7,6 +7,7 @@ import { SKIN, SKIN_SCALE, suggestPlan, cleanPlan, planDocument, skinPlan, skinS
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { loadDetector } from './scan.js';
 import { freeTimes } from './calendar.js';
+import { visitOver } from './patient-flow.js';
 import { clinics } from '../../data/site.js';
 import { read, about } from '../../data/selfcheck.js';
 import * as store from './clinic-store.js';
@@ -61,7 +62,7 @@ const validLevel = (v) => Number.isInteger(v) && v >= 0 && v <= 4;
 const likelyOf = (rec) => (validLevel(rec?.likely) && rec.likely <= 3 ? rec.likely : null);
 const reviewed = (rec) => validLevel(rec?.review?.level);
 const chip = (text, data, cls = '') => el('span', { class: `app-chip ${cls}`.trim(), data, text });
-const statusChip = (rec) => chip(STATUS_WORDS[statusOf(rec)], { status: statusOf(rec) });
+const statusChip = (rec) => chip(visitOver(rec?.booking) ? 'Visit date passed' : STATUS_WORDS[statusOf(rec)], { status: statusOf(rec) });
 // One chip for the level, and it says whose it is: the clinic's own once it is saved, the patient's likely level until then.
 function levelChip(rec) {
   if (reviewed(rec)) return chip(`Confirmed ${rec.review.level}`, { level: String(rec.review.level) }, 'confirmed');
@@ -159,7 +160,7 @@ function goInbox(note = '') { if (note) toast(note); dirty = false; if (wanted()
 
 // THE INBOX
 const filter = { status: 'all', clinic: 'all', q: '' };
-let drawing = 0, statusSeg = null;
+let drawing = 0, statusSeg = null, everyone = []; // everyone: every check-in, as last loaded
 async function openInbox() {
   const had = !!cur; cur = null; dirty = false;
   chart.hidden = true; blank.hidden = false;
@@ -171,6 +172,7 @@ async function openInbox() {
 async function drawInbox({ animate = false } = {}) {
   const mine = ++drawing; let all;
   try { all = await store.list(); } catch (e) { oops(e); return; }
+  everyone = all; if (cur) drawOther();
   const q = filter.q.trim().toLowerCase();
   const shown = all.filter((r) => (filter.status === 'all' || statusOf(r) === filter.status) && (filter.clinic === 'all' || r.clinic === filter.clinic) && (!q || nameOf(r).toLowerCase().includes(q)));
   let faces;
@@ -471,21 +473,22 @@ async function savePdf(btn) {
 }
 
 // THE CONSULTATION. Clinic, then a day in the next 30, then a time that is free in the clinic's own calendar (calendar.js, the same times
-// the patient app offers). The check-in's current booking is always offered too, so it can be kept. Each clinic's times are kept 2 minutes.
+// the patient app offers) and that no other check-in has. The check-in's current booking is always offered too, so it can be kept. Each clinic's times are kept 2 minutes.
 const bform = $('[data-b="form"]');
 let changing = false, clinicSeg = null;
-const realCache = new Map(); let real = null; // real: { ok, times } for the clinic on show, null while it loads
+const realCache = new Map(); let real = null; // real: { ok, times, taken } for the clinic on show, null while it loads
 // The times already known for a clinic (from the last 2 minutes), so the days drawn before loading are never another clinic's.
 const cached = (clinic) => { const hit = realCache.get(clinic); return hit && Date.now() - hit.at < 120000 ? hit.res : null; };
 async function loadReal(clinic) {
   const hit = cached(clinic); if (hit) { real = hit; return true; }
-  real = null; const days = nextDays(), res = await freeTimes(clinic, isoOf(days[0]), isoOf(days.at(-1)));
+  real = null; const days = nextDays(), from = isoOf(days[0]), to = isoOf(days.at(-1));
+  const [cal, taken] = await Promise.all([freeTimes(clinic, from, to), store.taken(clinic, from, to).catch(() => new Set())]), res = { ...cal, taken }; // if taken fails, the database still refuses a taken time
   if (res.ok) realCache.set(clinic, { at: Date.now(), res });
   if (bClinic() !== clinic) return false; // another clinic was chosen meanwhile
   real = res; return true;
 }
 function slotsAt(clinic, iso) {
-  const list = real?.ok ? [...(real.times.get(iso) || [])] : [], b = cur?.booking;
+  const list = real?.ok ? (real.times.get(iso) || []).filter((t) => !real.taken.has(`${iso} ${t}`)) : [], b = cur?.booking;
   if (b && b.clinic === clinic && b.date === iso && b.time && !list.includes(b.time)) list.push(b.time);
   return list.sort();
 }
@@ -524,6 +527,8 @@ function drawBooking(fresh) {
   $('[data-b="done"]').hidden = !b; bform.hidden = !!b && !changing; $('[data-b="keep"]').hidden = !b;
   $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
   $('[data-s="booked"]').hidden = !b;
+  const over = visitOver(b); $('[data-b="eyebrow"]').textContent = over ? 'Visit date passed' : 'Consultation booked'; $('[data-b="change"]').textContent = over ? 'Book another visit' : 'Change'; $('[data-b="cancel"]').hidden = over;
+  drawOther();
   if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''; }
   if (fresh || !bClinic()) {
     const clinic = clinicOf(b?.clinic || cur.clinic)?.id || clinics[0].id;
@@ -532,12 +537,20 @@ function drawBooking(fresh) {
     refreshTimes(b?.date || '', b?.time || '');
   }
 }
+// A visit this patient has booked on another of their check-ins, so nobody books them twice by mistake.
+function drawOther() {
+  const note = $('[data-b="other"]'), o = cur && everyone.find((r) => r.id !== cur.id && r.accountId === cur.accountId && r.booking && !visitOver(r.booking));
+  note.hidden = !o; note.textContent = o ? `This patient already has a consultation on ${bookingText(o.booking)} in ${cityOf(o.booking.clinic)}, from another check-in.` : '';
+}
 async function writeBooking(booking) {
   mine = true;
   try {
     cur = await store.saveBooking(cur.id, booking);
-    changing = false; clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); return true;
-  } catch (e) { oops(e); return false; } finally { mine = false; }
+    changing = false; realCache.clear(); clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); return true;
+  } catch (e) {
+    if (e?.kind !== 'slot') { oops(e); return false; }
+    realCache.clear(); await refreshTimes(); $('[data-b="err"]').textContent = e.message; return false; // someone took it since the times were loaded
+  } finally { mine = false; }
 }
 function wireBooking() {
   clinicSeg = bindIndicator($('[data-b="clinics"]'));

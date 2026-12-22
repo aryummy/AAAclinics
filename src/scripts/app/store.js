@@ -1,6 +1,6 @@
 // THE PATIENT SIDE'S STORAGE. A patient signs up with an email and a password; their check-ins and photos go to the clinic's online storage (live.js).
-// On the device itself: the sign-in, a copy of the person's own details (so the app opens without a connection), the check-in in progress (gone when the
-// tab closes), and its photos until it is sent. Once it is sent the photos are only online, where the person and the clinic's staff can open them.
+// On the device itself: the sign-in, a copy of the person's own details (so the app opens without a connection), the check-in in progress and its
+// photos, until it is sent, started over, or the person signs out. Once it is sent the photos are only online, where the person and the clinic's staff can open them.
 // When something cannot be done the promise rejects with an Error whose `code` is 'storage' and whose message can be shown.
 import { checkAccount, checkPassword, emailKey, looksLikePhone, phoneKey } from '../../data/app.js';
 import { LIVE } from '../../data/live.js';
@@ -365,9 +365,10 @@ export async function photoUrl(id, view) {
   return urls.get(key);
 }
 
-// The patient's progress, kept through a reload and gone when the tab closes (sessionStorage). These never reject.
+// The patient's progress, kept on this device through a reload and when the phone closes the app, like its photos. It carries its account's id and is
+// dropped for anyone else (mendDraft), when it is sent, on Start over and on signing out. These never reject.
 export const draft = {
-  async load() { try { const v = JSON.parse(sessionStorage.getItem(DRAFT)); return v && typeof v === 'object' ? v : null; } catch { return null; } },
-  async save(obj) { try { sessionStorage.setItem(DRAFT, JSON.stringify(obj)); return true; } catch { return false; } },
-  async clear() { try { sessionStorage.removeItem(DRAFT); } catch {} },
+  async load() { try { const v = JSON.parse(keep.getItem(DRAFT)); return v && typeof v === 'object' ? v : null; } catch { return null; } },
+  async save(obj) { try { keep.setItem(DRAFT, JSON.stringify(obj)); return true; } catch { return false; } },
+  async clear() { try { keep.removeItem(DRAFT); } catch {} },
 };

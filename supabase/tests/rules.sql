@@ -1,8 +1,9 @@
--- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql and 20261221000001_lvl_real_times.sql). Run the whole block: it makes invented people, tries things as each of them, and then
+-- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql, 20261221000001_lvl_real_times.sql and 20261221000002_lvl_booking_fixes.sql). Run the whole block: it makes invented people, tries things as each of them, and then
 -- raises an error on purpose, which undoes everything and carries the report. "RULES: n passed, 0 failed" is a pass.
 do $t$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); s uuid := gen_random_uuid(); ca uuid := gen_random_uuid(); cb uuid := gen_random_uuid();
   ok int := 0; bad text := ''; n int; t text; r record; x record;
+  td date := private.clinic_today('toronto', now()); -- today in Toronto
   d date := current_date + (7 - extract(dow from current_date)::int) + 14; -- a Sunday two to three weeks ahead. Since 20261221000001 any real time of day, 06:00 to 21:45 on the quarter hour, can be booked
 begin
   insert into auth.users (id, aud, role, email, raw_user_meta_data) values
@@ -14,6 +15,11 @@ begin
   if r.name = 'Pat A' and r.clinic = 'toronto' and r.consent_at is not null and r.email like 'a-%' then ok := ok + 1; else bad := bad || ' [profile from sign-up]'; end if;
   select * into r from public.profiles where id = b;
   if r.clinic = '' and r.consent_at is null then ok := ok + 1; else bad := bad || ' [bad clinic and no consent]'; end if;
+
+  -- 8 p.m. in Toronto on December 21 is already December 22 in UTC: the clinic's day is still the 21st. The same at 5 p.m. in Vancouver.
+  if private.clinic_today('toronto', '2026-12-22 01:00+00') = '2026-12-21' and private.clinic_today('vancouver', '2026-12-22 01:00+00') = '2026-12-21'
+    and private.clinic_today('toronto', '2026-12-22 05:30+00') = '2026-12-22' and private.clinic_today('vancouver', '2026-12-22 05:30+00') = '2026-12-21'
+    then ok := ok + 1; else bad := bad || E'\n [the clinic''s own day]'; end if;
 
   -- Each row: who (a, b, s, or - for signed out), what is tried, and how it must end: rows=<n> touched, or error.
   for x in select * from (values
@@ -85,8 +91,8 @@ begin
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''05:30'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:10'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''22:00'')', 'error'),
-    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || current_date || ''', ''12:00'')', 'error'),
-    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (current_date + 120) || ''', ''12:00'')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || td || ''', ''12:00'')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td + 91) || ''', ''12:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''mars'', ''' || d || ''', ''12:30'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', null, ''' || d || ''', ''12:30'')', 'error'),
     ('-', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:30'')', 'error'),
@@ -94,6 +100,13 @@ begin
     ('b', 'select * from public.taken_slots(''toronto'', ''' || d || ''', ''' || d || ''')', 'rows=2'),
     ('-', 'select * from public.taken_slots(''toronto'', ''' || d || ''', ''' || d || ''')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''17:00'')', 'rows=1'),
+    ('s', 'select public.save_booking(''' || ca || ''', ''toronto'', ''' || (d + 1) || ''', ''17:00'')', 'error'),
+    ('s', 'update public.checkins set booking_clinic = ''toronto'', booking_date = ''' || (d + 1) || ''', booking_time = ''17:00'' where id = ''' || ca || '''', 'error'),
+    ('a', 'select 1 from public.checkins where booking_date = ''' || d || ''' and booking_time = ''12:00''', 'rows=1'),
+    ('s', 'select public.save_booking(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''17:00'')', 'rows=1'),
+    ('s', 'select public.save_booking(''' || ca || ''', ''vancouver'', ''' || (d + 1) || ''', ''17:00'')', 'rows=1'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td + 1) || ''', ''21:45'')', 'rows=1'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td + 90) || ''', ''21:45'')', 'rows=1'),
     ('b', 'update public.checkins set booking_by = ''clinic'' where id = ''' || cb || '''', 'rows=0'),
     ('a', 'select public.book_my_visit(''' || ca || ''', null, null, null)', 'rows=1'),
     ('a', 'select 1 from public.checkins where booking_date is null and booking_by is null', 'rows=1'),
