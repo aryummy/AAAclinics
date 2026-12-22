@@ -1,4 +1,4 @@
--- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql, 20261221000001_lvl_real_times.sql and 20261221000002_lvl_booking_fixes.sql). Run the whole block: it makes invented people, tries things as each of them, and then
+-- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql, 20261221000001_lvl_real_times.sql, 20261221000002_lvl_booking_fixes.sql and 20261222000001_lvl_push.sql). Run the whole block: it makes invented people, tries things as each of them, and then
 -- raises an error on purpose, which undoes everything and carries the report. "RULES: n passed, 0 failed" is a pass.
 do $t$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); s uuid := gen_random_uuid(); ca uuid := gen_random_uuid(); cb uuid := gen_random_uuid();
@@ -131,6 +131,32 @@ begin
     ('s', 'select 1 from public.profiles where id = ''' || b || ''' and consent_at is null', 'rows=1'),
     ('b', 'select public.give_my_consent()', 'rows=1'),
     ('s', 'select 1 from public.profiles where id = ''' || b || ''' and consent_at is not null', 'rows=1'),
+    -- Notifications (20261222000001_lvl_push.sql): a phone tells only the person signed in on it, and only two-step staff can reach it.
+    ('a', 'select public.save_my_device(''AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'', ''com.aaaclinics.lvl'', false)', 'rows=1'),
+    ('-', 'select public.save_my_device(''bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'', ''com.aaaclinics.lvl'', false)', 'error'),
+    ('a', 'select public.save_my_device(''not a token'', ''com.aaaclinics.lvl'', false)', 'error'),
+    ('a', 'select public.save_my_device(''bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'', ''com.other.app'', false)', 'error'),
+    ('a', 'select 1 from public.push_devices', 'error'),
+    ('s', 'select 1 from public.push_devices', 'error'),
+    ('a', 'insert into public.push_devices (token, user_id, app, sandbox) values (''cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'', auth.uid(), ''com.aaaclinics.lvl'', false)', 'error'),
+    ('s', 'select 1 from public.visit_devices(''''' || ca || ''''') where token = ''aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa''', 'rows=1'),
+    ('s', 'select 1 from public.visit_devices(''''' || cb || ''''')', 'rows=0'),
+    ('S', 'select 1 from public.visit_devices(''''' || ca || ''''')', 'error'),
+    ('a', 'select 1 from public.visit_devices(''''' || ca || ''''')', 'error'),
+    ('-', 'select 1 from public.visit_devices(''''' || ca || ''''')', 'error'),
+    ('a', 'select public.drop_devices(''{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}'')', 'error'),
+    ('S', 'select public.drop_devices(''{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}'')', 'error'),
+    ('b', 'select public.forget_my_device(''aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'')', 'rows=1'),
+    ('s', 'select 1 from public.visit_devices(''''' || ca || ''''')', 'rows=1'),
+    ('b', 'select public.save_my_device(''aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'', ''com.aaaclinics.lvl.dev'', true)', 'rows=1'),
+    ('s', 'select 1 from public.visit_devices(''''' || ca || ''''')', 'rows=0'),
+    ('s', 'select 1 from public.visit_devices(''''' || cb || ''''') where sandbox and app = ''com.aaaclinics.lvl.dev''', 'rows=1'),
+    ('b', 'select public.forget_my_device(''aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'')', 'rows=1'),
+    ('s', 'select 1 from public.visit_devices(''''' || cb || ''''')', 'rows=0'),
+    ('b', 'select public.save_my_device(lpad(i::text, 64, ''0''), ''com.aaaclinics.lvl'', false) from generate_series(1, 12) i', 'rows=12'),
+    ('s', 'select 1 from public.visit_devices(''''' || cb || ''''')', 'rows=10'),
+    ('s', 'select public.drop_devices((select array_agg(token) from public.visit_devices(''''' || cb || ''''')))', 'rows=1'),
+    ('s', 'select 1 from public.visit_devices(''''' || cb || ''''')', 'rows=0'),
     ('a', 'select public.delete_my_account()', 'error'),
     ('b', 'select public.delete_my_account()', 'rows=1'),
     ('s', 'select 1 from public.checkins where id = ''' || cb || '''', 'rows=0'),

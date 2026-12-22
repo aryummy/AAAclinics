@@ -9,6 +9,7 @@ import { clinics } from '../../data/site.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText } from '../../data/app.js';
 import * as store from './store.js';
+import * as notices from './push.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
 import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, timeWords } from './patient-flow.js';
@@ -47,7 +48,7 @@ function run() {
   const have = () => viewIds.filter((v) => mem.has(v) || stored.has(v));
   const ask = async (title, text, yes, no = 'Cancel', opener = null, danger = false) => {
     const sheet = document.getElementById('pt-ask');
-    $('#pt-ask-h', sheet).textContent = title; $('[data-ask-text]', sheet).textContent = text; $('[data-ask-yes]', sheet).textContent = yes; $('[data-ask-yes]', sheet).classList.toggle('danger', danger); $('[data-ask-no]', sheet).textContent = no;
+    $('#pt-ask-h', sheet).textContent = title; $('[data-ask-text]', sheet).textContent = text; $('[data-ask-yes]', sheet).textContent = yes; $('[data-ask-yes]', sheet).classList.toggle('danger', danger); $('[data-ask-no]', sheet).textContent = no || ''; $('[data-ask-no]', sheet).hidden = !no;
     return (await openSheet(sheet, { opener })) === 'yes';
   };
 
@@ -105,6 +106,7 @@ function run() {
     bar.title(to.dataset.title || ''); bar.back(parentOf(id) ? back : null); bar.progress(isStep(id) ? fraction(id) : null);
     if (isStep(id)) save();
     await go(from, to, dir, { focus });
+    if (id === 'home' && rec) offerNotices();
   }
   function nav(id, { dir = 'forward', replace = false, focus = true } = {}) {
     id = guard(id); if (id === at) return Promise.resolve();
@@ -147,9 +149,39 @@ function run() {
     push();
   }
   async function enterAccount(account) { acc = account; storageNote.hidden = true; await load(); await nav('home', { replace: true }); }
+  // NOTIFICATIONS (push.js). Offered once, when there is something to be told about: after booking, or on Home once a check-in is with the clinic.
+  // One button that leads to iOS's own question, where the person says yes or no; the Account screen changes it later.
+  async function offerNotices() {
+    const from = at; await wait(1600);
+    const quiet = () => at === from && !busy && acc && rec && !document.hidden && !document.querySelector('dialog[open]');
+    if (!quiet() || !(await notices.shouldOffer().catch(() => false)) || !quiet()) return;
+    notices.offered();
+    if (await ask('Know when your visit changes.', 'If the clinic books, changes or cancels your visit, we can send you a notification. It never shows health details.', 'Continue', null)) await noticesOn();
+  }
+  async function noticesOn() {
+    try { const now = await notices.turnOn(); toast(now === 'on' ? 'Notifications are on.' : 'Notifications are off. You can change this in Account.', { tone: now === 'on' ? 'good' : undefined, ms: 4200 }); }
+    catch { toast('Notifications could not be turned on. You can try again in Account.', { tone: 'warn', ms: 5200 }); }
+    paintNotices();
+  }
+  let toSettings = false; // the person went to the Settings app to allow them: coming back turns them on
+  async function changeNotices(opener) {
+    if (opener.hasAttribute('aria-busy')) return;
+    const now = await notices.state();
+    if (now === 'on') { if (await ask('Turn off notifications?', 'This device will no longer tell you when the clinic changes your visit.', 'Turn off', 'Keep them on', opener)) { await notices.turnOff(); paintNotices(); toast('Notifications are off.'); } return; }
+    if (now === 'blocked') { if (await ask('Allow notifications in Settings.', 'They are turned off for this app. In Settings, tap Notifications, then Allow Notifications.', 'Open Settings', 'Not now', opener)) { toSettings = true; notices.settings(); } return; }
+    if (now === 'off') { opener.setAttribute('aria-busy', 'true'); try { await noticesOn(); } finally { opener.removeAttribute('aria-busy'); } }
+  }
+  function paintNotices() { notices.state().then((now) => { $('[data-push-row]').hidden = now === 'none'; $('[data-a="push"]').textContent = now === 'on' ? 'On' : 'Off'; }); }
+  // A notification was tapped: the newest details, then the visit. With no visit left the person is told what to do next.
+  async function openVisit() {
+    if (!acc || busy) return;
+    await refresh(); if (!acc || busy || isStep(at)) return; // a check-in under way is not interrupted
+    for (const dlg of $$('dialog[open]', document)) closeSheet(dlg);
+    if (booking()) await nav('book'); else { await nav('home'); if (rec) toast('You have no visit booked right now. You can book another time, or call the clinic.', { ms: 6000 }); }
+  }
   // Whatever ended the account here (signing out, deleting it, signing out in another tab), this device keeps none of its saved progress.
   function leaveAccount(to = 'signin') {
-    acc = null; setSent([]); d = blankDraft(newId()); mem.clear(); dropMine(); stored = new Set(); push(); store.draft.clear();
+    notices.release(); acc = null; setSent([]); d = blankDraft(newId()); mem.clear(); dropMine(); stored = new Set(); push(); store.draft.clear();
     for (const f of [joinForm, inForm, finishForm, codeForm, forgotForm, resetForm]) { f.reset(); clearErrors(f); }
     pending = null; resetting = null; showVia();
     return nav(to, { dir: 'back', replace: true });
@@ -699,7 +731,7 @@ function run() {
     const want = { clinic: kClinic(), date: kDay(), time: kTime() };
     if (!want.date || !want.time) { k('err').textContent = want.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(want.date ? 'times' : 'days')); return; }
     busy = true; btn.setAttribute('aria-busy', 'true');
-    try { updateSent(await store.book(visit.id, want)); changing = false; await paintBook(); focusTop(); toast(statusLine(shown), { tone: 'good', ms: 4200 }); }
+    try { updateSent(await store.book(visit.id, want)); changing = false; await paintBook(); focusTop(); toast(statusLine(shown), { tone: 'good', ms: 4200 }); offerNotices(); }
     catch (e) {
       const say = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE;
       if (e?.kind === 'slot') { await loadTaken(); drawDays(want.date); }
@@ -733,7 +765,7 @@ function run() {
   function paintAccount() {
     a('initials').textContent = initials(acc.name) || '?'; a('name').textContent = acc.name; a('email').textContent = isPrivateEmail(acc.email) ? 'Hidden with Apple' : acc.email || 'Not given'; a('phone').textContent = acc.phone ? phoneText(acc.phone) : 'Not given';
     a('clinic').textContent = clinics.find((x) => x.id === acc.clinic)?.city || 'Not chosen';
-    store.hasPassword().then((on) => { $('[data-pw-row]').hidden = !on; });
+    store.hasPassword().then((on) => { $('[data-pw-row]').hidden = !on; }); paintNotices();
   }
   async function editAccount(opener) {
     const f = editForm.elements; clearErrors(editForm);
@@ -756,7 +788,7 @@ function run() {
   async function signOut(opener) {
     if (d.started && !(await ask('Sign out?', 'Your check-in so far is removed from this device.', 'Sign out', 'Stay signed in', opener))) return;
     const old = d.started ? d.id : null;
-    busy = true; try { await store.signOut(); } finally { busy = false; }
+    busy = true; try { await notices.release(); await store.signOut(); } finally { busy = false; }
     if (old) store.removePhoto(old).catch(() => {});
     await leaveAccount('signin');
   }
@@ -810,6 +842,7 @@ function run() {
       case 'pick': if (mode !== 'kept') return void file.click(); retaking = true; if (camera.live) return void showView({ focus: true }); if (wantCam && hasCamera() && !camProblem) return void startCamera(); retaking = false; return void file.click();
       case 'cam-next': return void camForward(t);
       case 'edit': return void editAccount(t);
+      case 'notify': return void changeNotices(t);
       case 'signout': return void signOut(t);
       case 'delete': return void deleteData(t);
       case 'book-send': return void sendBooking(t);
@@ -833,6 +866,12 @@ function run() {
   // The camera never runs when the page is not being looked at.
   addEventListener('pagehide', stopCamera);
   document.addEventListener('visibilitychange', () => { if (at !== 'photos') return; if (document.hidden) { if (camera.live) { stopCamera(); showView(); } } else if (wantCam && mode === 'off' && !have().includes(d.view)) startCamera({ focus: false }); });
+
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !acc) return;
+    if (toSettings) { toSettings = false; if ((await notices.state()) === 'off') return void noticesOn(); }
+    if (at === 'account') paintNotices();
+  });
 
   // What the clinic changed (the status), or another tab (the account).
   store.onChange(async (change) => {
@@ -866,5 +905,7 @@ function run() {
     }
     try { history.replaceState({ s: first, n: 0, prev: null }, '', `#${first}`); } catch {}
     depth = 0; await show(first, 'fade', { focus: at === 'splash' });
+    if (acc) notices.refresh();
+    notices.onOpened(openVisit);
   })();
 }

@@ -217,6 +217,9 @@ export async function finishAccount(fields = {}) {
   setMe(acc); emit({ type: 'account', action: 'update', id: acc.id });
   return { ok: true, account: acc };
 }
+// The phone's address for notifications (push.js): { token, app, sandbox }, as Apple gave it. Kept with this account until it is forgotten.
+export const saveDevice = ({ token, app, sandbox }) => ask(db().rpc('save_my_device', { p_token: token, p_app: app, p_sandbox: sandbox === true }));
+export const forgetDevice = (token) => ask(db().rpc('forget_my_device', { p_token: token }));
 // Signs out on this device. Everything that was sent stays with the clinic.
 export async function signOut() { const id = session(); await leave(); if (id) emit({ type: 'account', action: 'signout', id }); }
 // Changes the name, phone or clinic. The email is the sign-in and stays as it is.

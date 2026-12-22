@@ -1,0 +1,59 @@
+// The no-network parts of the notify-visit function (supabase/functions/notify-visit/push.js). node tests/push.test.mjs
+// A throwaway key made here stands in for the clinic's real push key, which never leaves Supabase's secrets.
+import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { BODY, TITLE, isId, keyFor, message, outcome, pass, summary } from '../supabase/functions/notify-visit/push.js';
+let n = 0; const t = async (name, fn) => { await fn(); n++; console.log(`ok ${n} ${name}`); };
+const { subtle } = webcrypto;
+const unb64 = (s) => Buffer.from(s, 'base64url');
+const pair = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+const der = Buffer.from(await subtle.exportKey('pkcs8', pair.privateKey)).toString('base64');
+const pem = `-----BEGIN PRIVATE KEY-----\n${der.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`;
+const id = '0b9f2c1e-1111-4222-8333-444455556666';
+
+await t('the pass is an ES256 token with the key, the team and the time, and nothing else', async () => {
+  for (const p of [pem, der, pem.replace(/\n/g, '\\n')]) {
+    const [h, b, sig] = (await pass({ team: '8QJ23WPDAU', keyId: 'ABC123DEFG', pem: p, now: 1_800_000_000 })).split('.');
+    assert.deepEqual(JSON.parse(unb64(h)), { alg: 'ES256', kid: 'ABC123DEFG' });
+    assert.deepEqual(JSON.parse(unb64(b)), { iss: '8QJ23WPDAU', iat: 1_800_000_000 });
+    assert.ok(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, unb64(sig), new TextEncoder().encode(`${h}.${b}`)));
+  }
+  await assert.rejects(pass({ team: 'T', keyId: 'K', pem: 'not a key' }));
+});
+
+await t('the App Store app and a test copy go to their own Apple address, under their own app name', () => {
+  const real = message({ token: 'ab12', app: 'com.aaaclinics.lvl', sandbox: false }, id, 'tok', 1_800_000_000), test = message({ token: 'cd34', app: 'com.aaaclinics.lvl.dev', sandbox: true }, id, 'tok');
+  assert.equal(real.url, 'https://api.push.apple.com/3/device/ab12'); assert.equal(test.url, 'https://api.sandbox.push.apple.com/3/device/cd34');
+  const h = real.init.headers;
+  assert.equal(h['apns-topic'], 'com.aaaclinics.lvl'); assert.equal(test.init.headers['apns-topic'], 'com.aaaclinics.lvl.dev');
+  assert.equal(h.authorization, 'bearer tok'); assert.equal(h['apns-push-type'], 'alert'); assert.equal(h['apns-expiration'], '1800172800');
+  assert.ok(Buffer.byteLength(h['apns-collapse-id']) <= 64, 'Apple allows 64 bytes');
+});
+
+await t('what a locked phone shows has no date, name, level or treatment, and nothing else is sent with it', () => {
+  const body = JSON.parse(message({ token: 'ab', app: 'a', sandbox: true }, id, 't').init.body);
+  assert.deepEqual(body, { aps: { alert: { title: TITLE, body: BODY }, sound: 'default' }, open: 'book' });
+  assert.ok(!/\d|level|LVL|face|filler|botox|Akef/i.test(TITLE + BODY));
+});
+
+await t('a test copy uses the test key when there is one, and the main key when there is not', () => {
+  const main = { APNS_KEY_ID: 'MAIN', APNS_PRIVATE_KEY: 'm' }, both = { ...main, APNS_TEST_KEY_ID: ' TEST\n', APNS_TEST_PRIVATE_KEY: 't' };
+  assert.equal(keyFor(true, both).keyId, 'TEST'); assert.equal(keyFor(false, both).keyId, 'MAIN'); assert.equal(keyFor(true, main).keyId, 'MAIN');
+  assert.equal(keyFor(false, { APNS_TEST_KEY_ID: 'TEST', APNS_TEST_PRIVATE_KEY: 't' }), null, 'the test key is never used for the real app');
+  assert.equal(keyFor(false, {}), null); assert.equal(keyFor(false, { APNS_KEY_ID: 'MAIN' }), null);
+});
+
+await t('a phone Apple no longer knows is dropped; a refused key or a busy service is not the phone\'s fault', () => {
+  assert.equal(outcome(200, ''), 'sent');
+  for (const [s, r] of [[410, 'Unregistered'], [410, 'ExpiredToken'], [400, 'BadDeviceToken'], [400, 'DeviceTokenNotForTopic']]) assert.equal(outcome(s, r), 'gone');
+  for (const [s, r] of [[403, 'InvalidProviderToken'], [403, 'BadEnvironmentKeyIdInToken'], [429, 'TooManyRequests'], [500, ''], [503, 'Shutdown'], [400, 'BadTopic']]) assert.equal(outcome(s, r), 'failed');
+});
+
+await t('staff are told it was sent only when a phone took it', () => {
+  assert.deepEqual(summary(['gone', 'sent', 'failed']), { sent: true });
+  assert.deepEqual(summary(['failed', 'gone']), { sent: false, reason: 'failed' });
+  assert.deepEqual(summary(['gone']), { sent: false, reason: 'no-device' });
+});
+
+await t('only a real check-in id is accepted', () => { assert.ok(isId(id)); for (const bad of [null, 5, '', 'x', `${id}'`, `${id}\n`]) assert.ok(!isId(bad)); });
+console.log(`${n} passed`);

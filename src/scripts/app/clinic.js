@@ -208,7 +208,7 @@ async function openPatient(id, keep = false) {
   if (!rec) { goInbox('That check-in is no longer there.'); return; }
   try { photos = Object.fromEntries(await Promise.all(VIEWS.map(async (v) => [v.id, await store.photoUrl(rec, v.id)]))); } catch (e) { oops(e); photos = {}; }
   const same = keep && cur?.id === rec.id, swap = !same && screen === 'desk' && wideMq.matches;
-  cur = rec; stale.hidden = true;
+  cur = rec; stale.hidden = true; if (!same) told = null;
   drawHead(); drawSaid(!same);
   if (!same || !photos[viewAt]) viewAt = VIEWS.find((v) => photos[v.id])?.id || 'front';
   drawViewer();
@@ -528,7 +528,7 @@ function drawBooking(fresh) {
   $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
   $('[data-s="booked"]').hidden = !b;
   const over = visitOver(b); $('[data-b="eyebrow"]').textContent = over ? 'Visit date passed' : 'Consultation booked'; $('[data-b="change"]').textContent = over ? 'Book another visit' : 'Change'; $('[data-b="cancel"]').hidden = over;
-  drawOther();
+  drawOther(); drawTold();
   if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''; }
   if (fresh || !bClinic()) {
     const clinic = clinicOf(b?.clinic || cur.clinic)?.id || clinics[0].id;
@@ -542,11 +542,24 @@ function drawOther() {
   const note = $('[data-b="other"]'), o = cur && everyone.find((r) => r.id !== cur.id && r.accountId === cur.accountId && r.booking && !visitOver(r.booking));
   note.hidden = !o; note.textContent = o ? `This patient already has a consultation on ${bookingText(o.booking)} in ${cityOf(o.booking.clinic)}, from another check-in.` : '';
 }
+// Whether the patient's phone was told about the change just made here, so staff know when to call. Only for the check-in it was made on, until another is opened.
+const TOLD = { wait: 'Sending the patient a notification.', sent: 'A notification was sent to the patient\u2019s phone.', 'no-device': 'This patient does not have notifications on. Please call them about this.',
+  'not-set-up': 'Notifications are not set up yet. Please call the patient about this.', failed: 'The notification could not be sent. Please call the patient about this.' };
+let told = null;
+function drawTold() {
+  const note = $('[data-b="told"]'), word = told && told.id === cur?.id ? told.word : '';
+  note.hidden = !word; note.textContent = word ? TOLD[word] || TOLD.failed : ''; note.classList.toggle('good', word === 'sent');
+}
+async function tell(id) {
+  const mineNow = told = { id, word: 'wait' }; drawTold();
+  const r = await store.tellPatient(id); if (told !== mineNow) return; // a later change has its own answer
+  told.word = r.sent ? 'sent' : r.reason; drawTold();
+}
 async function writeBooking(booking) {
   mine = true;
   try {
     cur = await store.saveBooking(cur.id, booking);
-    changing = false; realCache.clear(); clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); return true;
+    changing = false; realCache.clear(); clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); tell(cur.id); return true;
   } catch (e) {
     if (e?.kind !== 'slot') { oops(e); return false; }
     realCache.clear(); await refreshTimes(); $('[data-b="err"]').textContent = e.message; return false; // someone took it since the times were loaded

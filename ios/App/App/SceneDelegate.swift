@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 import WebKit
 import Capacitor
 
@@ -7,6 +8,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
+
+        // The app was started by tapping a notification: the page asks for this once it is up (PushPlugin.opened).
+        if let tap = connectionOptions.notificationResponse, tap.actionIdentifier == UNNotificationDefaultActionIdentifier { PushPlugin.tapped = true }
 
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = AppViewController()
@@ -37,10 +41,11 @@ class AppViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var cover: UIView?
 
     // Called while the view is being made, before the page starts to load, so the page finds the handler from its first script.
-    // Sign in with Apple (AppleSignInPlugin in AppDelegate.swift) is registered here too, so the page sees it from its first script.
+    // Sign in with Apple and notifications (AppleSignInPlugin and PushPlugin in AppDelegate.swift) are registered here too, so the page sees them from its first script.
     override func capacitorDidLoad() {
         webView?.configuration.userContentController.add(self, name: AppViewController.ready)
         bridge?.registerPluginInstance(AppleSignInPlugin())
+        bridge?.registerPluginInstance(PushPlugin())
     }
 
     override func viewDidLoad() {

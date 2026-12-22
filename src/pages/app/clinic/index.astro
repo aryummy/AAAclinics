@@ -344,6 +344,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
               <!-- Book: clinic, a day in the next 30 (closed days cannot be chosen), a time -->
               <div class="app-tabpanel" role="tabpanel" id="cl-p-book" aria-labelledby="cl-t-book" tabindex="0" hidden>
                 <p class="app-note" data-b="other" role="status" hidden></p>
+                <p class="app-note" data-b="told" role="status" hidden></p>
                 <div class="app-hero light" data-b="done" tabindex="-1" hidden>
                   <p class="app-eyebrow" data-b="eyebrow">Consultation booked</p>
                   <h3 class="app-hero-title" data-b="when"></h3>
@@ -368,7 +369,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                   <p class="app-field-msg cl-err" role="alert" data-b="err"></p>
                   <div class="app-row flow"><button class="app-btn" type="submit">Book consultation</button><button class="app-btn ghost" type="button" data-b="keep" hidden>Keep the current booking</button></div>
                 </form>
-                <p class="app-fine">The patient sees this time in their app, which tells them the clinic will confirm it. It is not added to the clinic calendar and no invite is sent, so please confirm it with them.</p>
+                <p class="app-fine">The patient sees this time in their app, which tells them the clinic will confirm it. If they turned notifications on, their phone says their appointment was updated. It is not added to the clinic calendar and no invite is sent, so please confirm it with them.</p>
               </div>
             </article>
           </div>

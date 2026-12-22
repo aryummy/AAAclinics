@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { clinicNow } from '../src/scripts/app/patient-flow.js';
 const CODES = process.env.CODES === '1', PHONE = process.env.PHONE === '1', sent = new Map(); // to -> the latest code
-const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(); let down = false;
+const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(), devices = new Map(), notices = []; let down = false, pushSays = '';
 // The packages are made up here: the real ones, with the clinic's prices, are only in the database.
 const PACKAGES = [1, 2, 3, 4].map((level) => ({ level, pkg: ['', 'Essence', 'Signature', 'Couture', 'Bespoke'][level], name: 'Test package', sessions: 'Over a few months', price: level < 4 ? `$${level},000` : '', value: level < 4 ? `$${level + 1},000` : '', includes: level < 4 ? ['Test item one', 'Test item two'] : [] }));
 const now = () => new Date().toISOString(), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -32,9 +32,10 @@ createServer(async (req, res) => {
   let j = {}; try { if (/json/.test(req.headers['content-type'] || '')) j = JSON.parse(raw.toString() || '{}'); } catch {}
   if (p === '/test/staff') { const u = [...users.values()].find((x) => (j.email && x.email === j.email) || (j.phone && x.phone === j.phone)); if (u) staff.add(u.id); return send(u ? 200 : 404, {}); }
   if (p === '/test/fail') { down = !!j.on; return send(200, {}); }
+  if (p === '/test/push') { pushSays = j.answer || ''; return send(200, {}); }
   if (p === '/test/codes') return send(200, Object.fromEntries(sent));
   if (p === '/auth/v1/settings') return send(200, { external: { email: true, phone: PHONE }, disable_signup: false, mailer_autoconfirm: !CODES, phone_autoconfirm: !CODES });
-  if (p === '/test/state') return send(200, { users: users.size, checkins: [...checkins.values()].map((c) => rowOf(c)), reviews: [...reviews.values()], files: [...files].map(([k, v]) => [k, v.length]) });
+  if (p === '/test/state') return send(200, { users: users.size, checkins: [...checkins.values()].map((c) => rowOf(c)), reviews: [...reviews.values()], files: [...files].map(([k, v]) => [k, v.length]), devices: [...devices].map(([token, d]) => ({ token, ...d })), notices });
   if (down) return req.socket.destroy();
   const tok = (req.headers.authorization || '').replace('Bearer ', ''), uid = tokens.get(tok), me = users.get(uid), aal = aals.get(tok), onList = staff.has(uid), isStaff = onList && aal === 'aal2';
   // Signing up: with CODES on, the account waits for its code (no sign-in yet), as in Supabase. A second sign-up with a taken email gets back a user
@@ -110,6 +111,13 @@ createServer(async (req, res) => {
     if (req.method === 'DELETE') { if (isStaff) checkins.delete(eq('id')); return send(204); }
     return out([...checkins.values()].filter((c) => (c.patient_id === uid || isStaff) && (!q.has('id') || c.id === eq('id')) && (!q.has('patient_id') || c.patient_id === eq('patient_id'))).reverse().map((c) => rowOf(c, /profiles/.test(q.get('select')))));
   }
+  // The real one asks Apple (supabase/functions/notify-visit). Here it only notes who would have been told; /test/push {answer} makes it say something else.
+  if (p === '/functions/v1/notify-visit') {
+    const c = checkins.get(j.id); if (!isStaff || !c) return send(403, { sent: false, reason: 'not-staff' });
+    if (pushSays) return send(200, { sent: false, reason: pushSays });
+    const to = [...devices].filter(([, d]) => d.user === c.patient_id).map(([token]) => token); if (to.length) notices.push({ id: j.id, to, booked: !!c.booking_date });
+    return send(200, to.length ? { sent: true } : { sent: false, reason: 'no-device' });
+  }
   if (p.startsWith('/rest/v1/rpc/')) {
     const fn = p.split('/').pop(), c = checkins.get(j.p_id);
     if (fn === 'give_my_consent') { if (!me) return send(401, { code: '42501', message: 'not signed in' }); me.profile.consent_at ||= now(); return send(200, me.profile.consent_at); }
@@ -126,6 +134,8 @@ createServer(async (req, res) => {
       c.updated_at = now(); return send(204);
     }
     if (fn === 'delete_my_account') { for (const [id, x] of checkins) if (x.patient_id === uid) checkins.delete(id); if ([...files.keys()].some((k) => k.startsWith(`${uid}/`))) return send(400, { code: 'P0003', message: 'photos first' }); users.delete(uid); staff.delete(uid); return send(204); }
+    if (fn === 'save_my_device') { if (!me || !/^[0-9a-f]{32,400}$/.test(j.p_token || '')) return send(400, { code: '23514', message: 'bad device' }); devices.set(j.p_token, { user: uid, app: j.p_app, sandbox: j.p_sandbox }); return send(204); }
+    if (fn === 'forget_my_device') { if (devices.get(j.p_token)?.user === uid) devices.delete(j.p_token); return send(204); }
     if (!isStaff || !c) return send(403, { code: '42501', message: 'row-level security' });
     if (fn === 'save_review') { reviews.set(c.id, { checkin_id: c.id, grades: j.p_grades, flags: j.p_flags, level: j.p_level, notes: j.p_notes, assessed_by: j.p_by, share: j.p_share, plan: j.p_plan || {} }); Object.assign(c, { reviewed_at: now(), shared_level: j.p_share ? j.p_level : null, shared_plan: j.p_share ? j.p_doc : null }); }
     else if (j.p_date && [...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
