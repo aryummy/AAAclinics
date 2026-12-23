@@ -1,11 +1,10 @@
 ---
-// The front page carries aaaclinics.com's information. Since 23 Dec 2026 LVL has its own full section near the top, a Concerns list follows it, and the results come later.
+// The front page carries aaaclinics.com's information. Since 23 Dec 2026 LVL has its own full section near the top and the results come later. Concerns live only on /concerns/, never here.
 import Base from '../layouts/Base.astro';
 import { clinics, hoursText } from '../data/site.js';
 import { front, results } from '../data/results.js';
 import { bySlug } from '../data/treatments.js';
 import LvlOrder from '../components/LvlOrder.astro';
-import ConcernList from '../components/ConcernList.astro';
 const photos = front.map(([id, text]) => ({ ...results.find((r) => r.id === id), text }));
 // product pictures for the signature treatments: width and height of each file in /img/products
 const packs = { sculptra: [900, 518], radiesse: [764, 900], 'aptos-threads': [900, 548], exosomes: [812, 741], pdrn: [324, 770], nctf: [900, 565] };
@@ -39,11 +38,6 @@ const words = ['Prevent', 'Renew', 'Refine'];
         <p class="t4 soft" data-in>We start with what has changed in your face, not with a product: what holds it up, what it has lost, and where it has dropped to. Then we treat only the layers that need it.</p>
         <div class="row" data-in><a class="btn" href="/lvl/"><span>See how LVL works</span></a><a class="btn line" href="/book/"><span>Book an LVL assessment</span></a></div></div>
     </div></LvlOrder>
-  </div></section>
-
-  <section id="concerns" class="cover day sec" data-tone="day"><div class="wrap split c-home">
-    <div class="c-hold"><h2 data-in>Your face, your concerns.</h2><p class="soft" data-in>Whether it is the first softening of the jaw, a tired look or skin that has lost its glow, start with what you see. Each page explains why it happens and how we read it with LVL.</p><a class="btn line" href="/concerns/" data-in><span>All concerns</span></a></div>
-    <ConcernList />
   </div></section>
 
   <section id="signature" class="cover night" data-tone="night" data-sp>
@@ -133,8 +127,7 @@ const words = ['Prevent', 'Renew', 'Refine'];
   .lvl-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 5vw, 96px); align-items: end; }
   .lvl-word { font-family: var(--serif); font-size: clamp(7rem, 19vw, 21rem); line-height: .74; letter-spacing: -.02em; color: var(--fg); } .lvl-word .b { color: #416372; } .lvl-word .g { color: #c8a96e; }
   .lvl-say { display: grid; gap: 18px; justify-items: start; } .lvl-say h2 { max-width: 13em; } .lvl-say .t4 { max-width: 30em; } .lvl-eyebrow { font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
-  .c-home .c-hold { position: sticky; top: 120px; display: grid; gap: 20px; justify-items: start; } .c-home .c-hold h2 { max-width: 7em; } .c-home .c-hold p { max-width: 24em; }
-  @media (max-width: 900px) { .lvl-intro { grid-template-columns: minmax(0, 1fr); } .lvl-word { font-size: 8rem; } .c-home { grid-template-columns: minmax(0, 1fr); } .c-home .c-hold { position: static; margin-bottom: 12px; } }
+  @media (max-width: 900px) { .lvl-intro { grid-template-columns: minmax(0, 1fr); } .lvl-word { font-size: 8rem; } }
   #signature { padding-block: clamp(120px, 18vh, 200px) clamp(90px, 14vh, 160px); min-height: 115svh; display: grid; align-items: center; }
   #signature h2 { margin-bottom: clamp(22px, 4vh, 44px); color: var(--fg-2); letter-spacing: -.01em; }
   /* the product of the active treatment, inside a lit ring */
