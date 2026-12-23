@@ -16,7 +16,6 @@ import { clinics } from '../../data/site.js';
     ))}
   </section>
   <section class="cover paper day sec" data-tone="day"><div class="wrap alt">
-    <div data-in><h2 class="t3">Want to know what happens first?</h2><p>See what a proper assessment covers, step by step, and how to tell a good one from a sales pitch.</p><p><a class="mark set" href="/consultation/">What happens at your visit</a></p></div>
     <div data-in><h2 class="t3">Not sure how to explain it?</h2><p>Tick what you have noticed and get a one-page brief to bring with you. Nothing is saved or sent.</p><p><a class="mark set" href="/assessment/">Build your brief</a></p></div>
     <div data-in><h2 class="t3">Would you rather talk?</h2><p>Call or message either clinic.</p><ul>{clinics.map((c) => <li><strong>{c.city}</strong> <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a> <a class="mark set" href={c.whatsapp}>WhatsApp</a></li>)}</ul></div>
   </div></section>
@@ -28,6 +27,6 @@ import { clinics } from '../../data/site.js';
   .doors-b img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: scale 1.4s var(--ease); } .doors-b a::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(26 17 10 / 0) 38%, rgb(26 17 10 / .94) 80%); }
   .doors-b a:hover img { scale: 1.04; } .doors-b a:hover .btn span::after { clip-path: inset(0); }
   .lay { padding: clamp(18px, 2vw, 34px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px 24px; } .lay h2 { font-size: clamp(2.4rem, 4.8vw, 5.6rem); margin-bottom: 8px; } .open { font-weight: 600; } .open.is-open { color: #8fe0b6; }
-  .alt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px clamp(24px, 4vw, 72px); } .alt > div { display: grid; gap: 14px; align-content: start; border-top: 2px solid var(--fg); padding-top: 18px; } .alt li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 5px 0; }
+  .alt { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px clamp(24px, 4vw, 72px); } .alt > div { display: grid; gap: 14px; align-content: start; border-top: 2px solid var(--fg); padding-top: 18px; } .alt li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 5px 0; }
   @media (max-width: 1080px) { .lay { grid-template-columns: minmax(0, 1fr); justify-items: start; } } @media (max-width: 900px) { .alt { grid-template-columns: 1fr; } } @media (max-width: 640px) { .doors-b { grid-template-columns: 1fr; } .doors-b a { min-height: max(74svh, 540px); } .doors-b img { object-position: 50% 0; height: 76%; } .doors-b a::after { background: linear-gradient(rgb(26 17 10 / 0) 34%, rgb(26 17 10 / .96) 66%); } }
 </style>

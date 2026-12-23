@@ -210,7 +210,12 @@
     },
     {
       "source": "/pages/faq/",
-      "destination": "/consultation/",
+      "destination": "/book/",
+      "permanent": true
+    },
+    {
+      "source": "/consultation/",
+      "destination": "/book/",
       "permanent": true
     },
     {

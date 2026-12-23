@@ -22,6 +22,6 @@ export const hours = { 0: [10, 17], 1: null, 2: null, 3: [12, 18], 4: [12, 18], 
 export const askDates = ['12-24', '12-25', '12-26', '12-31', '01-01', '07-01'];
 export const hoursText = [['Wednesday to Friday', '12 to 6'], ['Saturday and Sunday', '10 to 5'], ['Monday and Tuesday', 'Closed']];
 export const nav = [
-  ['The LVL method', '/lvl/'], ['Concerns', '/concerns/'], ['Treatments', '/treatments/'], ['Your visit', '/consultation/'], ['Results', '/results/'], ['Team', '/team/'],
+  ['The LVL method', '/lvl/'], ['Concerns', '/concerns/'], ['Treatments', '/treatments/'], ['Results', '/results/'], ['Team', '/team/'],
 ];
 export const navMore = [['Book in Toronto', '/book/toronto/'], ['Book in Vancouver', '/book/vancouver/'], ['Your assessment brief', '/assessment/'], ['Membership', '/membership/'], ['Journal', '/journal/']];
