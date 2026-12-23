@@ -43,7 +43,7 @@ const org = { '@context': 'https://schema.org', '@graph': clinics.map((c) => ({ 
     <a href="/" aria-label="AAA Clinics, home"><Logo /></a>
     <nav aria-label="Main"><ul>{nav.map(([t, h]) => <li><a class="mark" href={h} aria-current={here.startsWith(h) ? 'page' : undefined}>{t}</a></li>)}</ul></nav>
     <div class="end">
-      <a class="btn" href="/book/"><span>Book free</span></a><a class="btn teal call" href="/#visit" aria-label="Call us"><span>Call us</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.6l1.7 4.6-2.2 1.6a12 12 0 0 0 6.2 6.2l1.6-2.2 4.6 1.7V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.7a2 2 0 0 1 2-2.2z" /></svg></a>
+      <a class="btn" href="/book/"><span>Book free</span></a><a class="btn teal call" href="#visit" aria-label="Call us"><span>Call us</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.6l1.7 4.6-2.2 1.6a12 12 0 0 0 6.2 6.2l1.6-2.2 4.6 1.7V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.7a2 2 0 0 1 2-2.2z" /></svg></a>
       <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i></button>
     </div>
   </header>
@@ -56,7 +56,7 @@ const org = { '@context': 'https://schema.org', '@graph': clinics.map((c) => ({ 
   {stage && <canvas id="stage" aria-hidden="true"></canvas>}
   <main id="main"><slot /></main>
 
-  <footer class="foot night" data-tone="night">
+  <footer class="foot night" data-tone="night" id="visit">
     <div class="cols">
       {clinics.map((c) => <div><h2>{c.city}</h2><ul class="soft"><li><a class="mark set" href={`/book/${c.id}/`}>Book in {c.city}</a></li><li>{c.street}</li><li>{c.rest}</li><li><a class="mark" href={`tel:${c.tel}`}>{c.phone}</a></li><li><a class="mark" href={c.whatsapp}>WhatsApp</a></li><li><a class="mark" href={c.map}>Directions</a></li></ul></div>)}
       <div><h3>Hours, by appointment</h3><ul class="soft">{hoursText.map(([d, t]) => <li>{d}: {t.replaceAll(' ', '\u00a0')}</li>)}</ul>
