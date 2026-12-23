@@ -1,12 +1,12 @@
 // The LVL app, patient side: the order of the check-in, the saved progress and the words for a record's status.
 // Plain data and pure functions, no page and no browser, so it is tested on its own: node tests/patient.test.mjs
-// The questions and their scoring stay in data/lvl-check.js and data/app.js; nothing here changes a rule.
-import { about } from '../../data/selfcheck.js';
-import { checkIds } from '../../data/lvl-check.js';
+// The questions and their scoring stay in data/selfcheck.js and data/app.js; nothing here changes a rule.
+import { about, checks } from '../../data/selfcheck.js';
 import { AGES, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
 import { clinics } from '../../data/site.js';
 
 const viewIds = VIEWS.map((v) => v.id);
+const checkIds = checks.map((c) => c.id);
 
 // The check-in, one screen each, in the order they are shown. Groups are what the review screen lets a person go back into.
 export const GROUPS = { photos: ['photos'], about: ['age', 'focus', 'prior', 'weight'], checks: checkIds, safety: ['safety'], review: ['review'] };
@@ -25,7 +25,7 @@ export const blankDraft = (id, accountId = '') => ({ v: 2, id, accountId, starte
 export function mendDraft(saved, accountId, freshId) {
   const b = blankDraft(freshId, accountId), s = saved;
   if (!s || typeof s !== 'object' || s.v !== 2 || s.accountId !== accountId) return b;
-  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : ''), sign = (v) => ([0, 1, 2, 3, 'unsure'].includes(v) ? v : null);
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : ''), sign = (v) => ([0, 1, 2, 'unsure'].includes(v) ? v : null);
   if (typeof s.id === 'string' && /^[\w-]{6,64}$/.test(s.id)) b.id = s.id;
   b.started = s.started === true;
   if (isStep(s.step)) b.step = s.step;
@@ -40,10 +40,10 @@ export function mendDraft(saved, accountId, freshId) {
   b.safetyNone = s.safetyNone === true && !b.safety.length; // "None of these" never stands beside a tick
   return b;
 }
-export const answered = (d, id) => [0, 1, 2, 3, 'unsure'].includes(d?.answers?.signs?.[id]);
+export const answered = (d, id) => [0, 1, 2, 'unsure'].includes(d?.answers?.signs?.[id]);
 export const answeredCount = (d) => checkIds.filter((id) => answered(d, id)).length;
 export const firstUnanswered = (d) => checkIds.find((id) => !answered(d, id)) || null;
-// The share of the check-in that is done, 0 to 1, for the ring on the home screen: the six angles and the questions about the face, each counted once.
+// The share of the check-in that is done, 0 to 1, for the ring on the home screen: the six angles and the nine checks, each counted once.
 export const draftProgress = (d, photoCount = 0) => (Math.min(viewIds.length, Math.max(0, photoCount)) + answeredCount(d)) / (viewIds.length + checkIds.length);
 
 // A RECORD'S STATUS, as the patient sees it. The clinic's level is shown only when the clinic chose to share it.

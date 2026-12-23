@@ -1,6 +1,6 @@
 ---
 // A line drawing of a face for the LVL self-check, in the marks of the three LVL cards: rings for ligaments, dashed fields for volume, arrows for lift.
-// `show` is the id of one check (data/selfcheck.js, or data/lvl-check.js for the app): the drawing marks where to look. `map` draws every area instead, each hidden until the result script turns it on (data-a).
+// `show` is the id of one check (data/selfcheck.js): the drawing marks where to look. `map` draws every area instead, each hidden until the result script turns it on (data-a).
 // It is a diagram of where things are, not a portrait and not a measurement.
 const { show = '', map = false, label = '' } = Astro.props;
 const f = (n) => +n.toFixed(1), X = (s, x) => (s === 1 ? x : 240 - x), both = (fn) => fn(1) + fn(-1);
@@ -36,28 +36,6 @@ const checks = {
   'f-jaw': `<path class="bold" d="M56.5 180C59.5 192 65 201 72.5 208.5C81 219 92 234 104 242"/>${arrow(57, 170, 54, 158, 48, 147)}${tip(58, 174)}`,
   'f-brow': `${arrow(70, 100, 69, 92, 67, 82)}${tip(71, 104)}`,
 };
-// the app's questions (data/lvl-check.js). Skin marks are short dotted lines, across the area that is asked about.
-const lines = (rows) => rows.map(([x0, y0, cx, cy, x1, y1]) => both((s) => `<path class="dots" d="M${X(s, x0)} ${y0}Q${X(s, cx)} ${cy} ${X(s, x1)} ${y1}"/>`)).join('');
-const cheekSkin = [[62, 160, 76, 166, 94, 162], [62, 170, 76, 177, 95, 173], [65, 181, 77, 187, 93, 184]], mouthSkin = [[78, 200, 86, 207, 93, 218], [72, 207, 82, 219, 96, 230], [100, 226, 110, 231, 120, 231]];
-const neckSkin = [[88, 256, 104, 263, 120, 263], [87, 267, 104, 274, 120, 274], [84, 278, 104, 285, 120, 285]];
-Object.assign(checks, {
-  'q-tired': both((s) => `<path class="dots" d="M${X(s, 72)} 146C${X(s, 82)} 153 ${X(s, 96)} 152 ${X(s, 105)} 144"/><path d="M${X(s, 71)} 131C${X(s, 79)} 137 ${X(s, 94)} 137 ${X(s, 102.5)} 131"/>`),
-  'q-temples': temple, 'q-eyes': under,
-  'q-cheeks': both((s) => `<ellipse class="wash" cx="${X(s, 90)}" cy="168" rx="13" ry="14" transform="rotate(${s * -14} ${X(s, 90)} 168)"/>`),
-  'q-side': both((s) => `<ellipse class="wash" cx="${X(s, 65)}" cy="180" rx="8.5" ry="20" transform="rotate(${s * -12} ${X(s, 65)} 180)"/>`),
-  'q-notch': both((s) => `<ellipse class="wash" cx="${X(s, 91)}" cy="229" rx="8" ry="6.5" transform="rotate(${s * 38} ${X(s, 91)} 229)"/>`),
-  'q-chin': '<ellipse class="wash" cx="120" cy="233" rx="17" ry="11"/>',
-  'q-undereye': lines([[74, 143, 88, 149, 104, 142], [76, 149, 88, 155, 102, 149], [80, 155, 90, 160, 99, 156]]),
-  'q-pinch': `${tip(72, 172)}${tip(92, 172)}<path class="dots" d="M80 160C83 168 83 176 80 184"/><path class="dots" d="M84 160C81 168 81 176 84 184"/>`,
-  'q-skin': lines([[78, 84, 98, 80, 120, 80], ...cheekSkin.slice(0, 2), ...mouthSkin.slice(1)]),
-  'q-lower': lines(mouthSkin), 'q-neckskin': lines(neckSkin),
-  'q-brow': both((s) => `<path class="bold" d="M${X(s, 68)} 115C${X(s, 72)} 111.5 ${X(s, 78)} 109.5 ${X(s, 84)} 108.6"/>${arrow(X(s, 63), 96, X(s, 61), 104, X(s, 62), 113)}`),
-  'q-lifttest': both((s) => `${arrow(X(s, 70), 158, X(s, 64), 148, X(s, 56), 136)}${tip(X(s, 72), 162)}`),
-  'q-folds': fold(1) + fold(-1), 'q-jaw': both((s) => `<path class="bold" d="M${X(s, 56.5)} 180C${X(s, 59.5)} 192 ${X(s, 65)} 201 ${X(s, 72.5)} 208.5C${X(s, 81)} 219 ${X(s, 92)} 234 ${X(s, 104)} 242"/>`),
-  'q-neckline': both((s) => `<path class="dots" d="M${X(s, 84)} 236C${X(s, 92)} 254 ${X(s, 106)} 262 120 262"/>${arrow(X(s, 98), 244, X(s, 97), 252, X(s, 98), 262)}`),
-  'q-surface': both((s) => [[84, 84], [100, 74], [110, 90], [70, 166], [84, 174], [76, 184], [94, 164]].map(([x, y]) => `<circle class="dot" cx="${X(s, x)}" cy="${y}" r="2"/>`).join('')),
-});
-const appKind = { 'q-tired': 'l', 'q-temples': 'v', 'q-eyes': 'v', 'q-cheeks': 'v', 'q-side': 'v', 'q-notch': 'v', 'q-chin': 'v', 'q-undereye': 't', 'q-pinch': 't', 'q-skin': 't', 'q-lower': 't', 'q-neckskin': 't', 'q-surface': 't' };
 // the areas of data/lvl.js that the checks can reach: ligament areas by id, volume areas by id, lift directions by name
 const areas = [
   ['l', 'jawline', both((s) => peg(X(s, 88), 230.5))], ['l', 'jaw-angle', both((s) => peg(X(s, 62.5), 196))], ['l', 'middle', both((s) => peg(X(s, 85), 166))], ['l', 'mouth', both((s) => peg(X(s, 96), 211))],
@@ -66,7 +44,7 @@ const areas = [
   ['v', 'side', both((s) => `<ellipse class="wash" cx="${X(s, 68)}" cy="168" rx="9.5" ry="19" transform="rotate(${s * -10} ${X(s, 68)} 168)"/>`)],
   ['i', 'Cheek', both((s) => arrow(X(s, 93), 192, X(s, 76), 186, X(s, 64), 160))], ['i', 'Jawline', both((s) => arrow(X(s, 102), 240, X(s, 78), 230, X(s, 61), 202))], ['i', 'Brow', both((s) => arrow(X(s, 88), 103, X(s, 78), 100, X(s, 70), 90))],
 ];
-const kind = show[0] === 'q' ? appKind[show] || 'i' : { s: 'l', v: 'v', f: 'i' }[show[0]];
+const kind = { s: 'l', v: 'v', f: 'i' }[show[0]];
 ---
 <svg class="cface" viewBox="0 0 240 300" fill="none" stroke-linecap="round" stroke-linejoin="round" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'}>
   <g class="skin">{Object.entries(half).map(([k, d]) => <><path class:list={{ faint: faint.includes(k) }} d={d} /><path class:list={{ faint: faint.includes(k) }} d={flip(d)} /></>)}{mid.map((d) => <path d={d} />)}</g>

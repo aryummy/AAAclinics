@@ -1,12 +1,10 @@
 // The LVL app, patient side. The page is pages/app/index.astro; one .app-screen shows at a time and this file moves between them.
-//   splash -> intro -> join (or signin) -> home -> photos, focus, prior, weight, the questions about the face, safety, review -> result -> idea (the likely plan);  account from the avatar.
+//   splash -> intro -> join (or signin) -> home -> photos, focus, prior, weight, the nine checks, safety, review -> result;  account from the avatar.
 // Each screen has a name (data-screen) that is also the address (#home, #review ...), so the browser's Back and the app's Back both work.
-// The questions and the scoring are in data/lvl-check.js, the likely plan in data/plan-idea.js; the record is in data/app.js; storage and the
+// The questions and the scoring are the self-check's (data/selfcheck.js); the record and the likely level are in data/app.js; storage and the
 // account are scripts/app/store.js; the order of the check-in and the saved progress are scripts/app/patient-flow.js.
 // Only store.js talks to the clinic's online storage. Everything a person typed reaches the page through textContent only, never as HTML.
-import { about, levelNames, noLevel } from '../../data/selfcheck.js';
-import { readAnswers } from '../../data/lvl-check.js';
-import { planIdea } from '../../data/plan-idea.js';
+import { about, levelNames, noLevel, read } from '../../data/selfcheck.js';
 import { clinics } from '../../data/site.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText } from '../../data/app.js';
@@ -84,7 +82,6 @@ function run() {
     if (isStep(id) && !d.started) return 'home';
     if ((id === 'result' || id === 'book') && !rec) return 'home';
     if (id === 'plan' && !planRec) return 'home';
-    if (id === 'idea' && !ideaNow()) return 'home';
     return id;
   }
   // Where the app's own Back goes from a screen (null: no Back button).
@@ -93,7 +90,6 @@ function run() {
     if (id === 'code') return pending?.from || 'join';
     if (id === 'forgot') return 'signin';
     if (id === 'reset') return 'forgot';
-    if (id === 'idea') return 'result';
     if (id === 'result' || id === 'account' || id === 'book' || id === 'plan') return 'home';
     if (!isStep(id)) return null;
     const p = prevStep(id); if (!p) return 'home';
@@ -105,7 +101,7 @@ function run() {
     if (at === 'photos' && id !== 'photos') leavePhotos();
     at = id; root.dataset.at = id; shownAt = performance.now();
     if (id === 'review' || !isStep(id)) editing = null;
-    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') { changing = false; paintBook(); } else if (id === 'plan') paintPlan(); else if (id === 'idea') paintIdea(); else if (id === 'finish') paintFinish();
+    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') { changing = false; paintBook(); } else if (id === 'plan') paintPlan(); else if (id === 'finish') paintFinish();
     if (isCheck(id)) $('.app-actions', to).hidden = !answered(d, id);
     bar.title(to.dataset.title || ''); bar.back(parentOf(id) ? back : null); bar.progress(isStep(id) ? fraction(id) : null);
     if (isStep(id)) save();
@@ -393,10 +389,10 @@ function run() {
   }
   // The level a record shows: the clinic's own when it chose to share it, otherwise the likely level from the person's answers.
   function levelOf(r0) {
-    const s = statusOf(r0), r = readAnswers(r0.answers), w = LIKELY_WORDS[r0.likely] || LIKELY_WORDS.null;
+    const s = statusOf(r0), r = read(r0.answers), w = LIKELY_WORDS[r0.likely] || LIKELY_WORDS.null;
     if (s.shared) return { r, shared: true, value: s.level, of: 4, caption: 'Confirmed', title: levelName(s.level) || `Level ${s.level}`, eyebrow: 'Confirmed by the clinic', text: `${PACKAGES[s.level] ? `${PACKAGES[s.level].name}. ` : ''}The clinic goes through this with you at your consultation.`, note: `Your own answers pointed to: ${w.title.toLowerCase()}.` };
     const likely = Number.isInteger(r0.likely) ? r0.likely : null;
-    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely === null ? w.title : `Likely ${levelName(likely)}`, eyebrow: 'From your answers', text: `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}${w.text}${!r.between ? '' : r.high - r.low > 1 ? ` You could fit anywhere from LVL ${r.low} to LVL ${r.high}, so the clinic\u2019s check matters most here.` : ` That puts you between LVL ${r.low} and LVL ${r.high}.`}`, note: LIKELY_NOTE };
+    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely === null ? w.title : `Likely ${levelName(likely)}`, eyebrow: 'From your answers and photos', text: `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}${w.text}`, note: LIKELY_NOTE };
   }
   function paintHome() {
     h('name').textContent = `${firstName(acc.name) || 'there'}.`;
@@ -419,7 +415,6 @@ function run() {
     if (rec && rec.id === wasId && planRec && planRec.id !== planWas) toast('Your LVL plan is ready. Open it from Home.', { tone: 'good', ms: 5200 });
     else if (rec && rec.id === wasId) { const now = statusOf(shown); if (now.status !== was && now.status !== 'past') toast(now.status === 'booked' ? statusLine(shown) : now.status === 'reviewed' ? 'The clinic has reviewed your check-in.' : 'Your status changed.', { tone: 'good', ms: 4200 }); }
     if (at === 'home') paintHome(); else if (at === 'result') { if (rec) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
-    else if (at === 'idea') { if (ideaNow()) paintIdea(); else nav(rec ? 'result' : 'home', { dir: 'back', replace: true }); }
     else if (at === 'plan') { if (planRec) paintPlan(); else nav('home', { dir: 'back', replace: true }); }
     else if (at === 'book') { if (!rec) nav('home', { dir: 'back', replace: true }); else if (!changing) paintBook(); }
   }
@@ -640,7 +635,7 @@ function run() {
   }
   async function send() {
     pull();
-    const gap = firstUnanswered(d); if (gap) { toast('One question still needs an answer.'); editing = 'checks'; nav(gap, { dir: 'back' }); return; }
+    const gap = firstUnanswered(d); if (gap) { toast('One check still needs an answer.'); editing = 'checks'; nav(gap, { dir: 'back' }); return; }
     const btn = r('send'); busy = true; btn.setAttribute('aria-busy', 'true');
     try {
       for (const [v, blob] of mem) if (!stored.has(v)) { await store.putPhoto(d.id, v, blob); stored.add(v); } // photos first, so the clinic's list finds them
@@ -656,7 +651,7 @@ function run() {
     await nav('result', { replace: true }); // the screen itself says it was sent
   }
 
-  // ---- the result, in two beats: the rings fill to their level and the number counts in; only then do the words arrive, so the
+  // ---- the result, in two beats: the three rings fill to their level and the number counts in; only then do the words arrive, so the
   // headline never gives the number away. Read again whenever the clinic changes the record (quiet: nothing is played twice for the same level).
   const s = (k) => $(`[data-s="${k}"]`);
   function paintResult({ quiet = false } = {}) {
@@ -665,29 +660,12 @@ function run() {
     s('key').replaceChildren(...l.r.layers.map((x) => { const li = el('li'); li.dataset.layer = x.id; li.append(el('i'), el('span', '', x.name), el('b', '', x.level === null ? noLevel : levelNames[x.level])); return li; }));
     const sig = `${rec.id}:${l.shared}:${l.value}`; if (quiet && s('rings').dataset.sig === sig) return;
     s('rings').dataset.sig = sig;
-    // One next step: the clinic's plan once it is shared, else the likely plan (which leads to booking), else booking.
-    const idea = !rec.plan && !!ideaNow(); s('plan-btn').hidden = !rec.plan; s('idea-btn').hidden = !idea; s('book-btn').hidden = idea; { const st = statusOf(shown); s('book-btn').textContent = st.booked ? 'See your booking' : st.past ? 'Book another visit' : 'Book your consultation'; }
+    s('plan-btn').hidden = !rec.plan; { const st = statusOf(shown); s('book-btn').textContent = st.booked ? 'See your booking' : st.past ? 'Book another visit' : 'Book your consultation'; }
     const hold = calm() ? 0 : 260; // the screen is still arriving
     reveal(s('rings'), { layers: l.r.layers.map((x) => ({ id: x.id, level: x.level })), value: l.value, caption: l.caption, words: 'Not sure yet', wait: hold, label: `${l.title}. ${l.r.layers.map((x) => `${x.name}: ${x.level === null ? noLevel : levelNames[x.level]}`).join('. ')}.` });
     if (calm()) return;
     const late = [s('key'), ...s('words').children, $('[data-screen="result"] .app-actions')]; // Done arrives with the words: nothing to press until the result has been shown
     late.forEach((n, i) => { for (const an of n.getAnimations()) an.cancel(); try { n.animate([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: hold + REVEAL_MS - 150 + i * 90, easing: EASE.out, fill: 'backwards' }); } catch {} });
-  }
-
-  // ---- the likely plan, from the person's own answers. Gone once the clinic has shared its own level or plan: then only the clinic's counts.
-  function ideaNow() { return rec && !rec.plan && !statusOf(rec).shared ? planIdea(rec) : null; }
-  function paintIdea() {
-    const p = ideaNow(), i = (x) => $(`[data-i="${x}"]`); if (!p) return;
-    const st = statusOf(shown);
-    i('title').textContent = `What ${levelName(p.level)} usually involves`; i('over').textContent = p.over;
-    i('steps').replaceChildren(...p.steps.map((x) => {
-      const li = el('li', 'app-card'), top = el('div', 'pt-idea-top'); li.dataset.layer = x.id;
-      top.append(el('i'), el('strong', '', x.verb)); if (x.maybe) top.append(el('span', 'app-chip', 'Possibly'));
-      li.append(top, el('p', '', `${x.does}.`)); if (x.where) li.append(el('p', 'pt-idea-where', x.where));
-      const kinds = el('ul', 'pt-idea-kinds'); kinds.setAttribute('aria-label', 'Usually'); kinds.append(...x.kinds.map((t) => el('li', '', t))); li.append(kinds); return li;
-    }));
-    i('notes').hidden = !p.notes.length; i('notes').replaceChildren(...p.notes.map((t) => el('p', 'app-note', t)));
-    i('book').textContent = st.booked ? 'See your booking' : st.past ? 'Book another visit' : 'Book your consultation';
   }
 
   // ---- booking the consultation: the clinic, a day in the next six weeks, a time that is free in the clinic's own calendar (calendar.js)

@@ -24,7 +24,7 @@
 /* TOKENS. On :root, because sheets and toasts sit outside .app-shell. This stylesheet is only loaded by the app pages. */
 :where(:root) {
   --app-card: #fffaf3; --app-card-2: #f8efe3; --app-sunk: rgb(44 26 13 / .06); --app-ink: #1f150c; --app-cream: #f9f2e9;
-  --app-blue: #416372; --app-mist: #83aebd; --app-gold: #7d5c38; --app-gold-soft: rgb(143 108 69 / .14); --app-teal-soft: rgb(65 99 114 / .13); --app-red-soft: rgb(176 58 43 / .1);
+  --app-blue: #416372; --app-gold: #7d5c38; --app-gold-soft: rgb(143 108 69 / .14); --app-teal-soft: rgb(65 99 114 / .13); --app-red-soft: rgb(176 58 43 / .1);
   --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 20px; --a6: 24px; --a7: 32px; --a8: 40px; --a9: 56px;
   --r-s: 12px; --r-m: 16px; --r-l: 20px; --r-xl: 28px; --r-pill: 999px;
   --sh-1: 0 1px 1px rgb(60 36 14 / .04), 0 3px 8px -2px rgb(60 36 14 / .07);
@@ -45,7 +45,7 @@
 @supports (min-height: 100svh) { .app-shell { min-height: 100svh; } } /* under @supports, not written twice in one rule: the build keeps only the last of two, and iOS 15.0 to 15.3 does not know svh */
 .app-shell [hidden], .app-sheet [hidden], .app-cam [hidden], [class*='app-'][hidden] { display: none !important; }
 .app-shell :is(p, h1, h2, h3), .app-sheet :is(p, h1, h2, h3) { max-width: none; }
-.app-shell :is([data-layer='ligaments'], [data-layer='lig'], .blue) { --c: var(--app-blue); } .app-shell :is([data-layer='volume'], [data-layer='vol'], .gold) { --c: var(--gold); } .app-shell :is([data-layer='lift'], .ink) { --c: var(--fg); } .app-shell [data-layer='ten'] { --c: var(--app-mist); }
+.app-shell :is([data-layer='ligaments'], [data-layer='lig'], .blue) { --c: var(--app-blue); } .app-shell :is([data-layer='volume'], [data-layer='vol'], .gold) { --c: var(--gold); } .app-shell :is([data-layer='lift'], .ink) { --c: var(--fg); } .app-shell [data-layer='ten'] { --c: var(--teal); }
 .app-shell fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } .app-shell legend { padding: 0; }
 /* Rounded things keep their corners when they have the focus ring (global.css squares it off). Each component sets --rad. */
 [class*='app-']:focus-visible { border-radius: var(--rad, 12px); outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -230,8 +230,7 @@
 .app-result svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .app-result circle { fill: none; stroke-width: 8; } .app-result .t { stroke: var(--track, var(--app-sunk)); } .app-result .t.none { stroke-dasharray: 1 5; stroke-width: 3; stroke: var(--fg-2); opacity: .5; }
 .app-result .v { stroke: var(--c); stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: calc(100 - var(--p, 0) * 100); transition: stroke-dashoffset 1.3s var(--e-out); transition-delay: calc(var(--i, 0) * 160ms + var(--wait, 0ms)); }
-.app-result .v[data-layer='ligaments'] { --c: var(--app-blue); } .app-result .v[data-layer='volume'] { --c: var(--gold); } .app-result .v[data-layer='lift'] { --c: var(--fg); } .app-result .v[data-layer='ten'] { --c: var(--app-mist); }
-.app-result.four circle { stroke-width: 7; } .app-result.four .app-result-mid small { font-size: .56rem; letter-spacing: .06em; } .app-result.four .app-result-mid b:not(.words) { font-size: clamp(3.4rem, 17vw, 4.4rem); } .app-result.four .app-result-mid b.words { font-size: 1.15rem; }
+.app-result .v[data-layer='ligaments'] { --c: var(--app-blue); } .app-result .v[data-layer='volume'] { --c: var(--gold); } .app-result .v[data-layer='lift'] { --c: var(--fg); }
 .app-result-mid { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; } .app-result-mid small { font-size: .66rem; font-weight: 660; letter-spacing: .1em; text-transform: uppercase; color: var(--app-gold); }
 .app-result-mid b { font-family: var(--serif); font-weight: 400; font-size: clamp(4rem, 22vw, 5.4rem); line-height: .86; color: var(--fg); } .app-result-mid b.words { font-size: 1.5rem; line-height: 1.1; max-width: 6em; }
 .app-result-key { display: grid; gap: var(--a2); width: 100%; margin: 0; padding: 0; list-style: none; } .app-result-key li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: .98rem; line-height: 1.3; }
