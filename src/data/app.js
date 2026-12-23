@@ -6,13 +6,21 @@ import { clinics, hours, askDates } from './site.js';
 
 // The six angles of the face scan, in the order they are taken (the clinic's own views, and looking down).
 // turn: which way the head turns, and how far (0 to 1, 1 is a full profile), for the guide that takes each photo by itself. short: a thumbnail's label.
+// The front camera shows a mirror, so turning to your own left moves your nose to the left of the screen and shows the camera your right cheek.
+// pose: the guide shown before each photo: a clip and its still (whole addresses, so tools/app_assets.mjs finds them for the app; flip: turned round), what to do, and two short steps.
 export const VIEWS = [
-  { id: 'front', name: 'Front', short: 'Front', turn: 0, how: 'Look straight at the camera. Face relaxed, mouth closed, hair back.' },
-  { id: 'left45', name: 'Left, half turn', short: 'Left 45\u00b0', turn: -0.5, how: 'Turn your head halfway to your left. Keep your chin level.' },
-  { id: 'left', name: 'Left profile', short: 'Left', turn: -1, how: 'Keep turning until your left cheek faces the camera.' },
-  { id: 'right45', name: 'Right, half turn', short: 'Right 45\u00b0', turn: 0.5, how: 'Turn your head halfway to your right. Keep your chin level.' },
-  { id: 'right', name: 'Right profile', short: 'Right', turn: 1, how: 'Keep turning until your right cheek faces the camera.' },
-  { id: 'down', name: 'Looking down', short: 'Down', turn: 0, down: true, how: 'Hold the phone flat at waist height, screen up, and look down at it. This shows how your face falls forward.' },
+  { id: 'front', name: 'Front', short: 'Front', turn: 0, how: 'Look straight at the camera.',
+    pose: { clip: '/img/guide/s-front.mp4', still: '/img/guide/s-front.webp', title: 'Look straight ahead', steps: ['Hold the phone at eye level', 'Fit your face inside the oval'] } },
+  { id: 'left45', name: 'Left, half turn', short: 'Left 45\u00b0', turn: -0.5, how: 'Turn your head halfway to your left.',
+    pose: { clip: '/img/guide/s-half.mp4', still: '/img/guide/s-half.webp', flip: true, title: 'Turn halfway to your left', steps: ['Keep the phone where it is', 'Turn only your head, chin level'] } },
+  { id: 'left', name: 'Turned left', short: 'Left', turn: -1, how: 'Turn your head all the way to your left.',
+    pose: { clip: '/img/guide/s-side.mp4', still: '/img/guide/s-side.webp', flip: true, title: 'Turn all the way to your left', steps: ['Keep the phone where it is', 'Look at the wall beside you'] } },
+  { id: 'right45', name: 'Right, half turn', short: 'Right 45\u00b0', turn: 0.5, how: 'Turn your head halfway to your right.',
+    pose: { clip: '/img/guide/s-half.mp4', still: '/img/guide/s-half.webp', title: 'Now halfway to your right', steps: ['Keep the phone where it is', 'Turn only your head, chin level'] } },
+  { id: 'right', name: 'Turned right', short: 'Right', turn: 1, how: 'Turn your head all the way to your right.',
+    pose: { clip: '/img/guide/s-side.mp4', still: '/img/guide/s-side.webp', title: 'Turn all the way to your right', steps: ['Keep the phone where it is', 'Look at the wall beside you'] } },
+  { id: 'down', name: 'Looking down', short: 'Down', turn: 0, down: true, how: 'Lower the phone and look down at it.',
+    pose: { clip: '/img/guide/s-down.mp4', still: '/img/guide/s-down.webp', title: 'Lower the phone, look down', steps: ['Hold it flat at your waist, screen up', 'Look down at it and hold still'] } },
 ];
 const viewIds = VIEWS.map((v) => v.id);
 // The age groups on the clinic's plan.

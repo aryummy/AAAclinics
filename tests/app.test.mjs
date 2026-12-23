@@ -13,6 +13,8 @@ const answers = (str) => ({ signs: Object.fromEntries(ids.map((id, i) => [id, st
 // VIEWS
 assert.deepEqual(VIEWS.map((v) => v.id), ['front', 'left45', 'left', 'right45', 'right', 'down']);
 for (const v of VIEWS) assert.ok(v.name && v.how, `view ${v.id} has a name and a how`);
+for (const v of VIEWS) { assert.ok(v.pose.title && v.pose.steps.length === 2, `view ${v.id} has a guide with two steps`); for (const x of [v.pose.clip, v.pose.still]) assert.ok(existsSync(new URL(`../public${x}`, import.meta.url)), `${x} is there`); }
+for (const v of VIEWS) if (v.turn) assert.equal(!!v.pose.flip, v.turn < 0, `${v.id}: the clip turns the way the person does in a mirror`);
 
 // The likely level's words (its rule is tested in lvl-check.test.mjs)
 for (const k of ['null', '0', '1', '2', '3']) { const w = LIKELY_WORDS[k]; assert.ok(w && w.title && w.text, `words for ${k}`); assert.doesNotMatch(`${w.title} ${w.text}`, /diagnos|Akef|\u2014/i); }

@@ -450,7 +450,7 @@ function run() {
 
   // ---- photos
   const camEl = document.getElementById('pt-cam'), c = (k) => $(`[data-c="${k}"]`, camEl);
-  const view = c('view'), video = $('video', view), still = c('still'), oval = c('oval'), cue = c('cue'), sayEl = c('say'), sayText = c('say-text'), intro = c('intro'), adviceEl = c('advice'), file = c('file');
+  const view = c('view'), video = $('video', view), still = c('still'), oval = c('oval'), cue = c('cue'), sayEl = c('say'), sayText = c('say-text'), intro = c('intro'), adviceEl = c('advice'), file = c('file'), pose = c('pose'), poseClip = c('pose-clip'), mini = c('mini');
   const camOn = $('[data-act="cam-on"]', camEl), shoot = $('[data-act="shoot"]', camEl), flip = $('[data-act="flip"]', camEl), pick = $('[data-act="pick"]', camEl), camNext = $('[data-act="cam-next"]', camEl);
   let mode = 'off', retaking = false, wantCam = false, watching = 0, said = '', saidAt = 0, camProblem = '';
   // The camera stopped by itself: back to the start panel, with "Try again" and "Choose a photo".
@@ -481,6 +481,35 @@ function run() {
     const side = v.turn < 0 ? 'left' : 'right';
     return /less/i.test(a.say || '') ? (side === 'left' ? 'right' : 'left') : side;
   };
+  // THE GUIDE. Before the first try at each angle, a person shows how, with two short steps; the camera waits until "I'm ready". Then the clip
+  // plays on, small, beside the oval. A tap on it opens the guide again. Each angle opens its guide once per check-in (a retake goes straight to the camera).
+  const guided = new Set(); let posing = false;
+  function setClip(box, v) {
+    const n = $('video', box), { clip, still } = v.pose;
+    if (n.getAttribute('src') !== clip) { n.poster = still; n.src = clip; }
+    // The clip turns the way the person sees themselves turn: a mirror with the front camera, the other way round with the back one.
+    n.classList.toggle('flip', !!v.turn && !!v.pose.flip === camera.mirrored); return n;
+  }
+  const play = (n) => { if (!calm()) n.play()?.catch(() => {}); };
+  function closePose() { posing = false; camEl.dataset.pose = ''; pose.hidden = mini.hidden = true; for (const n of [$('video', pose), $('video', mini)]) n.pause(); }
+  function openPose({ focus = true } = {}) {
+    const v = viewOf(d.view); posing = true; watching++; setHold(0); point('');
+    c('pose-h').textContent = v.pose.title; c('pose-steps').replaceChildren(...v.pose.steps.map((t) => el('li', '', t)));
+    camEl.dataset.pose = 'on'; pose.hidden = false; mini.hidden = true; $('video', mini).pause(); shoot.disabled = true;
+    const n = setClip(poseClip, v); try { n.currentTime = 0; } catch {} play(n);
+    if (focus) $('[data-act="pose-go"]', pose).focus({ preventScroll: true });
+  }
+  // The small clip in the corner, then the camera starts looking.
+  function startWatch() {
+    posing = false; const v = viewOf(d.view); guided.add(v.id); const big = $('video', pose), from = pose.hidden ? null : poseClip.getBoundingClientRect(), small = setClip(mini, v);
+    try { small.currentTime = pose.hidden ? 0 : big.currentTime; } catch {}
+    camEl.dataset.pose = ''; pose.hidden = true; big.pause(); mini.hidden = false; play(small); shoot.disabled = false;
+    if (from?.width && !calm() && mini.animate) {
+      const to = mini.getBoundingClientRect(), k = from.width / to.width;
+      mini.animate([{ transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${k})` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    }
+    said = ''; tell(v.how); setHold(0); watch();
+  }
   // THE SCAN. While the live view shows, the detector looks at it a few times a second and says where to turn. When the head is where this
   // angle wants it, the ring around the oval fills; held there for a moment, the photo takes itself, with a sound (the person may be looking away
   // from the screen). Looking down has no pose to find: a short count fills the ring instead. Without the detector, the button is the way.
@@ -519,7 +548,7 @@ function run() {
   const wakeSound = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { audio = null; } };
   function chime() {
     try { navigator.vibrate?.(30); } catch {}
-    if (!audio || calm()) return;
+    if (!audio) return; // also with less motion: at a side angle the sound is how the person knows it is done
     try {
       const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.12);
@@ -551,7 +580,7 @@ function run() {
   const missingAfter = (id) => { const rest = viewIds.filter((x) => !have().includes(x)); return rest.find((x) => viewIds.indexOf(x) > viewIds.indexOf(id)) || rest[0] || null; };
   // Puts the camera screen in one of three states for the view that is selected: the photo that was kept, the live camera, or the start panel.
   async function showView({ focus = false } = {}) {
-    const v = viewOf(d.view), got = have(), kept = got.includes(v.id) && !retaking;
+    const v = viewOf(d.view), got = have(), kept = got.includes(v.id) && !retaking; let showHow = false; closePose();
     c('name').textContent = v.name; c('count').textContent = `${viewIds.indexOf(v.id) + 1} of ${viewIds.length}`; shoot.setAttribute('aria-label', `Take the photo: ${v.name}`);
     watching++; point(''); said = ''; tell('', false);
     if (kept) {
@@ -559,7 +588,7 @@ function run() {
       if (url) still.src = url; still.alt = `Your photo: ${v.name}`;
       tell(got.length === viewIds.length ? `All ${viewIds.length} angles kept.` : 'Kept.', true);
       if (got.length === viewIds.length) stopCamera();
-    } else if (camera.live) { mode = 'live'; tell(v.how); setHold(0); watch(); }
+    } else if (camera.live) { mode = 'live'; showHow = !retaking && !guided.has(v.id); }
     else {
       mode = 'off'; tell(v.how);
       sayText.textContent = camProblem || (hasCamera() ? '' : CAMERA_WORDS.unsupported); sayText.hidden = !sayText.textContent; // nothing to say but the button, unless something is wrong
@@ -571,8 +600,9 @@ function run() {
     video.hidden = mode !== 'live'; cue.hidden = mode !== 'live'; oval.hidden = mode !== 'live'; still.hidden = mode !== 'kept'; sayEl.hidden = mode !== 'off';
     flip.hidden = !(mode === 'live' && camera.canFlip); shoot.disabled = mode !== 'live';
     pick.textContent = mode === 'kept' ? 'Retake' : 'Choose a photo';
-    d.view = v.id; await paintThumbs(); save();
-    if (focus) (mode === 'kept' ? camNext : mode === 'live' ? shoot : camOn.hidden ? pick : camOn).focus({ preventScroll: true });
+    d.view = v.id; if (mode === 'live') { if (showHow) openPose({ focus: false }); else startWatch(); }
+    await paintThumbs(); save();
+    if (focus) (posing ? $('[data-act="pose-go"]', pose) : mode === 'kept' ? camNext : mode === 'live' ? shoot : camOn.hidden ? pick : camOn).focus({ preventScroll: true });
   }
   async function startCamera({ focus = true } = {}) {
     if (!hasCamera()) { camProblem = CAMERA_WORDS.unsupported; return showView({ focus }); }
@@ -587,8 +617,8 @@ function run() {
     await showView({ focus });
   }
   function stopCamera() { watching++; camera.stop(); point(''); }
-  function enterPhotos() { retaking = false; if (!viewIds.includes(d.view)) d.view = 'front'; if (have().includes(d.view)) d.view = missingAfter(d.view) || d.view; if (wantCam && have().length < viewIds.length) startCamera({ focus: false }); else showView(); }
-  function leavePhotos() { stopCamera(); retaking = false; mode = 'off'; }
+  function enterPhotos() { retaking = false; if (!have().length) guided.clear(); if (!viewIds.includes(d.view)) d.view = 'front'; if (have().includes(d.view)) d.view = missingAfter(d.view) || d.view; if (wantCam && have().length < viewIds.length) startCamera({ focus: false }); else showView(); }
+  function leavePhotos() { stopCamera(); closePose(); retaking = false; mode = 'off'; }
 
   // Keeps one photo: in memory for this page, and on the device so it survives a reload. A storage problem is said once and the photo stays in memory.
   async function keep(v, source) {
@@ -625,12 +655,12 @@ function run() {
     ], { duration: 640, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' }).finished.finally(() => pic.remove());
   }
   async function takePhoto() {
-    if (mode !== 'live' || shoot.disabled) return;
+    if (mode !== 'live' || posing || shoot.disabled) return;
     const box = view.getBoundingClientRect(), shot = camera.grab(box.width / box.height);
     if (!shot) { said = ''; tell('The camera is not ready yet. Try again in a moment.'); return; }
     shoot.disabled = true; flash(c('flash')); chime(); setHold(0); replay(oval, 'snap'); flyTo(shot, d.view);
     const v = d.view, ok = await keep(v, shot);
-    shot.width = shot.height = 0; shoot.disabled = mode !== 'live';
+    shot.width = shot.height = 0; shoot.disabled = mode !== 'live' || posing;
     if (ok && at === 'photos') await kept(v);
   }
   async function pickPhoto() {
@@ -891,6 +921,8 @@ function run() {
       case 'shoot': return void takePhoto();
       case 'flip': watching++; point(''); return void camera.flip().then(() => showView({ focus: true }), () => showView());
       case 'pick': if (mode !== 'kept') return void file.click(); retaking = true; if (camera.live) return void showView({ focus: true }); if (wantCam && hasCamera() && !camProblem) return void startCamera(); retaking = false; return void file.click();
+      case 'pose-go': if (posing && mode === 'live') startWatch(); return void shoot.focus({ preventScroll: true });
+      case 'pose-again': if (mode === 'live') openPose(); return;
       case 'cam-next': return void camForward(t);
       case 'edit': return void editAccount(t);
       case 'notify': return void changeNotices(t);

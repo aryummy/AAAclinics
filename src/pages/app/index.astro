@@ -228,6 +228,14 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
               <p data-c="say-text" hidden></p><button class="app-btn cream fit" type="button" data-act="cam-on">Start</button></div>
             <div class="app-cam-flash" data-c="flash"></div>
           </div>
+          <!-- The guide before each photo: a person doing it, what to do, two short steps. "I'm ready" sends the clip to the corner, where it keeps playing;
+               a tap on it there opens the guide again. The clips are made by computer; the words say the same, so the clips are hidden from screen readers. -->
+          <div class="pt-pose" data-c="pose" hidden>
+            <div class="pt-pose-clip" data-c="pose-clip" aria-hidden="true"><video muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video></div>
+            <div class="pt-pose-words" id="pt-pose-words"><h2 class="pt-pose-h" data-c="pose-h"></h2><ol class="pt-pose-steps" data-c="pose-steps"></ol></div>
+            <button class="app-btn cream fit" type="button" data-act="pose-go" aria-describedby="pt-pose-words">I’m ready</button>
+          </div>
+          <button class="pt-pose-mini" type="button" data-act="pose-again" data-c="mini" aria-label="Show me how again" hidden><video muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></button>
           <p class="app-cam-advice" data-c="advice" aria-live="polite">{VIEWS[0].how}</p>
           <div class="app-thumbs pt-scan-thumbs" role="group" aria-label={`The ${VIEWS.length} angles`}>{VIEWS.map((v) => <button class="app-thumb" type="button" data-view={v.id}><span>{v.short}</span></button>)}</div>
           <div class="app-cam-bar"><button class="app-cam-side" type="button" data-act="pick">Choose a photo</button><button class="app-shutter" type="button" data-act="shoot" aria-label="Take the photo" disabled></button><button class="app-cam-side solid" type="button" data-act="cam-next">Skip</button></div>

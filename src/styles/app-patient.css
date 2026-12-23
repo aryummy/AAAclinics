@@ -311,6 +311,19 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 .pt-cam [data-c='still'] { animation: app-fade var(--d-3) var(--e-out) both; }
 /* The photo just taken, flying into its circle (made in patient.js, removed when it lands). */
 .pt-fly { position: fixed; z-index: 70; border-radius: 50%; transform-origin: 50% 50%; box-shadow: 0 0 0 2px #dbbf9d, 0 12px 32px rgb(0 0 0 / .45); pointer-events: none; }
+/* The guide before each photo, over the dimmed live view; then the same clip, small, beside the oval. */
+.pt-pose { position: absolute; z-index: 3; inset: 0; display: grid; place-content: center; justify-items: center; gap: clamp(14px, 2.4svh, 24px); padding: calc(var(--safe-t) + 120px) 24px calc(var(--safe-b) + 104px); text-align: center; background: rgb(13 8 5 / .78); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); animation: app-fade var(--d-3) var(--e-out) both; }
+.pt-pose-clip { width: min(70vw, 35svh, 380px); aspect-ratio: 1; overflow: hidden; border-radius: 28px; background: #ecdcc5; box-shadow: 0 0 0 1px rgb(249 242 233 / .2), 0 24px 60px -24px #000; isolation: isolate; animation: app-pop-in var(--d-4) var(--e-out) both; }
+.pt-pose-clip video, .pt-pose-mini video { position: static; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; } .pt-pose-clip video.flip, .pt-pose-mini video.flip { transform: scaleX(-1); }
+.pt-pose-words { display: grid; justify-items: center; gap: 12px; }
+.pt-pose-h { margin: 0; max-width: 13em; font-family: var(--serif); font-size: clamp(1.55rem, 6.6vw, 2.1rem); font-weight: 400; line-height: 1.12; color: #f9f2e9; text-wrap: balance; animation: app-pop-in var(--d-4) var(--e-out) .08s both; }
+.pt-pose-steps { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: s; text-align: left; font-size: 1.0625rem; line-height: 1.35; color: #e6d6c2; }
+.pt-pose-steps li { counter-increment: s; display: flex; align-items: center; gap: 12px; animation: app-pop-in var(--d-4) var(--e-out) .18s both; } .pt-pose-steps li + li { animation-delay: .28s; }
+.pt-pose-steps li::before { content: counter(s); flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px #dbbf9d; color: #ecd3b1; font-size: .85rem; font-weight: 600; }
+.pt-pose .app-btn { min-width: 200px; margin-top: 4px; }
+.pt-cam[data-pose='on'] :is(.app-cam-advice, .app-shutter, .app-cam-oval, .pt-cue) { visibility: hidden; }
+.pt-pose-mini { position: absolute; z-index: 3; left: max(14px, calc(50% - var(--ow) / 2 - 96px)); top: calc(52% + var(--ow) * .667 - 46px); width: 84px; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 22px; background: #ecdcc5; box-shadow: 0 0 0 2px rgb(249 242 233 / .85), 0 10px 26px -10px #000; cursor: pointer; isolation: isolate; }
+@media (max-height: 700px) { .pt-pose { padding-top: calc(var(--safe-t) + 114px); gap: 10px; } .pt-pose-clip { width: min(56vw, 29svh); border-radius: 24px; } .pt-pose-words { gap: 8px; } .pt-pose-h { font-size: 1.5rem; } .pt-pose-steps { gap: 5px; font-size: 1rem; } .pt-pose .app-btn { margin-top: 0; min-height: 48px; } .pt-pose-mini { width: 72px; } }
 .pt-cam .app-cam-flash.go { animation: pt-flash .55s ease-out; }
 /* The bottom row: Choose a photo, the shutter, Skip (Next once this angle is kept). */
 .pt-cam .app-cam-bar { position: absolute; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto; width: 100%; max-width: 520px; gap: 12px; padding: 0 16px max(18px, calc(var(--safe-b) + 10px)); }
@@ -330,7 +343,7 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 @keyframes pt-tick { 0%, 12%, 100% { transform: scale(1); } 6% { transform: scale(1.6); } }
 @keyframes pt-flash { from { opacity: .55; } to { opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) { .pt-cam [data-c='still'], .pt-cam .app-cam-oval, .pt-cam .app-cam-advice.swap, .pt-cue svg, .pt-scan-mark .t, .pt-scan-h, .pt-scan-tips li, .pt-scan-fine, .pt-cam [data-act='cam-on'], .pt-cam .pt-scan-thumbs .app-thumb img { animation: none; } .pt-scan-mark .o { animation: none; stroke-dashoffset: 0; } .pt-cam .app-cam-view[aria-busy='true']::after { animation: none; opacity: .6; } .pt .app-top { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pt-pose, .pt-pose-clip, .pt-pose-h, .pt-pose-steps li, .pt-cam [data-c='still'], .pt-cam .app-cam-oval, .pt-cam .app-cam-advice.swap, .pt-cue svg, .pt-scan-mark .t, .pt-scan-h, .pt-scan-tips li, .pt-scan-fine, .pt-cam [data-act='cam-on'], .pt-cam .pt-scan-thumbs .app-thumb img { animation: none; } .pt-scan-mark .o { animation: none; stroke-dashoffset: 0; } .pt-cam .app-cam-view[aria-busy='true']::after { animation: none; opacity: .6; } .pt .app-top { transition: none; } }
 @media (forced-colors: active) { .pt-guide, .pt-flags .app-tick > span { border: 1px solid; } }
 @media print { .pt-cam, .pt .app-actions { display: none !important; } }
 
