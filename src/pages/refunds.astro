@@ -1,15 +1,17 @@
 ---
 import Legal from '../layouts/Legal.astro';
-import { clinics, email } from '../data/site.js';
+import { clinics, email, deposit } from '../data/site.js';
 const short = [
+  `The $${deposit} consultation deposit comes off your treatment if you book one at the consultation. If you do not, we keep it, unless we cancel your visit.`,
   'We do not refund completed treatments.',
   'Management reviews refund requests for prepaid packages and memberships.',
   'If something about a treatment worries you, call the clinic first. Do not wait.',
   'Nothing here takes away refund or cancellation rights the law gives you.',
 ];
 ---
-<Legal title="Refund Policy" desc="Refunds at AAA Clinics for treatments, prepaid packages and memberships, and how to ask for one." short={short}>
+<Legal title="Refund Policy" desc="Refunds at AAA Clinics for the consultation deposit, treatments, prepaid packages and memberships, and how to ask for one." short={short} updated="December 23, 2026">
   <section><h2>What applies</h2><div><div class="tbl"><table><thead><tr><th scope="col">What you paid for</th><th scope="col">Refund</th></tr></thead><tbody>
+    <tr><th scope="row">The consultation deposit ({`$${deposit}`} Canadian)</th><td data-l="Refund">It comes off the price of your treatment if you book one at the consultation. If you do not book one, or you cancel or miss the visit, it is not refunded. If the clinic cancels your consultation, we refund it.</td></tr>
     <tr><th scope="row">A completed treatment</th><td data-l="Refund">Not refunded.</td></tr>
     <tr><th scope="row">A prepaid package</th><td data-l="Refund">Management reviews each request.</td></tr>
     <tr><th scope="row">Monthly membership</th><td data-l="Refund">You can cancel with one month of notice. Management reviews refund requests.</td></tr>

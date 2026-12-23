@@ -25,7 +25,7 @@ const [first, ...rest] = c.name.split(' ');
       <h1 class="t1">{first} <span>{rest.join(' ')}</span></h1>
       <p class="ch-sub">{c.sub}</p>
       <p class="ch-intro">{c.intro}</p>
-      <div class="row"><a class="btn" href="/book/"><span>Book a free assessment</span></a><a class="btn line" href={`/assessment/#c=${c.id}`}><span>Build your brief</span></a></div>
+      <div class="row"><a class="btn" href="/book/"><span>Book a consultation</span></a><a class="btn line" href={`/assessment/#c=${c.id}`}><span>Build your brief</span></a></div>
     </div>
     <figure class="ch-pic" data-sp><img src={`/img/concerns/${c.slug}.webp`} alt="" width="1200" height="1500" fetchpriority="high" /></figure>
   </section>

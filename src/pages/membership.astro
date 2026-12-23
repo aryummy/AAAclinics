@@ -2,11 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Cta from '../components/Cta.astro';
 import Faq from '../components/Faq.astro';
-import { clinics } from '../data/site.js';
+import { clinics, depositLine } from '../data/site.js';
 const faq = [
   ['Can I cancel?', 'The monthly plan can be cancelled with one month of notice. The annual plan runs for 12 months.'],
   ['Why are the two clinics priced differently?', 'Costs differ between the two cities. The member price is $3.99 a unit in Toronto and $4.99 a unit in Vancouver.'],
-  ['Do I need to join to be assessed?', 'No. The consultation is free for everyone. Join only if the numbers work for you.'],
+  ['Do I need to join to be assessed?', 'No. The consultation is the same for everyone. Join only if the numbers work for you.'],
   ['Who performs the injections?', 'Injectors certified by the Canadian Board of Aesthetic Medicine, which Dr. Akef chairs.'],
 ];
 ---
@@ -14,7 +14,7 @@ const faq = [
   <section class="page-top"><h1 class="t1 tt">Membership</h1><p>One member price on Botox, all year. Here are the numbers, including when it is not worth it.</p></section>
   <section class="wrap plans"><article><h2 class="t3">Monthly</h2><p class="big t1 num">$29</p><p class="soft">a month. Cancel with one month of notice.</p></article><article><h2 class="t3">Annual</h2><p class="big t1 num">$299</p><p class="soft">a year. $49 less than twelve monthly payments. Includes priority scheduling.</p></article></section>
   <section class="cover paper day sec" data-tone="day"><div class="wrap split">
-    <div><h2 data-in>Does it pay for itself?</h2><p class="t4" data-in style="margin-top:24px">Set the units you expect to use in a year. If you do not know, ask at your free consultation before you join.</p></div>
+    <div><h2 data-in>Does it pay for itself?</h2><p class="t4" data-in style="margin-top:24px">Set the units you expect to use in a year. If you do not know, ask at your consultation before you join.</p></div>
     <div class="calc" data-in><table><caption class="sr">Price per unit</caption><thead><tr><th scope="col">Botox, per unit</th><th scope="col">Regular</th><th scope="col">Member</th></tr></thead><tbody>{clinics.map((c) => <tr><th scope="row">{c.city}</th><td class="num">$7.99</td><td class="num"><strong>{c.memberUnit}</strong></td></tr>)}</tbody></table>
       <label for="u">Units in a year <output id="uo" class="t3 num">60</output></label><input id="u" type="range" min="10" max="240" step="5" value="60" />
       <fieldset><legend class="sr">Clinic</legend>{clinics.map((c, i) => <label class="r"><input type="radio" name="cl" value={c.memberUnit.slice(1)} checked={i === 0} /> {c.city}</label>)}</fieldset>
@@ -22,7 +22,7 @@ const faq = [
       <p class="small soft">Before any applicable tax. Prices from the clinic, December 2026.</p></div>
   </div></section>
   <section class="cover day sec" data-tone="day" style="padding-bottom:0"><div class="wrap"><Faq items={faq} title="Good to know" /></div></section>
-  <Cta title="Start with the free consultation." text="It is free whether or not you join." />
+  <Cta title="Start with the consultation." text={`You do not need to join first. ${depositLine}`} />
 </Base>
 <script>
   const $ = (s) => document.querySelector(s) as any; const m = (n) => `$${n.toFixed(2)}`;

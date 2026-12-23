@@ -10,7 +10,7 @@ const helps = (slug) => concerns.filter((c) => c.may.includes(slug)).map((c) => 
 const usable = concerns.filter((c) => c.may.length);
 ---
 <Base title="Treatments, grouped by what they are for" desc="Every treatment at AAA Clinics in Toronto and North Vancouver, grouped by what it does: volume, lift, skin, prescription treatments and facials.">
-  <section class="page-top"><h1 class="t1 tt">Treatments</h1><p>Grouped by what they do, not by brand. If you are not sure where you fit, that is what the free assessment is for.</p>
+  <section class="page-top"><h1 class="t1 tt">Treatments</h1><p>Grouped by what they do, not by brand. If you are not sure where you fit, that is what the consultation is for.</p>
     <div class="filter"><label for="f">Show what may come up for</label><select id="f"><option value="">Everything</option>{usable.map((c) => <option value={c.id}>{c.short}</option>)}</select><span class="small soft" role="status" id="fs"></span></div></section>
   {groups.map((g) => (
     <section class="group" data-tone="day" data-sp><div class="wrap split">

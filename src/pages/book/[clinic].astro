@@ -1,16 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { clinics, hoursText, email } from '../../data/site.js';
+import { clinics, hoursText, email, deposit } from '../../data/site.js';
 import { team } from '../../data/team.js';
 export const getStaticPaths = () => clinics.map((c) => ({ params: { clinic: c.id }, props: { c } }));
 const { c } = Astro.props;
 const p = team.find((x) => x.id === c.who), other = clinics.find((x) => x.id !== c.id);
 ---
-<Base title={`Book a free consultation in ${c.city}`} desc={`Choose a time for a free 30-minute consultation with ${c.consultant} at AAA Clinics ${c.city}: ${c.street} ${c.rest}.`} image={`/img/team/${c.who}.webp`}>
+<Base title={`Book a consultation in ${c.city}`} desc={`Choose a time for a 30-minute consultation with ${c.consultant} at AAA Clinics ${c.city}: ${c.street} ${c.rest}.`} image={`/img/team/${c.who}.webp`}>
   <section class="lead-b wrap">
     <div class="say"><p class="crumb"><a class="mark" href="/book/">Booking</a> <span class="soft">/ {c.area}</span></p>
       <h1 class="t1">{c.city}</h1>
-      <p class="t4">Thirty minutes with {c.first}, free. You leave knowing what we would do, what we would not, and in what order.</p>
+      <p class="t4">Thirty minutes with {c.first}. You leave knowing what we would do, what we would not, and in what order.</p>
       <div class="row"><a class="btn" href="#times"><span>See available times</span></a><a class="btn line" href={`tel:${c.tel}`}><span>{c.phone}</span></a></div>
       <p class="open" data-open={c.id}>By appointment</p></div>
     <figure><img src={c.photo} alt={`${c.consultant} at AAA Clinics`} width="1000" height="1013" /><figcaption><strong>{c.consultant}</strong><span class="soft">{c.role}</span></figcaption></figure>
@@ -18,7 +18,8 @@ const p = team.find((x) => x.id === c.who), other = clinics.find((x) => x.id !==
 
   <section id="times" class="cover paper day" data-tone="day"><div class="wrap times">
     <div class="side"><h2 class="t3">Choose a time with {c.first}</h2>
-      <p>No commitment and no credit card. The clinic usually confirms within a few hours.</p>
+      <p><strong>{`A $${deposit} deposit books your time.`}</strong> {c.paysOnline && 'You pay it by card in the calendar. '}It comes off your treatment if you book one at the consultation. If you do not, it is not refunded, unless we cancel. <a class="mark set" href="/refunds/">Refund Policy</a></p>
+      <p>The clinic usually confirms within a few hours.</p>
       <p class="soft small">To move or cancel, please give 24 hours of notice. The calendar is run for us by an outside booking service.</p>
       <div class="alt"><strong>No time that suits you?</strong><p>Call or message us and we will find one.</p><div class="row"><a class="btn" href={`tel:${c.tel}`}><span>Call {c.phone}</span></a><a class="btn line" href={c.whatsapp}><span>WhatsApp</span></a></div></div>
     </div>

@@ -7,7 +7,7 @@ const names = Object.fromEntries([...new Set(concerns.flatMap((c) => c.may))].ma
 const past = [['none', 'Nothing yet'], ['inject', 'Injectables'], ['threads', 'Threads'], ['skin', 'Skin treatments'], ['surgery', 'Facial surgery']];
 const matter = [['natural', 'Nobody can tell'], ['downtime', 'Little downtime'], ['budget', 'Staying in budget'], ['lasting', 'A longer effect'], ['reversible', 'Something reversible'], ['event', 'An event coming up']];
 ---
-<Base title="Build your assessment brief" desc="Tell us what you have noticed and get a one-page brief: which layers to check, what to ask and what to bring to your free consultation. Nothing is saved or sent." tone="night" stage>
+<Base title="Build your assessment brief" desc="Tell us what you have noticed and get a one-page brief: which layers to check, what to ask and what to bring to your consultation. Nothing is saved or sent." tone="night" stage>
   <section id="ask" data-tone="night">
     <div class="over wrap page-top"><h1 class="t2">What have you noticed?</h1><p class="soft">Choose up to three. You get a one-page brief to bring with you: what we should check, and what you should ask us. It stays on this page. Nothing is saved or sent. <a class="mark set" href="/privacy/">Privacy</a></p><p class="small"><a class="mark set" href="/lvl/self-check/">Or check your LVL level in the mirror first</a></p></div>
     <form class="over wrap" id="brief-form">
@@ -25,7 +25,7 @@ const matter = [['natural', 'Nobody can tell'], ['downtime', 'Little downtime'],
   <section id="brief" class="cover paper day sec" data-tone="day">
     <div class="wrap">
       <article class="page">
-        <header><div><h2 class="t3">Your assessment brief</h2><p class="soft">To bring to your free consultation at AAA Clinics <span data-city>Toronto</span></p></div><img src="/img/head/front.webp" alt="" width="900" height="1000" /></header>
+        <header><div><h2 class="t3">Your assessment brief</h2><p class="soft">To bring to your consultation at AAA Clinics <span data-city>Toronto</span></p></div><img src="/img/head/front.webp" alt="" width="900" height="1000" /></header>
         <div data-empty><p class="t4">Choose at least one thing above and this page fills in.</p><p style="margin-top:20px"><a class="btn line" href="#ask"><span>Back to the questions</span></a></p></div>
         <div data-full hidden>
           <section><h3>What I have noticed</h3><ul data-say></ul></section>
@@ -36,7 +36,7 @@ const matter = [['natural', 'Nobody can tell'], ['downtime', 'Little downtime'],
           <p class="small soft end">This is a conversation starter, not a diagnosis or medical advice. Your assessment may point to different layers. <span data-where></span></p>
         </div>
       </article>
-      <div class="row acts" data-full hidden><a class="btn" data-book href="/book/"><span>Book this free assessment</span></a><button class="btn line" type="button" data-copy><span>Copy the brief</span></button><button class="btn line" type="button" data-print><span>Print or save as PDF</span></button></div>
+      <div class="row acts" data-full hidden><a class="btn" data-book href="/book/"><span>Book this consultation</span></a><button class="btn line" type="button" data-copy><span>Copy the brief</span></button><button class="btn line" type="button" data-print><span>Print or save as PDF</span></button></div>
     </div>
   </section>
 </Base>

@@ -28,6 +28,6 @@ export const posts = [
       ['h', 'What you do at home'],
       ['p', 'A good routine and daily sun protection support everything above. For some people, that is the whole plan for now.'],
       ['h', 'How to choose'],
-      ['p', 'Start with what changed, not with a product. A 30-minute assessment is free, and you can bring this list with you.'],
+      ['p', 'Start with what changed, not with a product. Bring this list to your 30-minute consultation.'],
     ] },
 ];

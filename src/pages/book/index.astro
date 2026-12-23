@@ -1,10 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { clinics } from '../../data/site.js';
+import { clinics, depositLine } from '../../data/site.js';
 ---
-<Base title="Book a free assessment" desc="Choose a clinic and book a free 30-minute consultation at AAA Clinics in Toronto or North Vancouver. No commitment and no credit card.">
+<Base title="Book a consultation" desc={`Choose a clinic and book a 30-minute consultation at AAA Clinics in Toronto or North Vancouver. ${depositLine}`}>
   <script is:inline slot="head">/* links from before each clinic had its own page */ (function (w) { if (w === 'toronto' || w === 'vancouver') location.replace('/book/' + w + '/'); })(new URLSearchParams(location.search).get('clinic'));</script>
-  <section class="page-top"><h1 class="t2">Where would you like to be seen?</h1><p>The first visit is thirty minutes and free. No commitment and no credit card.</p></section>
+  <section class="page-top"><h1 class="t2">Where would you like to be seen?</h1><p>The first visit is a thirty-minute consultation. {depositLine}</p></section>
   <section class="doors-b">
     {clinics.map((c) => (
       <a href={`/book/${c.id}/`} id={c.id}>

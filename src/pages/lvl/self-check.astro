@@ -1,4 +1,5 @@
 ---
+import { depositLine } from '../../data/site.js';
 import Base from '../../layouts/Base.astro';
 import Cta from '../../components/Cta.astro';
 import Faq from '../../components/Faq.astro';
@@ -16,12 +17,12 @@ const faq = [
   ['Is anything saved?', 'Your answers stay in this browser tab for up to half an hour, or until you close it or start again. Nothing is sent to us.'],
 ];
 ---
-<Base title="Your LVL level: a three-minute self-check" desc="Nine mirror checks, about three minutes. See where you stand on ligaments, volume and lift, and what to ask at your free assessment. Nothing is sent anywhere.">
+<Base title="Your LVL level: a three-minute self-check" desc="Nine mirror checks, about three minutes. See where you stand on ligaments, volume and lift, and what to ask at your consultation. Nothing is sent anywhere.">
   <section id="sc" class="sc" data-tone="day"><div class="wrap">
     <form id="sc-form" class="sc-form" data-at="start" novalidate>
       <div class="sc-bar"><h1 class="sc-name">LVL self-check</h1>
         <ol class="sc-rail" aria-hidden="true">{layers.map((l) => <li class={l.colour} data-layer={l.id}><b>{l.letter}</b><span>{l.name}</span>{checks.filter((c) => c.layer === l.id).map((c) => <i data-dot={c.id}></i>)}</li>)}</ol></div>
-      <p class="sc-off">This page needs scripts to work out your level. You can still use it as a checklist: note your answers and bring them to your assessment. <a class="mark set" href="/book/">Book a free assessment</a></p>
+      <p class="sc-off">This page needs scripts to work out your level. You can still use it as a checklist: note your answers and bring them to your assessment. <a class="mark set" href="/book/">Book a consultation</a></p>
       <div class="sc-stage">
         <section class="sc-step sc-start on" data-step="start" aria-labelledby="sc-h-start">
           <div class="sc-say"><h2 id="sc-h-start" tabindex="-1">Where do you stand on each layer?</h2>
@@ -63,8 +64,8 @@ const faq = [
       <div class="sr-start"><div><p class="sc-kick"><b>Where the method would start</b></p><div data-r="start"></div><div class="sr-notes" data-r="notes"></div></div>
         <figure><CheckFace map label="A face drawing with the areas you flagged marked on it" /><figcaption class="small soft" data-r="cap"></figcaption></figure></div>
       <div class="sr-two"><section><h3>Ask at your assessment</h3><ol data-r="ask"></ol></section><section><h3>Tell us when you come</h3><ul data-r="tell"></ul></section></div>
-      <div class="sr-end"><div class="row sr-acts"><a class="btn" href="/book/"><span>Book a free assessment</span></a><button class="btn line" type="button" data-print><span>Print or save as PDF</span></button><button class="btn line" type="button" data-copy><span>Copy the summary</span></button></div>
-        <p class="small soft">{guide} The first visit is thirty minutes and free, in Toronto or North Vancouver.</p><p class="small soft">{safety}</p></div>
+      <div class="sr-end"><div class="row sr-acts"><a class="btn" href="/book/"><span>Book a consultation</span></a><button class="btn line" type="button" data-print><span>Print or save as PDF</span></button><button class="btn line" type="button" data-copy><span>Copy the summary</span></button></div>
+        <p class="small soft">{guide} The first visit is a thirty-minute consultation in Toronto or North Vancouver. {depositLine}</p><p class="small soft">{safety}</p></div>
     </article>
     <p class="sr" role="status" aria-live="polite" id="sc-live"></p>
   </div></section>
