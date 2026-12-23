@@ -17,3 +17,16 @@ links.forEach((a) => { a.addEventListener('pointerenter', (e) => e.pointerType =
 // on touch there is no hover, so the row nearest the middle of the screen is the active one
 if (!matchMedia('(hover: hover)').matches) addEventListener('scroll', () => { if (!inside()) return; let best, d = 1e9; links.forEach((a) => { const r = a.getBoundingClientRect(), x = Math.abs(r.top + 30 - innerHeight * 0.5); if (x < d) { d = x; best = a; } }); if (best.dataset.c !== active) choose(best.dataset.c); }, { passive: true });
 
+
+// --- the LVL signature stage: how far the pinned section has scrolled sets which letter is lit (data-step) and how much of the line is drawn (--b)
+const lvl = $('#lvl-sig');
+if (lvl) {
+  const paint = () => {
+    const r = lvl.getBoundingClientRect(), run = r.height - innerHeight; if (run < 40) { lvl.removeAttribute('data-step'); lvl.style.removeProperty('--b'); return; }
+    const p = clamp(-r.top / run);
+    const step = p < 0.1 ? 0 : p < 0.32 ? 1 : p < 0.54 ? 2 : p < 0.76 ? 3 : 4;
+    if (lvl.dataset.step !== String(step)) lvl.dataset.step = step;
+    lvl.style.setProperty('--b', clamp((p - 0.1) / 0.66).toFixed(4));
+  };
+  addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true }); addEventListener('resize', paint); paint();
+}
