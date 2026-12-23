@@ -71,7 +71,6 @@ const words = ['Prevent', 'Renew', 'Refine'];
   </section>
 
   <section id="unique" class="cover night" data-tone="night">
-    <div class="room" data-sp><img src="/img/clinic.webp" alt="Reception at AAA Clinics, with the lit logo on a dark wall" width="1800" height="1013" loading="lazy" /></div>
     <div class="wrap split room-text"><h2 data-in>What makes our clinic truly unique</h2>
       <div data-in><p class="t4">At AAA Clinics, what truly sets us apart is our dedication to delivering premium aesthetic care that’s accessible to everyone.</p><p class="soft">Every procedure is performed by CBAM-certified professionals, ensuring precision, natural results, and the highest medical standards, all within an ethical and affordable system that redefines beauty care.</p><a class="btn" href="/team/"><span>Learn more about us</span></a></div></div>
   </section>
@@ -174,8 +173,7 @@ const words = ['Prevent', 'Renew', 'Refine'];
   }
   @media (prefers-reduced-motion: reduce) { .js #trust .pic { clip-path: none; } .js #trust .plate img { scale: 1; } .js #trust li::before, .js #trust li:last-child::after { scale: 1 1; } }
   @media print { .js #trust .pic, .js #trust .plate img, .js #trust li::before, .js #trust li::after { clip-path: none !important; scale: 1 !important; transition: none !important; } }
-  .room { height: 92svh; overflow: hidden; } .room img { width: 100%; height: 100%; object-fit: cover; object-position: 24% 40%; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
-  .room-text { padding-block: clamp(20px, 3vw, 48px) clamp(72px, 10vw, 170px); } .room-text h2 { font-size: clamp(2.2rem, 4.6vw, 5.2rem); } .room-text > div { display: grid; gap: 24px; justify-items: start; }
+  .room-text { padding-block: clamp(72px, 10vw, 170px); } .room-text h2 { font-size: clamp(2.2rem, 4.6vw, 5.2rem); } .room-text > div { display: grid; gap: 24px; justify-items: start; }
 
   #belief { height: 440vh; }
   .belief-text { position: absolute; left: var(--pad); top: 47%; translate: 0 -50%; width: min(38vw, 620px); display: grid; gap: 28px; } .belief-text h2 { font-size: clamp(2.1rem, 3.9vw, 4.4rem); } .fill { line-height: 1.4; }
@@ -193,7 +191,6 @@ const words = ['Prevent', 'Renew', 'Refine'];
   @media (max-width: 900px) {
     .head-row { flex-direction: column; align-items: flex-start; }
     .rows { padding-bottom: 7em; } .rows .t2 { opacity: .78; } #signature h2 { color: var(--fg); }
-    .room { height: 62svh; }
     .belief-text { top: auto; bottom: 0; left: 0; right: 0; width: auto; translate: none; padding: 48px var(--pad) 124px; gap: 14px; background: linear-gradient(transparent, var(--bg) 44px); } .belief-text h2 { font-size: 1.9rem; } .fill { font-size: 1.08rem; }
     .rail { right: var(--pad); bottom: 42px; } .rail li { flex: 1; width: auto; font-size: 1.5rem; } #belief .note { left: var(--pad); right: auto; bottom: 10px; font-size: .8rem; }
     #end { height: auto; min-height: 0; padding-top: 92vh; } .behind-end { bottom: auto; top: 9vh; translate: none; } #end h2 { display: block; } #end h2 span { max-width: none; } .doors { grid-template-columns: 1fr; background: var(--bg); }
