@@ -529,6 +529,7 @@ function drawBooking(fresh) {
   $('[data-b="done"]').hidden = !b; bform.hidden = !!b && !changing; $('[data-b="keep"]').hidden = !b;
   $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
   $('[data-s="booked"]').hidden = !b;
+  for (const n of document.querySelectorAll('[data-b="deposit"], [data-l="deposit"]')) n.hidden = b?.by !== 'patient'; // the patient paid it on the HighLevel page; only HighLevel knows for sure
   const over = visitOver(b); $('[data-b="eyebrow"]').textContent = over ? 'Visit date passed' : 'Consultation booked'; $('[data-b="change"]').textContent = over ? 'Book another visit' : 'Change'; $('[data-b="cancel"]').hidden = over;
   drawOther(); drawTold();
   if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''; }

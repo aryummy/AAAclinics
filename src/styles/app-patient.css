@@ -223,17 +223,20 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 .pt-key li span { font-weight: 600; } .pt-key li b { grid-column: 2; margin: 0; font-weight: 400; text-align: left; }
 .pt-words { align-items: center; gap: var(--a4); text-align: center; }
 @media (min-width: 900px) { .pt .app-screen.wide.center[data-screen='idea'] .app-split { align-items: start; } .pt-idea-head { position: sticky; top: calc(var(--app-bar, 88px) + var(--a5)); } }
-/* The likely plan: one card per step, in the clinic's order. */
-.pt-idea { display: grid; gap: var(--a3); margin: 0; padding: 0; list-style: none; } .pt-idea > li { display: grid; gap: 6px; padding: 18px 20px 19px; }
-.pt-idea-top { display: flex; align-items: center; gap: 10px; } .pt-idea-top i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); } .pt-idea-top strong { font-size: 1.12rem; font-weight: 640; } .pt-idea-top .app-chip { margin-left: auto; }
-.pt-idea-use { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 8px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--line); } .pt-idea-use li { display: grid; align-content: start; gap: 10px; }
-/* The product in a smooth-cornered frame, whole: wide when it is alone in its step, two side by side when there are two. */
-.pt-pack { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1.25; overflow: hidden; border-radius: 20px; background: radial-gradient(circle at 34% 26%, #f3e7d5, #dfc7a7 74%, #d6bb98); }
-.pt-idea-use li:only-child { grid-column: 1 / -1; } .pt-idea-use li:only-child .pt-pack { aspect-ratio: var(--r, 1.9); }
+/* The likely plan: what they would get. The first treatment large, the rest as rows, the name always the biggest words on the card. */
+.pt-idea { display: grid; gap: var(--a3); margin: 0; padding: 0; list-style: none; } .pt-idea > li { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 18px; padding: 12px; }
+.pt-idea > li:first-child { grid-template-columns: 1fr; gap: 16px; } .pt-idea > li:first-child .pt-idea-text { padding: 0 8px 8px; }
+.pt-idea-text { display: grid; justify-items: start; gap: 5px; } .pt-idea-text h2 { margin: 0; font-family: var(--serif); font-size: 1.55rem; font-weight: 400; line-height: 1.05; letter-spacing: -.01em; } .pt-idea > li:first-child h2 { font-size: 2.2rem; }
+.pt-idea-text p { margin: 0; font-size: .98rem; line-height: 1.35; color: var(--fg-2); } .pt-idea-steps { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.pt-step { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 600; color: var(--fg-2); } .pt-step::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--gold)); }
+/* The product in a smooth-cornered frame, whole. */
+.pt-pack { position: relative; display: block; width: 100%; aspect-ratio: 1.12; overflow: hidden; border-radius: 18px; background: radial-gradient(circle at 34% 26%, #f3e7d5, #dfc7a7 74%, #d6bb98); } .pt-idea > li:first-child .pt-pack { aspect-ratio: var(--r, 1.9); }
 .pt-pack img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--y, 50%); transform: scale(var(--z, 1)); } .pt-pack.cut img { inset: 11%; width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 5px 7px rgb(74 48 22 / .32)); }
-.pt-idea-use b { display: block; font-size: 1.05rem; font-weight: 640; } .pt-idea-use small { display: block; margin-top: 2px; font-size: .9rem; line-height: 1.35; color: var(--fg-2); }
-@media (min-width: 600px) { .pt-idea-use { grid-template-columns: 1fr; } .pt-idea-use li { grid-template-columns: 200px 1fr; align-content: center; align-items: center; gap: 20px; } .pt-idea-use li:only-child .pt-pack { aspect-ratio: 1.45; } .pt-pack { aspect-ratio: 1.45; } .pt-pack[style*='1.25'] { aspect-ratio: 1.25; } .pt-idea-use li:only-child .pt-pack[style*='1.25'] { aspect-ratio: 1.25; } }
-.pt-idea p { margin: 0; line-height: 1.4; } .pt-idea-where { font-size: .9rem; color: var(--fg-2); }
+@media (min-width: 600px) { .pt-idea > li { grid-template-columns: 168px minmax(0, 1fr); gap: 24px; } .pt-idea-text h2 { font-size: 1.8rem; } }
+/* Why: the steps behind the treatments, closed until asked for. */
+.pt-why summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 600; cursor: pointer; list-style: none; border-block: 1px solid var(--line); } .pt-why summary::-webkit-details-marker { display: none; }
+.pt-why summary::after { content: ''; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; } .pt-why[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.pt-why ol { display: grid; gap: 18px; margin: 0; padding: 18px 0 6px; list-style: none; } .pt-why p { margin: 3px 0 0; line-height: 1.4; } .pt-why .pt-step { font-size: 1rem; color: var(--fg); } .pt-why-with { font-size: .9rem; color: var(--fg-2); }
 .pt-status { display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px 9px; border-radius: 18px; background: var(--app-teal-soft); color: #33525f; font-size: .9rem; font-weight: 600; line-height: 1.3; text-align: left; }
 .pt-status::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } .pt-status:empty { display: none; }
 @media (max-width: 899px) { .pt [data-screen='result'] .app-body { justify-content: flex-start; padding-top: var(--a3); padding-bottom: var(--a2); } .pt [data-screen='result'] .app-split { gap: var(--a4); } .pt-words { gap: var(--a3); } .pt-reveal .app-result { width: min(100%, 228px, 30svh); } }
@@ -349,6 +352,15 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 
 /* Booking and the plan */
 .pt-book { width: 100%; max-width: 460px; } .pt-book .app-seg { align-self: start; }
+.pt-dep { gap: var(--a2); } .pt-dep-sum { display: flex; align-items: baseline; gap: 10px; } .pt-dep-sum b { font-size: 2.6rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; } .pt-dep-sum span { color: var(--fg-2); font-weight: 600; }
+[data-screen='book'] p .app-link { min-height: 0; }
+.pt-next { min-height: 1.5em; color: var(--fg-2); } .pt-next b { color: var(--fg); font-weight: 640; }
+/* The clinic's booking page over the app: the whole screen, on every device */
+dialog.app-sheet.pt-hl { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: calc(var(--safe-t) + 8px) 0 0; border-radius: 0; gap: 0; overflow: hidden; }
+.pt-hl-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--a3); padding: 4px var(--gut) 8px; } .pt-hl-top h2 { font-size: 1.15rem; font-weight: 640; line-height: 1.25; }
+.pt-hl-note { flex: none; padding: 0 var(--gut) 12px; font-size: .84rem; line-height: 1.45; color: var(--fg-2); }
+.pt-hl-view { position: relative; flex: 1 1 0; min-height: 0; background: #fff; } .pt-hl-view iframe { display: block; width: 100%; height: 100%; border: 0; }
+.pt-hl-view[aria-busy='true']::after { content: ''; position: absolute; left: 50%; top: 34%; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; border: 3px solid rgb(44 26 13 / .14); border-top-color: var(--blue); animation: pt-turn 900ms linear infinite; } @keyframes pt-turn { to { transform: rotate(1turn); } }
 .pt-plan { width: 100%; }
 [data-screen='plan'] .app-body { max-width: 900px; margin-inline: auto; }
 

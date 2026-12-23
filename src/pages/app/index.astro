@@ -11,12 +11,12 @@ import CheckGuide from '../../components/app/CheckGuide.astro';
 import IntroArt from '../../components/app/IntroArt.astro';
 import '../../styles/app-patient.css';
 import { layers } from '../../data/lvl.js';
-import { clinics } from '../../data/site.js';
+import { clinics, deposit } from '../../data/site.js';
 import { AGE_Q, checks, skipLabel, total } from '../../data/lvl-check.js';
 import { IDEA_NOTE, PLAN_SLUGS } from '../../data/plan-idea.js';
 import { products } from '../../data/products.js';
 import { treatments } from '../../data/treatments.js';
-import { AGES, LIKELY_NOTE, LIMITS, PRIVACY_URL, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
+import { AGES, LIKELY_NOTE, LIMITS, PRIVACY_URL, REFUNDS_URL, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
 
 const face = 'M50 9c19 0 31 15 31 37 0 26-14 45-31 45S19 72 19 46C19 24 31 9 50 9z';
 const x = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
@@ -28,7 +28,7 @@ const safetyShort = {
   preg: ['Pregnant or breastfeeding'], thin: ['Blood thinners', 'or I bleed or bruise easily'], hsv: ['Cold sores'], auto: ['Autoimmune condition', 'or I heal slowly'],
   perm: ['Permanent filler', 'in my face'], iso: ['Isotretinoin', 'now, or stopped under 6 months ago'], keloid: ['Keloids or raised scars'], infect: ['Infection or broken skin', 'on my face now'],
 };
-// How each photo sits in its frame in the likely plan, so the whole product shows: --r the frame's shape when the product is alone in its step,
+// How each photo sits in its frame in the likely plan, so the whole product shows: --r the frame's shape when the product leads the list,
 // --y which part of the photo's height shows, --z how far it moves in. Cut-out packs need none of this.
 const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.5;--y:55%', microneedling: '--r:1.25;--y:51%' };
 ---
@@ -306,44 +306,54 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
             <p class="pt-status" data-s="status" aria-live="polite"></p>
           </div>
         </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-nav="plan" data-s="plan-btn" hidden>See your plan</button><button class="app-btn" type="button" data-nav="idea" data-s="idea-btn" hidden>See your likely plan</button><button class="app-btn" type="button" data-nav="book" data-s="book-btn">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-s="done-btn">Done</button></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-nav="plan" data-s="plan-btn" hidden>See your plan</button><button class="app-btn" type="button" data-nav="idea" data-s="idea-btn" hidden>See your likely treatments</button><button class="app-btn" type="button" data-nav="book" data-s="book-btn">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-s="done-btn">Done</button></div>
       </section>
 
-      <!-- 6b. The likely plan: what each step usually involves and which of the clinic's treatments it uses, in the clinic's own order. An idea from the answers (data/plan-idea.js), never a prescription. -->
+      <!-- 6b. The likely plan: the treatments they would likely get, named large and once each, then the steps behind them, folded away. An idea from the answers (data/plan-idea.js), never a prescription. -->
       <section class="app-screen wide center" data-screen="idea" data-title="Likely plan" aria-labelledby="pt-h-idea" hidden>
         <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger pt-idea-head"><p class="app-eyebrow">To be confirmed by the clinic</p><h1 class="app-title" id="pt-h-idea" tabindex="-1" data-i="title"></h1><p class="app-sub" data-i="over"></p></header>
+          <header class="app-stack tight app-stagger pt-idea-head"><p class="app-eyebrow" data-i="level"></p><h1 class="app-title" id="pt-h-idea" tabindex="-1" data-i="title"></h1><p class="app-sub" data-i="over"></p></header>
           <div class="app-stack app-stagger">
-            <ol class="pt-idea" data-i="steps"></ol>
-            {PLAN_SLUGS.map((slug) => { const t = treatments.find((x) => x.slug === slug), { cut } = products[slug]; return <template data-product={slug}><li><span class:list={['pt-pack', { cut }]} style={FRAME[slug]}><img src={`/img/products/${slug}.webp`} alt="" width={cut?.[0] || 1200} height={cut?.[1] || 1200} /></span><span><b>{t.name}</b><small>{t.line}</small></span></li></template>; })}
+            <ul class="pt-idea" data-i="treatments"></ul>
+            {PLAN_SLUGS.map((slug) => { const t = treatments.find((x) => x.slug === slug), { cut } = products[slug]; return <template data-product={slug}><li class="app-card" data-name={t.name}><span class:list={['pt-pack', { cut }]} style={FRAME[slug]}><img src={`/img/products/${slug}.webp`} alt="" width={cut?.[0] || 1200} height={cut?.[1] || 1200} /></span><div class="pt-idea-text"><h2>{t.name}</h2></div></li></template>; })}
             <div class="app-stack tight" data-i="notes" hidden></div>
+            <details class="pt-why"><summary>What each step does</summary><ol data-i="steps"></ol></details>
             <p class="app-fine">{IDEA_NOTE}</p>
           </div>
         </div></div>
         <div class="app-actions"><button class="app-btn" type="button" data-nav="book" data-i="book">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-i="done">Done</button></div>
       </section>
 
-      <!-- 6a. Booking: the clinic, a day in the next weeks (closed days faint), a free time. The database checks the time is open and nobody else has it.
-           The button also sends the check-in: nothing reaches the clinic before it. -->
+      <!-- 6a. Booking: the clinic, the deposit, then the clinic's own HighLevel page over the app (#pt-hl), where the time is picked and the deposit
+           paid. When that page says it is done, the check-in goes to the clinic with the time. The days and times here show only when that page
+           did not say which time was booked. -->
       <section class="app-screen wide center" data-screen="book" data-title="Consultation" aria-labelledby="pt-h-book" hidden>
         <div class="app-body"><div class="app-split">
           <header class="app-stack app-stagger">
-            <div class="app-stack tight"><h1 class="app-title" id="pt-h-book" tabindex="-1" data-k="h">Book your consultation.</h1><p class="app-sub" data-k="sub">Thirty minutes, in person, to confirm your level and plan.</p></div>
-            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine" data-k="with"></p>
-              <div class="app-row flow"><button class="app-btn small" type="button" data-act="book-change">Change the time</button><button class="app-btn small ghost" type="button" data-act="book-cancel">Cancel</button></div></div>
+            <div class="app-stack tight"><h1 class="app-title" id="pt-h-book" tabindex="-1" data-k="h">Book your consultation.</h1><p class="app-sub" data-k="sub"></p></div>
+            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine" data-k="with"></p></div>
           </header>
           <form class="app-stack app-stagger pt-book" data-k="form" novalidate>
-            <div class="app-seg" role="radiogroup" aria-label="Clinic" data-k="clinics">{clinics.map((c) => <label><input type="radio" name="k-clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
-            <div class="app-stack tight"><div class="cl-week" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <span>{d}</span>)}</div><div class="cl-days" role="radiogroup" aria-label="Day" data-k="days"></div></div>
-            <div class="cl-times" role="radiogroup" aria-label="Time" data-k="times"></div><p class="app-fine" data-k="pick">Choose a day to see its times.</p>
+            <div class="app-stack" data-k="start">
+              <div class="app-seg" role="radiogroup" aria-label="Clinic" data-k="clinics">{clinics.map((c) => <label><input type="radio" name="k-clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
+              <div class="app-card pt-dep"><p class="pt-dep-sum"><b>{`$${deposit}`}</b><span>deposit</span></p>
+                <p>Comes off your treatment if you book one at the consultation.</p>
+                <p class="app-fine">If you do not, it is not refunded, unless the clinic cancels. <a class="app-link" href={REFUNDS_URL} target="_blank" rel="noopener">Refund policy</a></p></div>
+              <div><p class="pt-next" role="status" data-k="pick"></p><button class="app-link" type="button" data-act="book-had" data-k="had">I have already booked</button></div>
+            </div>
+            <div class="app-stack" data-k="chooser" hidden>
+              <div class="app-stack tight"><div class="cl-week" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <span>{d}</span>)}</div><div class="cl-days" role="radiogroup" aria-label="Day" data-k="days"></div></div>
+              <div class="cl-times" role="radiogroup" aria-label="Time" data-k="times"></div>
+              <button class="app-link" type="button" data-act="book-skip" data-k="skip">I am not sure of the time</button>
+            </div>
             <div class="app-stack" data-k="sending" hidden>
               <div class="app-field area"><textarea id="pt-concern" name="concern" placeholder=" " maxlength={LIMITS.concern} rows="2"></textarea><label for="pt-concern">A note for the clinic (optional)</label></div>
-              <p class="app-fine">Your photos, answers and likely level go to the clinic with this booking. <button class="app-link" type="button" data-nav="review">See what is sent</button></p>
+              <p class="app-fine">Your photos, answers and likely level go to the clinic once you have booked. <button class="app-link" type="button" data-nav="review">See what is sent</button></p>
             </div>
             <p class="app-field-msg" role="alert" data-k="err"></p>
           </form>
         </div></div>
-        <div class="app-actions" data-k="actions"><button class="app-btn" type="button" data-act="book-send" data-k="send">Book this time</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-k="leave" hidden>Done</button></div>
+        <div class="app-actions" data-k="actions"><button class="app-btn" type="button" data-act="book-send" data-k="send"></button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-k="leave" hidden>Done</button></div>
       </section>
 
       <!-- 6b. The plan the clinic shared: the same document as the clinic's plan PDF, and the PDF itself. -->
@@ -382,6 +392,12 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
       <h2 class="app-title s" id="pt-ask-h" tabindex="-1" data-sheet-focus></h2>
       <p class="app-sub" data-ask-text></p>
       <div class="app-sheet-actions"><button class="app-btn block" type="button" data-sheet-close="yes" data-ask-yes></button><button class="app-btn soft block" type="button" data-sheet-close data-ask-no></button></div>
+    </dialog>
+    <!-- The clinic's booking page (scripts/app/highlevel.js). It fills the screen, so no stray tap outside it can close it in the middle of a payment. -->
+    <dialog class="app-sheet pt-hl" id="pt-hl" aria-labelledby="pt-hl-h">
+      <div class="pt-hl-top"><h2 id="pt-hl-h" tabindex="-1" data-sheet-focus>Choose a time and pay</h2><button class="app-btn small soft" type="button" data-sheet-close>Close</button></div>
+      <p class="pt-hl-note" data-hl="note"></p>
+      <div class="pt-hl-view" aria-busy="true"><iframe title="The clinic’s booking page" allow="payment *" referrerpolicy="origin"></iframe></div>
     </dialog>
     <dialog class="app-sheet" id="pt-edit" aria-labelledby="pt-edit-h">
       <span class="app-sheet-grab" aria-hidden="true"></span>

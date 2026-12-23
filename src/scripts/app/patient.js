@@ -1,6 +1,7 @@
 // The LVL app, patient side. The page is pages/app/index.astro; one .app-screen shows at a time and this file moves between them.
 //   splash -> intro -> join (or signin) -> home -> photos, the ten questions, safety -> result -> idea (the likely plan) -> book;  account from the avatar.
-// Nothing reaches the clinic before the booking: the check-in stays on this device until "Book and send to the clinic", which does both (sendBooking).
+// Nothing reaches the clinic before the booking: the check-in stays on this device until the clinic's own booking page (highlevel.js) says the visit is
+// booked and the deposit paid; then it is sent with the time (finishBooking).
 // Each screen has a name (data-screen) that is also the address (#home, #review ...), so the browser's Back and the app's Back both work.
 // The questions and the scoring are in data/lvl-check.js, the likely plan in data/plan-idea.js; the record is in data/app.js; storage and the
 // account are scripts/app/store.js; the order of the check-in and the saved progress are scripts/app/patient-flow.js.
@@ -8,18 +9,19 @@
 import { levelNames, noLevel } from '../../data/selfcheck.js';
 import { checkIds, readAnswers } from '../../data/lvl-check.js';
 import { planIdea } from '../../data/plan-idea.js';
-import { clinics } from '../../data/site.js';
+import { clinics, deposit } from '../../data/site.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText } from '../../data/app.js';
 import * as store from './store.js';
 import * as notices from './push.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
-import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, ready, safetyDone, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, timeWords } from './patient-flow.js';
+import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, ready, safetyDone, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, dayWords, timeWords } from './patient-flow.js';
 import { shrink, PHOTO_MESSAGE } from './photo.js';
 import { loadDetector, aim } from './scan.js';
 import { createCamera, hasCamera, CAMERA_WORDS } from './camera.js';
 import { freeTimes } from './calendar.js';
+import { openCalendar, otherZone, slotOf } from './highlevel.js';
 
 const root = document.getElementById('pt');
 if (root) run();
@@ -113,7 +115,7 @@ function run() {
     at = id; root.dataset.at = id; shownAt = performance.now();
     if (!isStep(id)) editing = null;
     guide(to);
-    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') { changing = false; paintBook(); } else if (id === 'plan') paintPlan(); else if (id === 'idea') paintIdea(); else if (id === 'finish') paintFinish();
+    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') paintBook(); else if (id === 'plan') paintPlan(); else if (id === 'idea') paintIdea(); else if (id === 'finish') paintFinish();
     if (isQuestion(id)) $('.app-actions', to).hidden = !answered(d, id);
     bar.title(to.dataset.title || ''); bar.back(parentOf(id) ? back : null); bar.progress(isStep(id) ? fraction(id) : null);
     if (isStep(id)) save();
@@ -439,7 +441,7 @@ function run() {
     if (at === 'home') paintHome(); else if (at === 'result') { if (current()) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
     else if (at === 'idea') { if (ideaNow()) paintIdea(); else nav(current() ? 'result' : 'home', { dir: 'back', replace: true }); }
     else if (at === 'plan') { if (planRec) paintPlan(); else nav('home', { dir: 'back', replace: true }); }
-    else if (at === 'book') { if (!current()) nav('home', { dir: 'back', replace: true }); else if (!changing) paintBook(); }
+    else if (at === 'book') { if (!current()) nav('home', { dir: 'back', replace: true }); else if (!hl.open && !busy && !paid()) paintBook({ quiet: true }); }
   }
   async function startOver(opener) {
     if (!(await ask('Start over?', 'Your photos and answers so far are removed.', 'Start over', 'Keep going', opener))) return;
@@ -720,111 +722,129 @@ function run() {
   function bookWords() { const st = statusOf(shown); return st.booked ? (unsent() ? 'Send it to the clinic' : 'See your booking') : st.past ? 'Book another visit' : 'Book your consultation'; }
   function paintIdea() {
     const p = ideaNow(), i = (x) => $(`[data-i="${x}"]`); if (!p) return;
-    i('title').textContent = `What ${levelName(p.level)} usually involves`; i('over').textContent = p.over;
-    i('steps').replaceChildren(...p.steps.map((x) => {
-      const li = el('li', 'app-card'), top = el('div', 'pt-idea-top'); li.dataset.layer = x.id;
-      top.append(el('i'), el('strong', '', x.verb)); if (x.maybe) top.append(el('span', 'app-chip', 'Possibly'));
-      li.append(top, el('p', '', `${x.does}.`)); if (x.where) li.append(el('p', 'pt-idea-where', x.where));
-      const use = el('ul', 'pt-idea-use'); use.setAttribute('aria-label', 'Usually with'); use.append(...x.products.map((p) => $(`template[data-product="${p}"]`).content.cloneNode(true))); li.append(use); return li;
+    i('level').textContent = levelName(p.level); i('title').textContent = `Your likely treatment${p.treatments.length > 1 ? 's' : ''}`; i('over').textContent = `${p.over}. The clinic confirms it with you.`;
+    const dot = (x) => { const n = el('span', 'pt-step', x.verb); n.dataset.layer = x.id; return n; }, card = (slug) => $(`template[data-product="${slug}"]`).content.cloneNode(true).firstElementChild;
+    i('treatments').replaceChildren(...p.treatments.map((x) => {
+      const li = card(x.slug), text = li.querySelector('.pt-idea-text'), steps = el('p', 'pt-idea-steps');
+      if (x.maybe) text.prepend(el('span', 'app-chip', 'Possibly')); if (x.where) text.append(el('p', '', x.where));
+      steps.append(...x.steps.filter((y) => y.id !== 'skin').map(dot)); if (steps.childElementCount) text.append(steps); return li;
     }));
+    i('steps').replaceChildren(...p.steps.map((x) => { const li = el('li'); li.append(dot(x), el('p', '', `${x.does}.`), el('p', 'pt-why-with', x.products.map((y) => card(y).dataset.name).join(', '))); return li; }));
+    $('.pt-why').open = false;
     i('notes').hidden = !p.notes.length; i('notes').replaceChildren(...p.notes.map((t) => el('p', 'app-note', t)));
     i('book').textContent = bookWords(); i('done').hidden = !!unsent();
   }
 
-  // ---- booking the consultation: the clinic, a day in the next six weeks, a time that is free in the clinic's own calendar (calendar.js)
-  // and not already asked for in the app. The database decides in the end (store.book); the clinic confirms it with the person.
-  const k = (x) => $(`[data-k="${x}"]`), bookForm = k('form'), bookSeg = bindIndicator(k('clinics'));
-  let changing = false, takenSet = new Set(), real = null, loadingFor = ''; // real: the clinic's free times, null while they load
+  // ---- booking the consultation. The clinic's own HighLevel page opens over the app: the time is picked and the deposit paid there (highlevel.js).
+  // paid is the note kept from the moment that page says it is booked until the clinic has the check-in with its time, so a lost connection or a
+  // closed app never makes anyone pay twice: { clinic, date, time, free }. free: the times that were free just before, to ask which one they booked.
+  const k = (x) => $(`[data-k="${x}"]`), bookForm = k('form'), bookSeg = bindIndicator(k('clinics')), hl = document.getElementById('pt-hl');
+  let real = null, loadingFor = ''; // real: the clinic's free times, null while they load
   const two = (n) => String(n).padStart(2, '0'), isoOf = (t) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
-  const kClinic = () => $('input[name="k-clinic"]:checked', bookForm)?.value || '', kDay = () => $('input[name="k-day"]:checked', bookForm)?.value || '', kTime = () => $('input[name="k-time"]:checked', bookForm)?.value || '';
-  // From the clinic's own tomorrow, as in the database: a phone in another time zone may already be on the next day, or still on the last one.
-  function nextDays() { const [y, m, day] = clinicNow(kClinic()).slice(0, 10).split('-').map(Number); return Array.from({ length: 42 }, (_, i) => new Date(y, m - 1, day + 1 + i, 12)); }
+  const picked = (name) => $(`input[name="${name}"]:checked`, bookForm)?.value || '', kClinic = () => picked('k-clinic'), clinicOf = (id) => clinics.find((x) => x.id === id);
+  // Six weeks from the clinic's own today: a phone in another time zone may already be on the next day, or still on the last one.
+  function nextDays(clinic) { const [y, m, day] = clinicNow(clinic).slice(0, 10).split('-').map(Number); return Array.from({ length: 42 }, (_, i) => new Date(y, m - 1, day + i, 12)); }
   const booking = () => (statusOf(shown).booked ? visit.booking : null); // the visit still ahead, on whichever check-in it was made
-  // again: a second look after a time has gone. The times already on the screen stay when the calendar does not answer this time.
-  async function loadTaken(again = false) {
-    const days = nextDays(), clinic = kClinic(), from = isoOf(days[0]), to = isoOf(days.at(-1));
-    const before = again && real?.ok ? real : null; real = null; loadingFor = clinic; drawDays('');
-    const [cal, tk] = await Promise.all([freeTimes(clinic, from, to), store.taken(clinic, from, to).catch(() => new Set())]);
-    if (loadingFor !== clinic || kClinic() !== clinic) return; // the person chose the other clinic meanwhile
-    real = cal.ok || !before ? cal : before; takenSet = tk;
+  const paid = () => (acc && current() ? store.paid.load(acc.id) : null);
+  const callLink = (id) => { const c = clinicOf(id), a = el('a', 'app-link', c?.phone || ''); a.href = `tel:${c?.tel || ''}`; return a; };
+  async function loadTimes() {
+    const clinic = kClinic(), days = nextDays(clinic); real = null; loadingFor = clinic; bookNote();
+    const got = await freeTimes(clinic, isoOf(days[0]), isoOf(days.at(-1)));
+    if (loadingFor === clinic && kClinic() === clinic) { real = got; bookNote(); } // else the person chose the other clinic meanwhile
   }
-  const isMine = (iso, t) => { const b = booking(); return !!b && b.clinic === kClinic() && b.date === iso && b.time === t; };
-  const freeAt = (iso) => (real?.ok ? real.times.get(iso) || [] : []).filter((t) => !takenSet.has(`${iso} ${t}`) || isMine(iso, t));
-  // The line under the days: loading, a failure, no free times (with the clinic's number), or what to do next.
-  function pickNote(anyDay) {
-    const c = clinics.find((x) => x.id === kClinic()), note = k('pick'), call = () => { const a = el('a', 'app-link', c?.phone || ''); a.href = `tel:${c?.tel || ''}`; return a; };
-    if (!real) note.replaceChildren('Loading the clinic\u2019s free times\u2026');
-    else if (!real.ok) { const b = el('button', 'app-link', 'Try again'); b.type = 'button'; b.dataset.act = 'book-reload'; note.replaceChildren('The clinic\u2019s times could not be loaded. ', b, ' or call ', call(), '.'); }
-    else if (!anyDay) note.replaceChildren(`No times are open online at ${c?.city || 'this clinic'} right now. Please call `, call(), ' to book.');
-    else note.replaceChildren('Choose a day to see its times.');
-    const none = !anyDay && (!booking() || changing); k('actions').hidden = none; if (none) k('sending').hidden = true; else if (unsent() && !booking()) k('sending').hidden = false;
+  // The line under the deposit: loading, a failure, nothing to book online (with the clinic's number), or the first free time.
+  function bookNote() {
+    const c = clinicOf(kClinic()), note = k('pick'), first = real?.ok ? [...real.times.keys()].sort()[0] : null, open = !!first && c.paysOnline;
+    if (!real) note.replaceChildren('Looking for the next free time\u2026');
+    else if (!real.ok) { const b = el('button', 'app-link', 'Try again'); b.type = 'button'; b.dataset.act = 'book-reload'; note.replaceChildren('The clinic\u2019s times could not be loaded. ', b, ' or call ', callLink(c.id), '.'); }
+    else if (!open) note.replaceChildren(c.paysOnline ? `${c.city} has no free times online right now. Please call ` : `${c.city} does not take bookings online yet. Please call `, callLink(c.id), ' to book.');
+    else note.replaceChildren('Next free time: ', el('b', '', `${dayWords(first)}, ${timeWords(real.times.get(first)[0])}`));
+    if (k('start').hidden) return;
+    k('send').disabled = !open; k('actions').hidden = !!real && !open;
   }
-  function drawDays(keep = '') {
-    const days = nextDays(), pads = Array.from({ length: days[0].getDay() }, () => { const i = el('i'); i.setAttribute('aria-hidden', 'true'); return i; });
+  function drawDays(p) {
+    const days = nextDays(p.clinic), pads = Array.from({ length: days[0].getDay() }, () => { const i = el('i'); i.setAttribute('aria-hidden', 'true'); return i; });
     k('days').replaceChildren(...pads, ...days.map((t, i) => {
-      const iso = isoOf(t), open = freeAt(iso).length > 0, lab = el('label'), inp = el('input'), sp = el('span');
-      inp.type = 'radio'; inp.name = 'k-day'; inp.value = iso; inp.disabled = !open; inp.checked = open && iso === keep;
+      const iso = isoOf(t), open = !!p.free?.[iso]?.length, lab = el('label'), inp = el('input'), sp = el('span');
+      inp.type = 'radio'; inp.name = 'k-day'; inp.value = iso; inp.disabled = !open;
       inp.setAttribute('aria-label', `${t.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}${open ? '' : ', no times'}`);
       if (i === 0 || t.getDate() === 1) sp.append(el('small', '', t.toLocaleDateString('en-CA', { month: 'short' }).replace('.', '')));
       sp.append(String(t.getDate())); lab.append(inp, sp); return lab;
     }));
-    drawTimes('');
+    k('times').replaceChildren();
   }
-  const anyFree = () => nextDays().some((t) => freeAt(isoOf(t)).length > 0);
-  function drawTimes(keep = '') {
-    const iso = kDay(), slots = iso ? freeAt(iso) : [];
-    k('times').replaceChildren(...slots.map((t) => { const lab = el('label'), inp = el('input'); inp.type = 'radio'; inp.name = 'k-time'; inp.value = t; inp.checked = t === keep; lab.append(inp, el('span', '', timeWords(t))); return lab; }));
-    k('pick').hidden = slots.length > 0; pickNote(anyFree()); k('err').textContent = '';
+  function drawTimes(p) {
+    k('times').replaceChildren(...(p?.free?.[picked('k-day')] || []).map((t) => { const lab = el('label'), inp = el('input'); inp.type = 'radio'; inp.name = 'k-time'; inp.value = t; lab.append(inp, el('span', '', timeWords(t))); return lab; }));
   }
-  // One button: it books, and when a check-in is waiting it sends that too. With a visit already booked it only sends.
-  function bookButtons() {
-    const b = booking(), form = !b || changing, mine = !!unsent();
-    k('sending').hidden = !(mine && !b); k('actions').hidden = false; k('leave').hidden = form;
-    k('send').hidden = !form && !mine; k('send').textContent = !form ? 'Send to the clinic' : mine && !b ? 'Book and send to the clinic' : 'Book this time';
+  // Four faces: to book; booked and paid, but the time or the sending is still missing; booked; booked with a new check-in to send.
+  async function paintBook({ quiet = false } = {}) { // quiet: the clinic the person picked on this screen stays
+    const p = paid(), b = p ? null : booking(), st = statusOf(shown), mine = !!unsent(), asks = !!p && !p.time;
+    k('done').hidden = !b; bookForm.hidden = !!b; k('start').hidden = !!p || !!b; k('chooser').hidden = !asks; k('sending').hidden = !!p || !!b || !mine; k('err').textContent = '';
+    k('h').textContent = b ? 'Your consultation.' : asks ? 'Which time did you book?' : p ? 'One last step.' : st.past ? 'Book another visit.' : 'Book your consultation.';
+    k('sub').hidden = !!b; k('sub').textContent = asks ? `The time in ${clinicOf(p.clinic)?.city || 'the clinic'}, so your scan goes with your visit.` : p ? 'Your visit is booked. Your scan still has to reach the clinic.' : 'Thirty minutes, in person, to confirm your level and plan.';
+    k('actions').hidden = false; k('send').disabled = false; k('send').hidden = !!b && !mine; k('leave').hidden = !b;
+    k('send').textContent = b || (p && !asks) ? 'Send to the clinic' : asks ? 'Save this time' : 'Choose a time and pay';
+    if (b) {
+      k('when').textContent = st.when; k('where').textContent = st.where;
+      k('with').replaceChildren(mine ? 'Your new check-in is not sent yet. Send it to go with this visit. ' : 'The clinic has your check-in. ', 'To move or cancel your visit, call ', callLink(b.clinic), '.');
+    } else if (asks) { drawDays(p); } else if (!p) {
+      const id = (quiet && kClinic()) || (unsent() ? acc?.clinic : rec?.clinic) || acc?.clinic, c = clinicOf(id) || clinics[0];
+      $(`input[name="k-clinic"][value="${c.id}"]`, bookForm).checked = true; bookSeg?.update?.(); await loadTimes();
+    }
   }
-  async function paintBook() {
-    const b = booking(), st = statusOf(shown), form = !b || changing;
-    k('done').hidden = !b || changing; bookForm.hidden = !form; bookButtons();
-    k('h').textContent = !b ? (st.past ? 'Book another visit.' : 'Book your consultation.') : changing ? 'Choose a new time.' : 'Your consultation.';
-    k('sub').hidden = (!!b && !changing) || st.past;
-    k('with').textContent = unsent() ? 'Your new check-in is not sent yet. Send it to go with this visit.' : 'The clinic has your check-in, and will contact you to confirm this time.';
-    if (b) { k('when').textContent = st.when; k('where').textContent = st.where; }
-    if (!form) return;
-    const clinic = clinics.find((x) => x.id === (b?.clinic || (unsent() ? acc?.clinic : rec?.clinic) || acc?.clinic))?.id || clinics[0].id;
-    $(`input[name="k-clinic"][value="${clinic}"]`, bookForm).checked = true; bookSeg?.update?.();
-    await loadTaken(); drawDays('');
+  bookForm.addEventListener('change', (e) => { k('err').textContent = ''; if (e.target.name === 'k-clinic') loadTimes(); else if (e.target.name === 'k-day') drawTimes(paid()); });
+  // Opens the clinic's page and waits until it says the visit is booked, or it is closed.
+  async function openBooking(btn) {
+    const c = clinicOf(kClinic()); if (!c?.paysOnline || !real?.ok || !real.times.size) return;
+    const free = Object.fromEntries(real.times), view = $('.pt-hl-view', hl), frame = $('iframe', hl); let sentIn = false, done = false;
+    $('[data-hl="note"]', hl).textContent = `This is the clinic\u2019s own booking page. Please leave health details out: your scan already has them.${otherZone(c.id) ? ' It shows times in your phone\u2019s time zone.' : ''}`;
+    view.setAttribute('aria-busy', 'true'); frame.onload = () => view.removeAttribute('aria-busy');
+    const page = openCalendar(frame, c, {
+      onSent: () => { sentIn = true; },
+      onDone: (start) => { done = true; store.paid.save({ id: acc.id, clinic: c.id, ...slotOf(c.id, start, free), free }); setTimeout(() => closeSheet(hl), 1600); }, // the page's own thank-you is seen first
+    });
+    await openSheet(hl, { opener: btn }); page.stop();
+    // The page may have booked without saying so (it is not ours), so someone who had sent their details is asked.
+    if (!done && sentIn && (await ask('Did you finish booking?', `If you paid the $${deposit}, your visit is booked, and your scan can go to the clinic.`, 'Yes, I paid', 'Not yet', btn))) { store.paid.save({ id: acc.id, clinic: c.id, free }); done = true; }
+    if (done) await finishBooking(); else loadTimes();
   }
-  bookForm.addEventListener('change', async (e) => {
-    if (e.target.name === 'k-clinic') { await loadTaken(); drawDays(''); } else if (e.target.name === 'k-day') drawTimes(''); else k('err').textContent = '';
-  });
-  async function sendBooking(btn) {
-    if (busy || !current()) return;
-    const held = booking(), only = !!held && !changing, mine = !!unsent() && (only || !held); // only: the visit is booked already, so this just sends
-    const want = only ? held : { clinic: kClinic(), date: kDay(), time: kTime() };
-    if (!only && (!want.date || !want.time)) { k('err').textContent = want.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(want.date ? 'times' : 'days')); return; }
-    busy = true; btn.setAttribute('aria-busy', 'true'); k('err').textContent = ''; let sentNow = false;
+  // Sends what is waiting, then puts the time on it. Run again after a failure it carries on where it stopped; the note goes only when all is done.
+  async function finishBooking() {
+    const p = paid(), btn = k('send'); if (busy || !p) return;
+    busy = true; await paintBook(); btn.setAttribute('aria-busy', 'true'); let line = '';
     try {
-      if (mine) {
-        // A time that has just gone is found before anything is sent, so the check-in never arrives without its booking when that can be helped.
-        if (!only && (await store.taken(want.clinic, want.date, want.date)).has(`${want.date} ${want.time}`)) throw store.takenError();
-        await sendCheckIn(want.clinic); sentNow = true;
-      }
-      if (!only) updateSent(await store.book(visit.id, want));
-      changing = false; await paintBook(); focusTop();
-      toast(only ? 'Sent to the clinic.' : sentNow ? 'Booked, and sent to the clinic.' : statusLine(shown), { tone: 'good', ms: 4200 }); offerNotices();
+      if (unsent()) await sendCheckIn(p.clinic);
+      if (p.time) { updateSent(await store.book(visit.id, p)); store.paid.clear(); }
     } catch (e) {
-      const say = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE;
-      bookButtons(); // before the days are drawn: with no free time left they hide the button again
-      if (e?.kind === 'slot') { await loadTaken(true); drawDays(want.date); }
-      const line = sentNow ? `The clinic has your check-in, but the visit is not booked yet. ${say}` : mine && e?.kind !== 'slot' ? `Not booked and not sent yet. ${say}` : say;
-      if (only) toast(line, { tone: 'warn', ms: 5200 }); else k('err').textContent = line;
+      if (e?.kind === 'slot') { store.paid.save({ id: acc.id, clinic: p.clinic, free: p.free }); line = 'That time could not be saved here. Your booking with the clinic still stands. Choose the time again, or call the clinic.'; }
+      else line = `Your visit is booked and paid, but the clinic does not have your scan yet. ${e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE}`;
     } finally { busy = false; btn.removeAttribute('aria-busy'); }
+    await paintBook(); k('err').textContent = line; focusTop();
+    if (!paid()) { toast('Booked, and sent to the clinic.', { tone: 'good', ms: 4200 }); offerNotices(); }
   }
-  async function cancelBooking(opener) {
-    if (!rec || !booking() || !(await ask('Cancel your consultation?', statusOf(shown).when, 'Cancel it', 'Keep it', opener, true))) return;
-    busy = true;
-    try { updateSent(await store.book(visit.id, null)); changing = false; await paintBook(); toast('Your consultation is cancelled.'); }
-    catch (e) { toast(e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; }
+  // The one main button: book, save the time, or send.
+  async function sendBooking(btn) {
+    if (busy || !current()) return; const p = paid();
+    if (p?.time) return finishBooking();
+    if (p) {
+      const date = picked('k-day'), time = picked('k-time'); if (!date || !time) { k('err').textContent = date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(date ? 'times' : 'days')); return; }
+      store.paid.save({ ...p, id: acc.id, date, time }); return finishBooking();
+    }
+    if (!booking()) return openBooking(btn);
+    busy = true; btn.setAttribute('aria-busy', 'true');
+    try { await sendCheckIn(booking().clinic); await paintBook(); focusTop(); toast('Sent to the clinic.', { tone: 'good', ms: 4200 }); }
+    catch (e) { toast(e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; btn.removeAttribute('aria-busy'); }
+  }
+  // Booked on the website or by phone, or the app was closed too soon: only the time is asked for, never the money again.
+  async function hadPaid(btn) {
+    if (!(await ask('Already booked?', 'On the website or by phone. Tell us the time, and your scan goes to the clinic with it. You will not pay again.', 'Yes, I booked', 'Cancel', btn))) return;
+    store.paid.save({ id: acc.id, clinic: kClinic(), free: anyTimes(kClinic()) }); await finishBooking();
+  }
+  // A booked time is no longer free, so the calendar cannot offer it: every half hour from 8 to 8 is.
+  function anyTimes(clinic) { const day = Array.from({ length: 25 }, (_, i) => `${two(8 + Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`); return Object.fromEntries(nextDays(clinic).map((t) => [isoOf(t), day])); }
+  async function skipTime() {
+    if (busy) return; const p = paid(); if (!p) return; if (unsent()) { await finishBooking(); if (unsent()) return; }
+    store.paid.clear(); await nav('home', { dir: 'back' }); toast('The clinic has your scan. It will confirm your time with you.', { tone: 'good', ms: 5200 });
   }
   const focusTop = () => k('h').focus({ preventScroll: false });
 
@@ -928,10 +948,10 @@ function run() {
       case 'notify': return void changeNotices(t);
       case 'signout': return void signOut(t);
       case 'delete': return void deleteData(t);
-      case 'book-reload': return void loadTaken().then(() => drawDays(''));
+      case 'book-reload': return void loadTimes();
       case 'book-send': return void sendBooking(t);
-      case 'book-change': changing = true; return void paintBook().then(focusTop);
-      case 'book-cancel': return void cancelBooking(t);
+      case 'book-had': return void hadPaid(t);
+      case 'book-skip': return void skipTime();
       case 'plan-pdf': return void savePlanPdf(t);
     }
   });

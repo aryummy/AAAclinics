@@ -7,7 +7,7 @@ import { LIVE } from '../../data/live.js';
 import { FAILED_MESSAGE, ask, connect, fail, photoPath, safeStorage, toRecord, viewIds, watcher } from './live.js';
 
 export const STORAGE_MESSAGE = FAILED_MESSAGE;
-const DRAFT = 'aaa-lvl-draft', ME = 'aaa-lvl-me', KNOWN = 'aaa-lvl-known', COLUMNS = 'id, patient_id, created_at, updated_at, clinic, concern, answers, likely, code, safety, photos, reviewed_at, shared_level, shared_plan, booking_clinic, booking_date, booking_time, booking_by, status';
+const DRAFT = 'aaa-lvl-draft', PAID = 'aaa-lvl-paid', ME = 'aaa-lvl-me', KNOWN = 'aaa-lvl-known', COLUMNS = 'id, patient_id, created_at, updated_at, clinic, concern, answers, likely, code, safety, photos, reviewed_at, shared_level, shared_plan, booking_clinic, booking_date, booking_time, booking_by, status';
 const keep = safeStorage('localStorage');
 
 // Made the first time it is needed: the clinic page loads this file too (shell.js), and must not start a patient's sign-in.
@@ -263,7 +263,7 @@ export async function deleteAccount() {
     await ask(files.remove(paths));
   }
   await ask(db().rpc('delete_my_account'));
-  await leave(); keep.removeItem(KNOWN); await wipeLocal(() => true);
+  await leave(); keep.removeItem(KNOWN); keep.removeItem(PAID); await wipeLocal(() => true);
   emit({ type: 'account', action: 'delete', id });
   return { ok: true, apple: appleGone };
 }
@@ -300,7 +300,7 @@ export async function put(record) {
 // BOOKING THE CONSULTATION, by the patient: their own check-in, a time the clinic is open, and one nobody else has (the database checks all three).
 // booking: { clinic, date, time }, or null to cancel. Resolves to the check-in as it is now.
 const TAKEN_MESSAGE = 'Someone has just booked that time. Please choose another.', CLOSED_MESSAGE = 'That time cannot be booked. Please choose another.';
-export const takenError = () => { const e = new Error(TAKEN_MESSAGE); e.code = 'storage'; e.kind = 'slot'; return e; };
+const takenError = () => { const e = new Error(TAKEN_MESSAGE); e.code = 'storage'; e.kind = 'slot'; return e; };
 export async function book(id, booking) {
   const b = booking || {}, res = await Promise.resolve(db().rpc('book_my_visit', { p_id: id, p_clinic: b.clinic || null, p_date: b.date || null, p_time: b.time || null })).catch((e) => ({ error: e })); // the request is only "then"-able, so it is made a real promise first
   if (res.error?.code === 'LV002' || res.error?.code === 'LV001') { const e = new Error(res.error.code === 'LV002' ? TAKEN_MESSAGE : CLOSED_MESSAGE); e.code = 'storage'; e.kind = 'slot'; throw e; }
@@ -313,11 +313,6 @@ export async function sentPhotoUrl(rec, view) {
   const uid = session(); if (!uid || !rec?.photos?.includes(view)) return null;
   const res = await db().storage.from(LIVE.bucket).createSignedUrl(photoPath(uid, rec.id, view), 600).catch(() => null);
   return res?.data?.signedUrl || null;
-}
-// The times already booked at a clinic between two days ('YYYY-MM-DD'): a Set of 'YYYY-MM-DD HH:MM'. Says nothing about who has them.
-export async function taken(clinic, from, to) {
-  const rows = (await ask(db().rpc('taken_slots', { p_clinic: clinic, p_from: from, p_to: to }))) || [];
-  return new Set(rows.map((r) => `${r.day} ${r.at}`));
 }
 
 // PHOTOS OF A CHECK-IN THAT IS NOT SENT YET. On this device only (IndexedDB), so they survive a reload. If the browser refuses, they are kept until the page closes.
@@ -371,6 +366,12 @@ export async function photoUrl(id, view) {
 
 // The patient's progress, kept on this device through a reload and when the phone closes the app, like its photos. It carries its account's id and is
 // dropped for anyone else (mendDraft), when it is sent, on Start over and on signing out. These never reject.
+// THE NOTE THAT A VISIT IS BOOKED AND PAID but the clinic does not have the check-in, or its time, yet (patient.js): { id: the account, clinic, date, time, free }.
+export const paid = {
+  load(id) { try { const v = JSON.parse(keep.getItem(PAID)); return v && v.id === id && typeof v.clinic === 'string' ? v : null; } catch { return null; } },
+  save(note) { try { keep.setItem(PAID, JSON.stringify(note)); return true; } catch { return false; } },
+  clear() { try { keep.removeItem(PAID); } catch {} },
+};
 export const draft = {
   async load() { try { const v = JSON.parse(keep.getItem(DRAFT)); return v && typeof v === 'object' ? v : null; } catch { return null; } },
   async save(obj) { try { keep.setItem(DRAFT, JSON.stringify(obj)); return true; } catch { return false; } },

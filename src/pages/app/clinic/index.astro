@@ -9,7 +9,7 @@ import AppBar from '../../../components/app/AppBar.astro';
 import '../../../styles/app-clinic.css';
 import { FINDINGS, SAFETY, STATUSES, STATUS_WORDS, LIMITS, AGES } from '../../../data/app.js';
 import { SKIN_GROUPS, SKIN_SCALE, SKIN_TYPES, FITZ, PAY } from '../../../data/plan.js';
-import { clinics } from '../../../data/site.js';
+import { clinics, deposit } from '../../../data/site.js';
 const steps = [...FINDINGS.map((l) => [l.id, l.name]), ['skin', 'Skin'], ['confirm', 'Confirm']];
 // The six parts of the grading have to fit one row on a phone, so the long names are cut there (the button keeps its full name for a screen reader).
 const shortStep = { lig: 'Lig', vol: 'Vol', ten: 'Ten', confirm: 'Done' };
@@ -324,6 +324,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                       <div class="app-field area"><textarea id="cl-p-schedule" name="p-schedule" form="cl-review" placeholder=" " rows="3"></textarea><label for="cl-p-schedule">Schedule</label></div>
                       <div class="cl-two"><div class="app-field"><input id="cl-p-price" name="p-price" form="cl-review" type="text" placeholder=" " maxlength="40" autocomplete="off" /><label for="cl-p-price">Package price</label></div>
                         <div class="app-field"><input id="cl-p-value" name="p-value" form="cl-review" type="text" placeholder=" " maxlength="40" autocomplete="off" /><label for="cl-p-value">Regular value</label></div></div>
+                      <p class="app-fine" data-l="deposit" hidden>{`This patient booked with a $${deposit} deposit. Once HighLevel shows it paid, take $${deposit} off what they owe if they book treatment at the consultation. The price here does not include that.`}</p>
                       <div class="app-field area"><textarea id="cl-p-includes" name="p-includes" form="cl-review" placeholder=" " rows="5"></textarea><label for="cl-p-includes">The package includes</label></div>
                       <div class="app-field select"><select id="cl-p-pay" name="p-pay" form="cl-review">{PAY.map((t) => <option value={t}>{t}</option>)}</select><label for="cl-p-pay">Payment</label></div>
                       <div class="app-field area"><textarea id="cl-p-shape" name="p-shape" form="cl-review" placeholder=" " rows="3"></textarea><label for="cl-p-shape">Facial shape (for example: HA for lips)</label></div>
@@ -349,6 +350,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                   <p class="app-eyebrow" data-b="eyebrow">Consultation booked</p>
                   <h3 class="app-hero-title" data-b="when"></h3>
                   <p class="app-sub" data-b="where"></p>
+                  <p class="app-fine" data-b="deposit" hidden>{`$${deposit} deposit. Check that it is paid in HighLevel, then take $${deposit} off their treatment if they book one at the consultation.`}</p>
                   <div class="app-row flow"><button class="app-btn small" type="button" data-b="change">Change</button><button class="app-btn small ghost" type="button" data-b="cancel">Cancel the booking</button></div>
                 </div>
                 <form class="app-stack loose" data-b="form" novalidate>
@@ -369,7 +371,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                   <p class="app-field-msg cl-err" role="alert" data-b="err"></p>
                   <div class="app-row flow"><button class="app-btn" type="submit">Book consultation</button><button class="app-btn ghost" type="button" data-b="keep" hidden>Keep the current booking</button></div>
                 </form>
-                <p class="app-fine">The patient sees this time in their app, which tells them the clinic will confirm it. If they turned notifications on, their phone says it was booked, changed or cancelled, with the day and time. It is not added to the clinic calendar and no invite is sent, so please confirm it with them.</p>
+                <p class="app-fine">This saves the time in the app only. Book, move or cancel it in HighLevel too, and call the patient to confirm. If they turned notifications on, their phone says it was booked, changed or cancelled, with the day and time.</p>
               </div>
             </article>
           </div>

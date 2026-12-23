@@ -63,6 +63,8 @@ t('the likely plan: the right steps and products for each level', () => {
   const idea = (o, safety = [], age, base) => planIdea({ answers: person(o, age, base), safety }), P = (p) => p.steps.map((s) => `${s.verb}: ${s.products.join(', ')}${s.maybe ? '?' : ''}`);
   assert.deepEqual(P(idea({}, [], '55 to 64', 3)), ['Anchor: dermal-fillers', 'Restore: dermal-fillers, sculptra', 'Tighten: microneedling, radiesse', 'Reposition: aptos-threads', 'Skin care: medical-skincare']);
   assert.deepEqual(P(idea({ tired: 1 }, [], '35 to 44')), ['Anchor: dermal-fillers']); assert.equal(idea({ jaw: 2 }, [], 'Under 35').steps.at(-1).maybe, true, 'outside the level shown');
+  const top = idea({}, [], '55 to 64', 3).treatments; assert.deepEqual(top.map((x) => x.slug), ['dermal-fillers', 'sculptra', 'microneedling', 'radiesse', 'aptos-threads', 'medical-skincare'], 'each treatment once, in the clinic\u2019s order');
+  assert.deepEqual(top[0], { slug: 'dermal-fillers', where: 'Cheeks and under the eyes', steps: [{ id: 'lig', verb: 'Anchor' }, { id: 'vol', verb: 'Restore' }], maybe: false }); assert.equal(idea({ jaw: 2 }, [], 'Under 35').treatments.at(-1).maybe, true);
   assert.equal(idea({}), null, 'no sign in the answers, so no treatment is named'); assert.equal(planIdea(null), null); assert.equal(planIdea({}), null);
   assert.match(idea({}, ['preg'], '', 3).notes[0], /pregnant/); assert.match(idea({}, ['iso'], '', 3).notes[0], /Threads usually wait/); assert.equal(idea({}, ['hsv'], '', 3).notes.length, 1); assert.equal(idea({ pinch: 2 }, ['iso']).notes.length, 1);
   // level 3 always has its repositioning step, however it was reached

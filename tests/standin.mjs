@@ -127,8 +127,8 @@ createServer(async (req, res) => {
       if (!c || c.patient_id !== uid) return send(400, { code: 'P0002', message: 'no such check-in' });
       if (!j.p_date) Object.assign(c, { booking_clinic: null, booking_date: null, booking_time: null, booking_by: null });
       else {
-        const today = clinicNow(j.p_clinic).slice(0, 10), tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10); // the clinic's own day, as in the database
-        if (!['toronto', 'vancouver'].includes(j.p_clinic) || j.p_date < tomorrow || !(/^([01]\d|2[0-3]):(00|15|30|45)$/.test(j.p_time || '') && j.p_time >= '06:00' && j.p_time <= '21:45')) return send(400, { code: 'LV001', message: 'that time cannot be booked' });
+        const today = clinicNow(j.p_clinic).slice(0, 10); // the clinic's own day, as in the database
+        if (!['toronto', 'vancouver'].includes(j.p_clinic) || j.p_date < today || !(/^([01]\d|2[0-3]):(00|15|30|45)$/.test(j.p_time || '') && j.p_time >= '06:00' && j.p_time <= '21:45')) return send(400, { code: 'LV001', message: 'that time cannot be booked' });
         if ([...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
         Object.assign(c, { booking_clinic: j.p_clinic, booking_date: j.p_date, booking_time: j.p_time, booking_by: 'patient' });
       }

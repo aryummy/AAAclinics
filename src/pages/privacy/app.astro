@@ -11,7 +11,7 @@ const short = [
   'You can delete your account and everything in it from the app at any time.',
 ];
 ---
-<Legal title="App Privacy Policy" desc="What the AAA Clinics LVL app collects, why, who sees it, and how to delete it." short={short} updated="December 22, 2026">
+<Legal title="App Privacy Policy" desc="What the AAA Clinics LVL app collects, why, who sees it, and how to delete it." short={short} updated="December 23, 2026">
   <section><h2>Who we are</h2><div><p>The AAA Clinics LVL app is made by AAA Clinics (Anti-Aging Academic Clinic), which has two clinics:</p>
     <ul>{clinics.map((c) => <li>{c.city}: {c.street} {c.rest}. <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></li>)}</ul>
     <p>This policy covers the app. Our <a class="mark set" href="/privacy/">website and clinic privacy policy</a> covers the website, bookings made elsewhere, and your visits. For anything about your privacy, write to <a class="mark set" href={`mailto:${email}?subject=App%20privacy`}>{email}</a>.</p></div></section>
@@ -19,12 +19,12 @@ const short = [
   <section><h2>What we collect</h2><div><div class="tbl"><table><thead><tr><th scope="col">When you</th><th scope="col">What we keep</th><th scope="col">Why</th></tr></thead><tbody>
     <tr><th scope="row">Make an account</th><td data-l="Kept">Your name, email, password (stored scrambled, so nobody can read it), the clinic you choose and, if you give it, your phone number. If you use Sign in with Apple, we get the name and email Apple shares, which may be a private relay address.</td><td data-l="Why">To know who a check-in is from and to contact you about it</td></tr>
     <tr><th scope="row">Do a check-in</th><td data-l="Kept">Six photos of your face, taken in the app, and your answers to questions about your face, skin and health. From your answers the app works out a likely level and an idea of a plan.</td><td data-l="Why">So a clinician can review your face and prepare your consultation</td></tr>
-    <tr><th scope="row">Book a consultation</th><td data-l="Kept">The clinic, day and time you choose.</td><td data-l="Why">So the clinic can confirm it with you</td></tr>
+    <tr><th scope="row">Book a consultation</th><td data-l="Kept">The clinic, day and time you book. Your name, phone, email and payment go to our booking service on its own page, not to the app.</td><td data-l="Why">So the clinic can expect you and take the deposit</td></tr>
     <tr><th scope="row">Turn on notifications</th><td data-l="Kept">An address Apple gives the app on your device. It is a long code, not your phone number or your location.</td><td data-l="Why">So we can tell you when the clinic books, changes or cancels your visit</td></tr>
     <tr><th scope="row">Get a plan from the clinic</th><td data-l="Kept">The level and plan the clinic shares with you.</td><td data-l="Why">So you can see it in the app</td></tr>
   </tbody></table></div>
     <p>The app uses the camera only while you take check-in photos. The photos are not saved to your photo library. Your photos and answers stay in the app until you book your consultation. Booking sends them to the clinic, and the photos are then kept only in our online storage.</p>
-    <p>To show free consultation times, the app asks the clinic’s booking calendar (HighLevel) which times are free. That sends nothing about you. When you book, the time goes to the clinic with your check-in, and the clinic confirms it with you.</p>
+    <p>To show free consultation times, the app asks the clinic’s booking calendar (HighLevel) which times are free. That sends nothing about you. You then book and pay the deposit on HighLevel’s own page, which opens inside the app. HighLevel gets what you type there and your IP address, and sets its own cookies. Stripe takes the card payment, and the app never sees your card number. When the page says you have booked, the app sends the time to the clinic with your check-in.</p>
     <p>Notifications are your choice. The app asks first, and you can turn them off at any time in <strong>Account</strong>. They say that your appointment was booked, changed or cancelled, with its day, time and city, and can show on a locked screen. They never say what the visit is for. When you turn them off, sign out or delete your account, we delete that address.</p>
     <p>The app has no ads, no analytics and no tracking, and it does not use your location or contacts.</p></div></section>
 
@@ -37,6 +37,7 @@ const short = [
     <li><strong>Supabase</strong> stores the app’s data for us, on servers in Canada (Montréal). It keeps it for us and does not use it for anything else. <a class="mark set" href="https://supabase.com/privacy">Its privacy policy</a></li>
     <li><strong>Apple</strong>, if you use Sign in with Apple, confirms who you are. We never get your Apple password. <a class="mark set" href="https://www.apple.com/legal/privacy/">Its privacy policy</a></li>
     <li><strong>Apple</strong> also delivers notifications, if you turn them on. It gets the message (with the day, time and city of your visit), your device’s address and a random visit code, not your name or what the visit is for.</li>
+    <li><strong>HighLevel (LeadConnector)</strong> runs our booking page and <strong>Stripe</strong> takes the deposit there. They may handle your details outside Canada, including in the United States. <a class="mark set" href="https://www.gohighlevel.com/privacy-policy">HighLevel’s privacy policy</a>, <a class="mark set" href="https://stripe.com/privacy">Stripe’s privacy policy</a></li>
     <li><strong>An email service</strong> sends you codes to confirm your account or reset your password. It gets your email address and the code only.</li>
   </ul><p>We do not sell your information or share it with anyone else, unless you agree or the law requires it.</p></div></section>
 

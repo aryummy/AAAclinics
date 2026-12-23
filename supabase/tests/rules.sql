@@ -1,4 +1,4 @@
--- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql, 20261221000001_lvl_real_times.sql, 20261221000002_lvl_booking_fixes.sql and 20261222000001_lvl_push.sql). Run the whole block: it makes invented people, tries things as each of them, and then
+-- Checks who can do what (migrations/20261220000001_lvl_live.sql, 20261220000002_lvl_plan.sql, 20261220000003_lvl_booking_codes.sql, 20261220000004_lvl_my_consent.sql, 20261220000005_lvl_staff_two_step.sql, 20261221000001_lvl_real_times.sql, 20261221000002_lvl_booking_fixes.sql, 20261222000001_lvl_push.sql and 20261223000001_lvl_same_day.sql). Run the whole block: it makes invented people, tries things as each of them, and then
 -- raises an error on purpose, which undoes everything and carries the report. "RULES: n passed, 0 failed" is a pass.
 do $t$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); s uuid := gen_random_uuid(); ca uuid := gen_random_uuid(); cb uuid := gen_random_uuid();
@@ -91,7 +91,7 @@ begin
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''05:30'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || d || ''', ''12:10'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''22:00'')', 'error'),
-    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || td || ''', ''12:00'')', 'error'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td - 1) || ''', ''12:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td + 91) || ''', ''12:00'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''mars'', ''' || d || ''', ''12:30'')', 'error'),
     ('b', 'select public.book_my_visit(''' || cb || ''', null, ''' || d || ''', ''12:30'')', 'error'),
@@ -105,6 +105,7 @@ begin
     ('a', 'select 1 from public.checkins where booking_date = ''' || d || ''' and booking_time = ''12:00''', 'rows=1'),
     ('s', 'select public.save_booking(''' || cb || ''', ''toronto'', ''' || (d + 1) || ''', ''17:00'')', 'rows=1'),
     ('s', 'select public.save_booking(''' || ca || ''', ''vancouver'', ''' || (d + 1) || ''', ''17:00'')', 'rows=1'),
+    ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || td || ''', ''21:45'')', 'rows=1'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td + 1) || ''', ''21:45'')', 'rows=1'),
     ('b', 'select public.book_my_visit(''' || cb || ''', ''toronto'', ''' || (td + 90) || ''', ''21:45'')', 'rows=1'),
     ('b', 'update public.checkins set booking_by = ''clinic'' where id = ''' || cb || '''', 'rows=0'),
