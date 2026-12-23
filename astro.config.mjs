@@ -38,4 +38,4 @@ const hostRules = {
 };
 
 // cssTarget: the iPhone app runs on iOS 15 and up. Without it the build rewrites size rules into a newer form that iOS 15 does not read, and drops the older fallbacks.
-export default defineConfig({ integrations: [hostRules], vite: { build: { cssTarget: 'safari15' } }, site: 'https://aaaclinics.com', trailingSlash: 'always', build: { format: 'directory' }, devToolbar: { enabled: false }, redirects });
+export default defineConfig({ integrations: [hostRules], vite: { build: { cssTarget: 'safari15' } }, site: 'https://www.aaaclinics.com', trailingSlash: 'always', build: { format: 'directory' }, devToolbar: { enabled: false }, redirects });
