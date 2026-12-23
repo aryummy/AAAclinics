@@ -2,14 +2,15 @@
 // Everything it reads and writes goes through clinic-store.js, which talks to the clinic's online storage.
 // Anything that comes from a record reaches the page as text (textContent) or through a property, never as HTML.
 // The rules (suggested level, layer shares, slots) are data/app.js, unchanged; this file only shows them and saves what the clinician chose.
-import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, initials, levelName } from '../../data/app.js';
+import { betweenWords, FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, initials, levelName } from '../../data/app.js';
 import { SKIN, SKIN_SCALE, suggestPlan, cleanPlan, planDocument, skinPlan, skinSummary } from '../../data/plan.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { loadDetector } from './scan.js';
 import { freeTimes } from './calendar.js';
 import { visitOver } from './patient-flow.js';
 import { clinics } from '../../data/site.js';
-import { read, about } from '../../data/selfcheck.js';
+import { about } from '../../data/selfcheck.js';
+import { readAnswers } from '../../data/lvl-check.js';
 import * as store from './clinic-store.js';
 import { bar } from './shell.js';
 import { go, stagger, ring, result, bindIndicator, tabs, openSheet, toast, calm, replay, shake, EASE, TIME } from './motion.js';
@@ -235,24 +236,25 @@ function drawHead() {
   const email = isPrivateEmail(c.email) ? el('div', { class: 'app-list-row' }, el('dt', { text: 'Email' }), el('dd', {}, el('span', { class: 'cl-mail', text: c.email }), el('small', { class: 'cl-mail-note', text: PRIVATE_EMAIL_NOTE }))) : pair('Email', c.email || 'Not given');
   $('[data-m="facts"]').replaceChildren(email, pair('Phone', c.phone || 'Not given'), pair('Clinic', cityOf(cur.clinic)), pair('Sent', fullText(cur.created)));
 }
-// What the patient told us: the three rings for their likely level, their words, their nine answers by layer, and the rest.
+// What the patient told us: the rings for their likely level, their words, their answers by layer, and the rest.
+// A check-in from before the longer set of questions still opens, with the nine checks it had (readAnswers).
 function drawResult() {
-  const r = read(cur.answers || {}), likely = likelyOf(cur);
+  const r = readAnswers(cur.answers || {}), likely = likelyOf(cur);
   result($('[data-p="result"]'), { layers: r.layers.map((l) => ({ id: l.id, level: l.level })), value: likely, caption: 'Likely level', words: 'Not enough to say',
     label: `${likely === null ? 'Not enough to say' : `Likely level ${likely}`}. ${r.layers.map((l) => `${l.name}: ${l.word}`).join('. ')}.` });
 }
 function drawSaid(play = true) {
-  const a = cur.answers || {}, r = read(a);
+  const a = cur.answers || {}, r = readAnswers(a);
   if (play) drawResult();
   $('[data-p="key"]').replaceChildren(...r.layers.map((l) => el('li', { data: { layer: l.id } }, el('i'), l.name, el('b', { text: l.word }))));
   const concern = $('[data-p="concern"]'); concern.textContent = cur.concern || 'The patient left no message.'; concern.classList.toggle('none', !cur.concern);
   $('[data-p="layers"]').replaceChildren(...r.layers.map((l) => el('section', { data: { layer: l.id } },
-    el('h3', null, el('i'), l.name, el('small', { text: l.word })),
+    el('h3', null, el('i'), l.name, el('small', { text: l.estimated ? `${l.word}, estimated` : l.word })),
     el('div', { class: 'app-list' }, l.rows.map((x) => el('div', { class: 'app-list-row' }, el('span', { text: x.name }), el('b', { class: x.value === 0 || x.value === 'unsure' ? 'zero' : '', text: x.label })))))));
   const opt = (id, v) => about.find((g) => g.id === id)?.options.find((o) => o[0] === v)?.[1] || 'Not answered';
   const prior = (Array.isArray(a.prior) ? a.prior : []).map((p) => opt('prior', p)), told = SAFETY.filter(([id]) => (cur.safety || []).includes(id)).map((s) => s[1]);
   const pair = (t, d) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { text: d }));
-  $('[data-p="facts"]').replaceChildren(pair('Notices most', opt('focus', a.focus)), pair('Had before', prior.length ? prior.join('\n') : 'Nothing listed'), pair('Weight', opt('weight', a.weight)), pair('Safety', told.length ? told.join('\n') : 'None ticked'));
+  $('[data-p="facts"]').replaceChildren(...r.extra.map((x) => pair(x.name, x.label)), pair('Notices most', opt('focus', a.focus)), pair('Had before', prior.length ? prior.join('\n') : 'Nothing listed'), pair('Weight', opt('weight', a.weight)), pair('Safety', told.length ? told.join('\n') : 'None ticked'));
 }
 // The photos: one large, four small. A tap on the large one opens it larger still.
 const zoom = $('[data-z="box"]');
@@ -396,11 +398,11 @@ function wireReview() {
 // the age group, what they notice, the safety flags they ticked, the booking and where the plan stands.
 function drawOverview() {
   if (!cur) return;
-  const saved = reviewed(cur), likely = likelyOf(cur), rv = cur.review || {};
+  const saved = reviewed(cur), likely = likelyOf(cur), rv = cur.review || {}, guess = readAnswers(cur.answers || {});
   $('[data-o="k"]').textContent = saved ? 'Confirmed by the clinic' : 'Likely, from the patient\u2019s answers';
   $('[data-o="level"]').textContent = saved ? levelName(rv.level) : likely === null ? 'Not enough to say yet' : `Likely ${levelName(likely)}`;
   $('[data-o="words"]').textContent = saved ? `${PACKAGES[rv.level] ? `${PACKAGES[rv.level].name}. ` : ''}${rv.share ? 'Shared with the patient, with the plan.' : 'Not shared with the patient yet.'}${rv.by ? ` Assessed by ${rv.by}.` : ''}`
-    : `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}Grade the face to confirm the level.`;
+    : `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}${betweenWords(guess) ? `${betweenWords(guess)}. ` : ''}Grade the face to confirm the level.`;
   $('[data-o="strip"]').replaceChildren(...VIEWS.map((v) => el('button', { class: `app-thumb${photos[v.id] ? ' done' : ''}`, type: 'button', disabled: !photos[v.id], 'aria-label': `${v.name}${photos[v.id] ? '' : ': not sent'}`, onclick: () => { viewAt = v.id; drawViewer(true); tabsCtl.select('cl-t-photos'); toTabs(); } },
     photos[v.id] ? el('img', { src: photos[v.id], alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { text: v.short }))));
   const a = cur.answers || {}, opt = (id, val) => about.find((g) => g.id === id)?.options.find((o) => o[0] === val)?.[1] || 'Not answered';
@@ -408,7 +410,7 @@ function drawOverview() {
   const plan = cleanPlan(rv.plan), planWords = !saved ? 'Not started' : rv.share ? 'Shared with the patient' : Object.values(plan.tx).some((x) => x.length) || plan.am.length ? 'Saved, not shared' : 'Not started';
   const pair = (t, d, warn = false) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { class: warn ? 'cl-warn' : '', text: d }));
   $('[data-o="facts"]').replaceChildren(pair('Age group', a.age || 'Not given'), pair('Notices most', opt('focus', a.focus)), pair('Safety', told.length ? told.join('\n') : 'None ticked', told.length > 0),
-    pair('Consultation', b ? `${bookingText(b)}, ${cityOf(b.clinic)}${b.by === 'patient' ? ' (booked by the patient)' : ''}` : 'Not booked'), pair('Plan', planWords), pair('Scan', `${have().length} of ${VIEWS.length} angles`));
+    pair('Consultation', b ? `${bookingText(b)}, ${cityOf(b.clinic)}${b.by === 'patient' ? ' (booked by the patient)' : ''}` : 'Not booked'), pair('Plan', planWords), ...(saved && likely !== null ? [pair('App\u2019s estimate', `${betweenWords(guess) || `LVL ${likely}`}${likely === rv.level ? ', the same level' : ''}`)] : []), pair('Scan', `${have().length} of ${VIEWS.length} angles`));
 }
 
 // THE PLAN. Its fields are part of the review form. While planAuto is on, they follow the grading (suggestPlan in data/plan.js).

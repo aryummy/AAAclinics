@@ -10,8 +10,8 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 export const progress = (el) => { const r = el.getBoundingClientRect(), d = r.height - innerHeight; return d > 0 ? Math.min(1, Math.max(0, -r.top / d)) : (r.top <= 0 ? 1 : 0); };
 
-// Anatomy and the red volume marks share the same part of the face: ligaments open the skin, volume alone is drawn on it.
-export const layer = (ligs, zones) => (ligs.length ? { open: 1, lig: 1, vol: 0 } : { open: 0, lig: 0, vol: zones.length ? 1 : 0 });
+// Ligaments are marked on the skin in blue; volume is drawn on it in red. The skin no longer opens.
+export const layer = (ligs, zones) => (ligs.length ? { lig: 1, vol: 0 } : { lig: 0, vol: zones.length ? 1 : 0 });
 
 export function hasWebGL() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
 

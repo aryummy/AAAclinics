@@ -1,0 +1,123 @@
+---
+// One concern, laid out the way patients read it: what it is, why it happens, what helps at home, how we read it with LVL, and what may help.
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import { concernPages } from '../../data/concern-pages.js';
+import { concerns } from '../../data/concerns.js';
+import { bySlug } from '../../data/treatments.js';
+export const getStaticPaths = () => concernPages.map((c) => ({ params: { slug: c.slug }, props: { c } }));
+const { c } = Astro.props;
+const a = concerns.find((x) => x.id === c.id);
+// the layers in LVL order, then skin, each with this concern's own question
+const LAYERS = [['l', 'L', 'Ligaments', 'What holds it up', 'blue'], ['v', 'V', 'Volume', 'What it has lost', 'gold'], ['i', 'L', 'Lift', 'Where it has dropped to', 'ink'], ['skin', 'S', 'Skin', 'The surface itself', 'teal']];
+const read = LAYERS.filter(([k]) => a.layers.includes(k) && a[k]);
+const skipped = LAYERS.filter(([k]) => k !== 'skin' && !a.layers.includes(k)).map(([, , n]) => n.toLowerCase());
+const may = a.may.map((s) => bySlug[s]).filter(Boolean);
+const layerName = { v: 'Volume', i: 'Lift', skin: 'Skin' };
+const pics = new Set(['aptos-threads', 'chemical-peel', 'dermal-fillers', 'exosomes', 'iv-therapy', 'medical-skincare', 'mesotherapy', 'microneedling', 'nctf', 'pdo-threads', 'pdrn', 'prp', 'radiesse', 'sculptra', 'silhouette-soft', 'skin-boosters']);
+const others = concernPages.filter((x) => x.slug !== c.slug);
+const [first, ...rest] = c.name.split(' ');
+---
+<Base title={`${c.name}: causes, prevention and treatment | AAA Clinics`} desc={`${c.sub}. ${c.intro.split('. ')[0]}. What causes it, what helps and how we assess it with LVL in Toronto and North Vancouver.`}>
+  <section class="cover day ch" data-tone="day">
+    <div class="ch-say">
+      <p class="crumb"><a class="mark" href="/concerns/">Concerns</a> <span class="soft">/ {c.name}</span></p>
+      <h1 class="t1">{first} <span>{rest.join(' ')}</span></h1>
+      <p class="ch-sub">{c.sub}</p>
+      <p class="ch-intro">{c.intro}</p>
+      <div class="row"><a class="btn" href="/book/"><span>Book a free assessment</span></a><a class="btn line" href={`/assessment/#c=${c.id}`}><span>Build your brief</span></a></div>
+    </div>
+    <figure class="ch-pic" data-sp><img src={`/img/concerns/${c.slug}.webp`} alt="" width="1200" height="1500" fetchpriority="high" /><figcaption>Illustration generated with AI. Not a patient.</figcaption></figure>
+  </section>
+
+  <nav class="ch-tabs" aria-label="On this page" data-tabs><a href="#causes">Causes</a><a href="#prevent">Prevent</a><a href="#lvl">LVL</a><a href="#treat">Treatments</a></nav>
+
+  <section id="causes" class="cover paper day sec" data-tone="day"><div class="wrap">
+    <p class="turn t3" data-in>{c.turn}</p>
+    <div class="split ch-why"><div class="ch-hold"><h2 data-in>Why it happens</h2></div>
+      <ol class="why">{c.causes.map(([t, d], i) => <li data-in><span class="k">[{i + 1}]</span><h3>{t}</h3><p>{d}</p></li>)}</ol></div>
+  </div></section>
+
+  <section id="prevent" class="cover day sec sand" data-tone="day"><div class="wrap">
+    <h2 data-in>What helps at home</h2>
+    <ol class="prev">{c.prevent.map(([t, d], i) => <li data-in style={`--i:${i}`}><b>{i + 1}</b><h3 class="t3">{t}</h3><p class="soft">{d}</p></li>)}</ol>
+  </div></section>
+
+  <section id="lvl" class="cover night sec" data-tone="night"><div class="wrap">
+    <div class="lv-head"><p class="lv-word" aria-hidden="true"><span class="b">L</span><span class="g">V</span><span>L</span></p>
+      <div><h2 data-in>How we read it, layer by layer</h2><p class="t4 soft" data-in>Before anything is chosen, we look at what holds it up, what it has lost and where it has dropped to. For {c.name.toLowerCase()}, these are the questions.</p></div></div>
+    <ol class="lv-rows">{read.map(([k, letter, name, what, col]) => <li data-in class={col}><b>{letter}</b><div><p class="lv-n">{name} <span class="soft">· {what}</span></p><p class="t4">{a[k]}</p></div></li>)}</ol>
+    {skipped.length > 0 && <p class="soft lv-skip" data-in>We still check {skipped.join(' and ')}, but for this concern they are rarely the cause.</p>}
+    <div class="lv-ask" data-in><p class="soft">The question to bring</p><p class="t3">“{a.ask}”</p>
+      <div class="row"><a class="btn" href="/lvl/"><span>See the LVL method</span></a><a class="btn line" href="/lvl/self-check/"><span>Find your LVL level</span></a></div></div>
+  </div></section>
+
+  {may.length > 0 && <section id="treat" class="cover paper day sec" data-tone="day"><div class="wrap">
+    <div class="tr-head"><h2 data-in>Treatments that may help</h2><p class="soft" data-in>Only once an assessment shows they suit you. Often one is enough.</p></div>
+    <ul class="tr">{may.map((t) => <li data-in><a href={`/treatments/${t.slug}/`}>
+      <div class:list={['tr-pic', { none: !pics.has(t.slug) }]}>{pics.has(t.slug) ? <img src={`/img/products/${t.slug}.webp`} alt="" loading="lazy" /> : <span class="t3">{t.name}</span>}</div>
+      <p class="tr-k">{t.rx ? 'Prescription' : layerName[t.layer]}</p><h3 class="t3">{t.name}</h3><p class="soft">{t.line}</p><span class="mark set">Explore treatment</span></a></li>)}</ul>
+  </div></section>}
+  {may.length === 0 && <span id="treat"></span>}
+
+  <section class="cover day sec more" data-tone="day"><div class="wrap"><h2 class="t4 soft" data-in>Other concerns</h2>
+    <ul class="chips">{others.map((o) => <li><a href={`/concerns/${o.slug}/`}>{o.name}</a></li>)}</ul></div></section>
+  <Cta title="Bring the question. We will look first." photo />
+</Base>
+<script>
+  // the floating tabs: show which part is on screen
+  const tabs = [...document.querySelectorAll('[data-tabs] a')], parts = tabs.map((t) => document.querySelector(t.getAttribute('href')));
+  const nav = document.querySelector('[data-tabs]'), hero = document.querySelector('.ch');
+  const paint = () => { const mid = innerHeight * 0.45; let on = -1; parts.forEach((p, i) => { if (p && p.getBoundingClientRect().top < mid) on = i; }); tabs.forEach((t, i) => t.classList.toggle('on', i === on)); nav.classList.toggle('up', hero.getBoundingClientRect().bottom < innerHeight * 0.7 && document.querySelector('.cta').getBoundingClientRect().top > innerHeight * 0.8); };
+  addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true }); addEventListener('resize', paint); paint();
+</script>
+<style>
+  .ch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
+  .ch-say { display: grid; align-content: center; justify-items: start; gap: 22px; padding: clamp(130px, 18vh, 200px) clamp(28px, 4vw, 72px) clamp(48px, 8vh, 96px) var(--pad); }
+  .crumb { font-weight: 600; }
+  .ch h1 { font-size: clamp(2.9rem, 6.4vw, 7.2rem); line-height: .98; } .ch h1 span { color: var(--fg); }
+  .ch-sub { font-weight: 600; font-size: var(--t4); margin-top: -8px; }
+  .ch-intro { max-width: 32em; line-height: 1.55; color: var(--fg-2); }
+  .ch-pic { position: relative; margin: 96px 14px 14px 0; border-radius: 6px; overflow: hidden; background: #e9dccd; }
+  .ch-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: chin 1.6s var(--ease) both; }
+  @keyframes chin { from { scale: 1.08; opacity: 0; } }
+  .ch-pic figcaption { position: absolute; left: 16px; bottom: 14px; font-size: 11px; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
+  .ch-tabs { position: fixed; z-index: 20; left: 50%; bottom: 18px; translate: -50% 140%; display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: rgb(33 22 13 / .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: translate .6s var(--ease); }
+  .ch-tabs.up { translate: -50% 0; }
+  .ch-tabs a { padding: 9px 16px; border-radius: 99px; color: #f0dcbf; font-size: 14px; font-weight: 600; transition: background-color .3s, color .3s; } .ch-tabs a.on { background: #f9f2e9; color: #21160d; }
+  .turn { max-width: 18em; margin-bottom: clamp(48px, 7vw, 110px); font-size: clamp(2rem, 4vw, 3.8rem); }
+  .ch-hold h2 { position: sticky; top: 120px; max-width: 7em; }
+  .why { display: grid; gap: 14px; }
+  .why li { background: #21160d; color: #f9f2e9; border-radius: 6px; padding: clamp(24px, 3vw, 40px); display: grid; gap: 10px; }
+  .why .k { font-size: 13px; color: #cbb59b; font-variant-numeric: tabular-nums; } .why h3 { font-size: clamp(1.3rem, 1.8vw, 1.7rem); } .why p { color: #e2d3c0; max-width: 40em; }
+  .sand { --bg: #efdfcd; }
+  .prev { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: clamp(32px, 4vw, 64px); }
+  .prev li { background: #fbf5ee; border-radius: 6px; padding: clamp(24px, 2.6vw, 36px); display: grid; align-content: start; gap: 14px; min-height: clamp(300px, 30vw, 420px); }
+  .prev b { font-family: var(--serif); font-weight: 400; font-size: clamp(4rem, 7vw, 7rem); line-height: .9; color: var(--gold); margin-bottom: auto; padding-bottom: clamp(40px, 6vw, 90px); }
+  .lv-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 5vw, 90px); align-items: end; }
+  .lv-head h2 { max-width: 10em; } .lv-head .t4 { max-width: 30em; margin-top: 18px; }
+  .lv-word { font-family: var(--serif); font-size: clamp(6rem, 15vw, 15rem); line-height: .75; letter-spacing: -.02em; color: #f9f2e9; } .lv-word .b { color: #8fb1c0; } .lv-word .g { color: #dbbf9d; }
+  .lv-rows { margin-top: clamp(40px, 5vw, 80px); border-top: 1px solid var(--line); }
+  .lv-rows li { display: grid; grid-template-columns: clamp(56px, 7vw, 110px) minmax(0, 1fr); gap: 20px; align-items: baseline; padding: clamp(20px, 2.4vw, 34px) 0; border-bottom: 1px solid var(--line); }
+  .lv-rows b { font-family: var(--serif); font-weight: 400; font-size: clamp(3rem, 5vw, 5rem); line-height: .8; } .lv-rows .blue b { color: #8fb1c0; } .lv-rows .gold b { color: #dbbf9d; } .lv-rows .ink b { color: #f9f2e9; } .lv-rows .teal b { color: #9fc1bf; }
+  .lv-n { font-weight: 600; margin-bottom: 6px; } .lv-rows .t4 { max-width: 30em; }
+  .lv-skip { margin-top: 18px; }
+  .lv-ask { margin-top: clamp(48px, 6vw, 96px); display: grid; gap: 14px; justify-items: start; } .lv-ask .t3 { max-width: 20em; font-size: clamp(1.9rem, 3.4vw, 3.3rem); } .lv-ask .row { margin-top: 14px; }
+  .tr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 40px; } .tr-head p { max-width: 24em; }
+  .tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 26px); margin-top: clamp(32px, 4vw, 64px); }
+  .tr a { display: grid; gap: 8px; align-content: start; } .tr h3 { font-size: clamp(1.5rem, 2vw, 2rem); }
+  .tr-pic { aspect-ratio: 4 / 3.4; border-radius: 6px; background: #ece0d2; display: grid; place-items: center; overflow: hidden; margin-bottom: 10px; }
+  .tr-pic img { width: 78%; height: 78%; object-fit: contain; transition: scale .8s var(--ease); } .tr a:hover .tr-pic img { scale: 1.05; }
+  .tr-pic.none { background: #21160d; color: #f0dcbf; padding: 24px; text-align: center; }
+  .tr-k { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); } .tr .mark { width: fit-content; margin-top: 6px; }
+  .more { padding-block: clamp(48px, 6vw, 96px); } .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .chips a { display: block; padding: 10px 18px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; transition: box-shadow .3s, background-color .3s; } .chips a:hover { box-shadow: inset 0 0 0 1.5px var(--fg); background: #fbf5ee; }
+  @media (max-width: 900px) {
+    .ch { grid-template-columns: minmax(0, 1fr); min-height: 0; } .ch-pic { order: -1; height: 58svh; margin: 72px 0 0; border-radius: 0; } .ch-say { padding-top: 36px; }
+    .split.ch-why { grid-template-columns: minmax(0, 1fr); } .ch-hold h2 { position: static; }
+    .prev, .tr { grid-template-columns: minmax(0, 1fr); } .prev li { min-height: 0; } .prev b { padding-bottom: 12px; }
+    .lv-head { grid-template-columns: minmax(0, 1fr); } .lv-word { font-size: 7rem; }
+  }
+  @media (min-width: 701px) and (max-width: 900px) { .tr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .ch-tabs a { padding: 8px 11px; font-size: 13px; } }
+</style>

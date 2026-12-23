@@ -46,7 +46,7 @@ const R = { x: 0.22, y: -0.01, scale: 1.14 }, M = { x: 0, y: 0.215, scale: 0.6 }
 const hold = (id, s) => [{ el: `#c-${id}`, at: 0, off: -0.12, s: { ...R, ...aged, ...s }, m: M }, { el: `#c-${id}`, at: 1, off: 0.06, s: { ...R, ...aged, ...s }, m: M }];
 mountStage([
   { el: '#c-top', at: 0, s: { ...R, y: -0.07, yaw: 0.42, fog: 0.7, halo: 1 }, m: { x: 0.02, y: -0.26, scale: 0.62, halo: 0.5 } },
-  ...hold('talk', { yaw: 0.1, fog: 0.3 }), ...hold('whole', { yaw: 1.05, scale: 1.1 }), ...hold('lig', { yaw: 0.68, scale: 1.3, open: 1, lig: 1 }),
+  ...hold('talk', { yaw: 0.1, fog: 0.3 }), ...hold('whole', { yaw: 1.05, scale: 1.1 }), ...hold('lig', { yaw: 0.68, scale: 1.3, lig: 1 }),
   ...hold('vol', { yaw: 0.5, scale: 1.2, vol: 1 }), ...hold('lft', { yaw: 0.82, scale: 1.16, lift: 1, sag: 0.3 }), ...hold('skn', { yaw: 0.34, scale: 1.5, y: 0.04, hollow: 0.2, sag: 0 }),
 ]);
 </script>

@@ -1,0 +1,35 @@
+---
+// The list of concerns: one row each, name, a line about it, and an arrow. On a mouse, the row's picture follows the pointer.
+// Used on /concerns/ and the front page.
+import { concernPages } from '../data/concern-pages.js';
+const { open = true } = Astro.props;
+---
+<ul class="c-list" data-clist>
+  {concernPages.map((c) => (
+    <li data-in><a href={`/concerns/${c.slug}/`}><span class="c-name">{c.name}</span><span class="c-short soft">{c.short}</span><span class="c-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12M13 7l5 5-5 5" /></svg></span>
+      <img class="c-peek" src={`/img/concerns/${c.slug}.webp`} alt="" width="480" height="600" loading="lazy" decoding="async" /></a></li>
+  ))}
+  {open && <li data-in class="c-unsure"><a href="/lvl/self-check/"><span class="c-name">Not sure what it is?</span><span class="c-short soft">Nine mirror checks, about three minutes. You get your LVL level and the questions to bring.</span><span class="c-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12M13 7l5 5-5 5" /></svg></span></a></li>}
+</ul>
+<script>
+  // the picture of the row under the pointer floats beside it; touch screens skip this
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) document.querySelectorAll('[data-clist] a').forEach((a) => {
+    const img = a.querySelector('.c-peek'); if (!img) return;
+    a.addEventListener('pointermove', (e) => { const r = a.getBoundingClientRect(); img.style.translate = `${(e.clientX - r.left).toFixed(0)}px ${(e.clientY - r.top).toFixed(0)}px`; });
+  });
+</script>
+<style is:global>
+  .c-list { border-top: 1px solid var(--line); }
+  .c-list li { border-bottom: 1px solid var(--line); }
+  .c-list a { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 44px; gap: 20px clamp(20px, 3vw, 48px); align-items: center; padding: clamp(16px, 1.8vw, 24px) 0; transition: color .3s; }
+  .c-name { font-family: var(--serif); font-size: clamp(1.45rem, 2.1vw, 2.1rem); line-height: 1.1; letter-spacing: -.01em; transition: translate .5s var(--ease); }
+  .c-short { max-width: 30em; line-height: 1.45; }
+  .c-go { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--btn); color: var(--btn-ink); justify-self: end; transition: scale .4s var(--ease), background-color .3s; }
+  .c-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .c-peek { position: absolute; left: 0; top: 0; z-index: 3; width: clamp(150px, 14vw, 220px); height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; pointer-events: none; margin: calc(clamp(150px, 14vw, 220px) * -.625) 0 0 28px; opacity: 0; scale: .86; transition: opacity .35s, scale .5s var(--ease); box-shadow: 0 24px 60px -20px rgb(33 22 13 / .45); }
+  .c-list a:hover .c-name, .c-list a:focus-visible .c-name { translate: 10px 0; }
+  .c-list a:hover .c-go, .c-list a:focus-visible .c-go { scale: 1.12; background: var(--gold); }
+  @media (hover: hover) and (pointer: fine) { .c-list a:hover .c-peek { opacity: 1; scale: 1; } }
+  .c-unsure .c-name { color: var(--gold); font-style: italic; }
+  @media (max-width: 700px) { .c-list a { grid-template-columns: minmax(0, 1fr) 40px; gap: 6px 16px; } .c-short { grid-row: 2; grid-column: 1; font-size: .95rem; } .c-go { grid-row: 1 / 3; grid-column: 2; } .c-peek { display: none; } }
+</style>

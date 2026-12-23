@@ -133,11 +133,12 @@ export function ring(el, fraction, { label } = {}) {
 export const REVEAL_MS = 1500;
 export function result(el, { layers = [], value = null, caption = 'Likely level', words = '', label = '', max = 3, wait: hold = 0 } = {}) {
   if (!el) return Promise.resolve();
-  const radii = [92, 75, 58]; // the inside ring leaves room for the caption and the number
+  const radii = layers.length > 3 ? [94, 80, 66, 52] : [92, 75, 58]; // the inside ring leaves room for the caption and the number
+  el.classList.toggle('four', layers.length > 3);
   el.style.setProperty('--wait', `${calm() ? 0 : hold}ms`);
   el.textContent = '';
   const s = svg('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true' });
-  const arcs = layers.slice(0, 3).map((l, i) => {
+  const arcs = layers.slice(0, 4).map((l, i) => {
     const none = l.level === null || l.level === undefined;
     s.append(svg('circle', { class: none ? 't none' : 't', cx: 100, cy: 100, r: radii[i] }));
     const v = svg('circle', { class: 'v', cx: 100, cy: 100, r: radii[i], pathLength: 100, 'data-layer': l.id });

@@ -1,9 +1,11 @@
 ---
-// The front page follows aaaclinics.com: same sections, same order, same information.
+// The front page carries aaaclinics.com's information. Since 23 Dec 2026 LVL has its own full section near the top, a Concerns list follows it, and the results come later.
 import Base from '../layouts/Base.astro';
 import { clinics, hoursText } from '../data/site.js';
 import { front, results } from '../data/results.js';
 import { bySlug } from '../data/treatments.js';
+import LvlOrder from '../components/LvlOrder.astro';
+import ConcernList from '../components/ConcernList.astro';
 const photos = front.map(([id, text]) => ({ ...results.find((r) => r.id === id), text }));
 // product pictures for the signature treatments: width and height of each file in /img/products
 const packs = { sculptra: [900, 518], radiesse: [764, 900], 'aptos-threads': [900, 548], exosomes: [812, 741], pdrn: [324, 770], nctf: [900, 565] };
@@ -29,17 +31,20 @@ const words = ['Prevent', 'Renew', 'Refine'];
     </div>
   </section>
 
-  <section id="results" class="cover paper day sec" data-tone="day">
-    <div class="wrap head-row"><div><h2 data-in>Natural results, beautifully refined.</h2><p class="t4 soft" data-in>Real patient results. Explore personalized treatment results designed to enhance balance, structure and natural-looking definition.</p></div>
-      <div class="arrows"><button type="button" class="btn line" data-rail="-1" aria-label="Previous results"><span>Back</span></button><button type="button" class="btn line" data-rail="1" aria-label="More results"><span>More</span></button></div></div>
-    <ul class="railx" tabindex="0" aria-label="Before and after photos">
-      {photos.map((r) => (
-        <li class={r.dir}><figure><div class={`ba ${r.dir}`} data-blind><div><img src={`/img/ba/${r.id}-a.webp`} alt={`Before: ${r.area.toLowerCase()}`} loading="lazy" /><span>Before</span></div><div><img src={`/img/ba/${r.id}-b.webp`} alt={`After: ${r.area.toLowerCase()}`} loading="lazy" /><span>After</span></div></div>
-          <figcaption><strong>{r.text}</strong></figcaption></figure></li>
-      ))}
-    </ul>
-    <div class="wrap rail-foot"><a class="btn" href="/results/"><span>Explore full gallery</span></a><p class="small soft">Individual results may vary.</p></div>
-  </section>
+
+  <section id="lvl" class="cover paper day sec" data-tone="day"><div class="wrap">
+    <LvlOrder><div class="lvl-intro">
+      <p class="lvl-word" aria-hidden="true" data-in><span class="b">L</span><span class="g">V</span><span>L</span></p>
+      <div class="lvl-say"><p class="soft lvl-eyebrow" data-in>The LVL method</p><h2 data-in>Ligaments, volume, lift. Read in that order, before anyone picks a treatment.</h2>
+        <p class="t4 soft" data-in>We start with what has changed in your face, not with a product: what holds it up, what it has lost, and where it has dropped to. Then we treat only the layers that need it.</p>
+        <div class="row" data-in><a class="btn" href="/lvl/"><span>See how LVL works</span></a><a class="btn line" href="/book/"><span>Book an LVL assessment</span></a></div></div>
+    </div></LvlOrder>
+  </div></section>
+
+  <section id="concerns" class="cover day sec" data-tone="day"><div class="wrap split c-home">
+    <div class="c-hold"><h2 data-in>Your face, your concerns.</h2><p class="soft" data-in>Whether it is the first softening of the jaw, a tired look or skin that has lost its glow, start with what you see. Each page explains why it happens and how we read it with LVL.</p><a class="btn line" href="/concerns/" data-in><span>All concerns</span></a></div>
+    <ConcernList />
+  </div></section>
 
   <section id="signature" class="cover night" data-tone="night" data-sp>
     <div class="shots" aria-hidden="true"><div class="ring">{signature.map(([slug], i) => <img src={`/img/products/${slug}.webp`} alt="" width={packs[slug][0]} height={packs[slug][1]} data-c={slug} class={`${packs[slug][1] > packs[slug][0] ? 'tall' : ''} ${i === 0 ? 'on' : ''}`} loading="lazy" />)}</div></div>
@@ -57,7 +62,18 @@ const words = ['Prevent', 'Renew', 'Refine'];
     <h2 data-in>Trusted, affordable and <span class="l2"><span style="white-space:nowrap">science-led</span> rejuvenation.</span></h2>
     <figure class="plate" data-in data-plate><div class="pic"><img src="/img/model/portrait-tall.webp" alt="A young woman with dark hair pulled back, smiling softly" width="1200" height="2208" loading="lazy" /></div></figure>
     <ul class="visit">{trust.map(([t, d]) => <li data-in><h3 class="t3">{t}</h3><p class="soft">{d}</p></li>)}</ul>
-    <p class="lvl-line" data-in>We plan with the LVL method: ligaments, volume, lift. <a class="mark set" href="/lvl/">See how it works</a></p>
+  </section>
+
+  <section id="results" class="cover paper day sec" data-tone="day">
+    <div class="wrap head-row"><div><h2 data-in>Natural results, beautifully refined.</h2><p class="t4 soft" data-in>Real patient results. Explore personalized treatment results designed to enhance balance, structure and natural-looking definition.</p></div>
+      <div class="arrows"><button type="button" class="btn line" data-rail="-1" aria-label="Previous results"><span>Back</span></button><button type="button" class="btn line" data-rail="1" aria-label="More results"><span>More</span></button></div></div>
+    <ul class="railx" tabindex="0" aria-label="Before and after photos">
+      {photos.map((r) => (
+        <li class={r.dir}><figure><div class={`ba ${r.dir}`} data-blind><div><img src={`/img/ba/${r.id}-a.webp`} alt={`Before: ${r.area.toLowerCase()}`} loading="lazy" /><span>Before</span></div><div><img src={`/img/ba/${r.id}-b.webp`} alt={`After: ${r.area.toLowerCase()}`} loading="lazy" /><span>After</span></div></div>
+          <figcaption><strong>{r.text}</strong></figcaption></figure></li>
+      ))}
+    </ul>
+    <div class="wrap rail-foot"><a class="btn" href="/results/"><span>Explore full gallery</span></a><p class="small soft">Individual results may vary.</p></div>
   </section>
 
   <section id="unique" class="cover night" data-tone="night">
@@ -114,6 +130,11 @@ const words = ['Prevent', 'Renew', 'Refine'];
   .railx figcaption { padding-top: 14px; width: 0; min-width: 100%; min-height: 4.2em; }
   .rail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: 20px; }
 
+  .lvl-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 5vw, 96px); align-items: end; }
+  .lvl-word { font-family: var(--serif); font-size: clamp(7rem, 19vw, 21rem); line-height: .74; letter-spacing: -.02em; color: var(--fg); } .lvl-word .b { color: #416372; } .lvl-word .g { color: #c8a96e; }
+  .lvl-say { display: grid; gap: 18px; justify-items: start; } .lvl-say h2 { max-width: 13em; } .lvl-say .t4 { max-width: 30em; } .lvl-eyebrow { font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  .c-home .c-hold { position: sticky; top: 120px; display: grid; gap: 20px; justify-items: start; } .c-home .c-hold h2 { max-width: 7em; } .c-home .c-hold p { max-width: 24em; }
+  @media (max-width: 900px) { .lvl-intro { grid-template-columns: minmax(0, 1fr); } .lvl-word { font-size: 8rem; } .c-home { grid-template-columns: minmax(0, 1fr); } .c-home .c-hold { position: static; margin-bottom: 12px; } }
   #signature { padding-block: clamp(120px, 18vh, 200px) clamp(90px, 14vh, 160px); min-height: 115svh; display: grid; align-items: center; }
   #signature h2 { margin-bottom: clamp(22px, 4vh, 44px); color: var(--fg-2); letter-spacing: -.01em; }
   /* the product of the active treatment, inside a lit ring */

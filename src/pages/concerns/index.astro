@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import ConcernList from '../../components/ConcernList.astro';
+---
+<Base title="Concerns: what patients come to us about | AAA Clinics" desc="Jawline, tired eyes, smile lines, flat cheeks, hollow temples, expression lines, skin, lips, under the chin, hair and hands. What causes each one, what helps, and how we assess it with LVL.">
+  <section class="cover day c-top" data-tone="day"><div class="wrap">
+    <p class="crumb soft">Concerns</p>
+    <h1 class="t1">Your face, <span>your concerns.</span></h1>
+    <p class="t4 lede">Whether it is the first softening of the jaw, a tired look you do not feel, or skin that has lost its glow, start with what you see. Each page explains why it happens, what helps at home and how we read it with LVL before anything is chosen.</p>
+  </div></section>
+  <section class="cover day c-all" data-tone="day"><div class="wrap"><ConcernList /></div>
+    <p class="wrap small soft c-ai">Concern pictures were generated with AI for illustration. They are not patients.</p></section>
+  <Cta title="Not sure which one it is? We will look first." />
+</Base>
+<style>
+  .c-top { padding: clamp(150px, 21vh, 240px) 0 clamp(36px, 5vw, 72px); }
+  .c-top h1 { font-size: clamp(3.2rem, 9vw, 9.5rem); max-width: 10em; } .c-top h1 span { color: var(--fg); }
+  .lede { max-width: 31em; margin-top: 30px; line-height: 1.4; }
+  .crumb { margin-bottom: 18px; font-weight: 600; }
+  .c-all { padding-bottom: clamp(60px, 8vw, 130px); } .c-ai { margin-top: 22px; }
+</style>

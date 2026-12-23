@@ -6,5 +6,5 @@
 import { createHead, REST } from '../scripts/head.js';
 const q = new URLSearchParams(location.search), s = JSON.parse(q.get('s') || '{}');
 const h = await createHead(document.querySelector('canvas'), { still: true }); if (q.get('f')) h.focus(JSON.parse(q.get('f')), 1);
-await h.ready; h.set({ ...REST, ...s }, true); h.renderOnce(); document.title = 'ok';
+if (s.open) await h.ready; h.set({ ...REST, ...s }, true); h.renderOnce(); document.title = 'ok';
 </script></body></html>

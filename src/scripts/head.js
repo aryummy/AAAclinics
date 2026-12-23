@@ -160,7 +160,8 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
   const ligNow = marks.ligaments.map(() => 1), ligAim = ligNow.slice(), zoneAim = [1, 1, 1, 1, 1];
   const tissue = tissueMaterials(u, ligNow), under = new THREE.Group(); under.visible = false; head.add(under);
   const file = `${base}anatomy-${hi ? 'hi' : 'lo'}.bin`;
-  const ready = loadTissue(file).catch(() => new Promise((r) => setTimeout(r, 2500)).then(() => loadTissue(file))).then((g) => {
+  let ready = null; // only fetched if a page opens the skin; the LVL pages now mark the ligaments on the skin instead
+  const anatomy = () => ready ??= loadTissue(file).catch(() => new Promise((r) => setTimeout(r, 2500)).then(() => loadTissue(file))).then((g) => {
     [['body', 2.7], ['ligaments', 2.8]].forEach(([k, order]) => {
       const m = new THREE.Mesh(g[k], tissue[k]); m.renderOrder = order; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = k === 'ligaments'; m.customDepthMaterial = tissue.shadow; under.add(m);
     });
@@ -183,6 +184,59 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
     head.add(tube, cone);
     return { curve, cone, off: k / marks.lift.length };
   });
+
+  // --- ligaments marked on the skin, the way a clinician marks a face before treatment: a dotted line along each one and a peg where it holds
+  const PEN = new THREE.Color('#2c5a70'), PEN_RIM = new THREE.Color('#fbf4ea');
+  const penU = { uHol: u.uHol, uSag: u.uSag, uT: { value: 0 }, uOn: { value: ligNow }, uC: { value: PEN }, uR: { value: PEN_RIM }, uTime: { value: 0 } };
+  const PEN_V = `attribute vec3 aH, aS; attribute vec4 aM; uniform float uHol, uSag; varying vec4 vM; void main(){ vM = aM; vec3 p = position + aH * max(uHol, 0.) + aS * uSag; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
+  const penMat = (frag) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, uniforms: penU, vertexShader: PEN_V,
+    fragmentShader: `uniform float uT, uOn[8], uTime; uniform vec3 uC, uR; varying vec4 vM;
+      float grow(float li){ return clamp((uT * 1.45 - li / 8. * .45) * 1.6, 0., 1.); }
+      void main(){ int li = int(vM.x + .5); float on = uOn[li], f = clamp((on - 1.) / .35, 0., 1.), a = clamp(on, 0., 1.); vec4 o = vec4(0.); ${frag}
+        if (o.a < .004) discard; gl_FragColor = o;
+        #include <colorspace_fragment>
+      }` });
+  // dots along the line: y is the distance along it, z how far along (0 to 1), w across (-1 to 1)
+  const DOT = .42, HW = .16;
+  const lineMat = penMat(`if (vM.z > grow(vM.x)) discard; vec2 q = vec2((fract(vM.y / ${DOT}) - .5) * ${DOT}, vM.w * ${HW}); float r = mix(.1, .135, f), d = length(q);
+    o = vec4(uC, a * (1. - smoothstep(r - .025, r, d)) * .92);`);
+  // the peg: a filled dot with a pale rim and, when it is the one picked, a ring that breathes out from it
+  const pegMat = penMat(`float g = grow(vM.x); if (g < .02) discard; float d = length(vM.zw) / min(1., g * 3.), k = mix(.36, .42, f);
+    float core = 1. - smoothstep(k - .04, k, d), rim = 1. - smoothstep(k + .12, k + .16, d), ring = f * (1. - smoothstep(.025, .055, abs(d - (.7 + .12 * sin(uTime * 2.2))))) * .85;
+    o = vec4(mix(uR, uC, core), max(rim * .96, ring) * a); if (core < .5 && rim < .5) o.rgb = uC;`);
+  const ligGeo = (() => {
+    const P = [], H = [], S = [], M = [], I = [], pegs = []; let v = 0;
+    const lerp = (a, b, t, k) => a[k] + (b[k] - a[k]) * t, at = (path, t, k0) => { const f = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)); return [0, 1, 2].map((j) => lerp(path[i], path[i + 1], f - i, k0 + j)); };
+    const n = new THREE.Vector3(), tg = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3();
+    marks.ligaments.forEach((lig, li) => {
+      const all = lig.paths.flat(), mean = [0, 1, 2].map((j) => all.reduce((s, a) => s + a[j], 0) / all.length);
+      const peg = all.reduce((best, a) => (Math.hypot(a[0] - mean[0], a[1] - mean[1], a[2] - mean[2]) < Math.hypot(best[0] - mean[0], best[1] - mean[1], best[2] - mean[2]) ? a : best));
+      pegs.push({ id: lig.id, label: lig.label, a: peg });
+      lig.paths.forEach((path) => {
+        if (path.length < 2) return;
+        const curve = new THREE.CatmullRomCurve3(path.map((a) => new THREE.Vector3(a[0], a[1], a[2]))), N = Math.max(8, Math.round(curve.getLength() / .06));
+        let dist = 0, prev = null;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N; curve.getPoint(t, p); n.fromArray(at(path, t, 3)).normalize(); curve.getTangent(t, tg); b.crossVectors(n, tg).normalize();
+          if (prev) dist += p.distanceTo(prev); prev = (prev || new THREE.Vector3()).copy(p);
+          const h = at(path, t, 6), s = at(path, t, 9);
+          for (const side of [-1, 1]) { P.push(p.x + n.x * .09 + b.x * HW * side, p.y + n.y * .09 + b.y * HW * side, p.z + n.z * .09 + b.z * HW * side); H.push(...h); S.push(...s); M.push(li, dist, t, side); }
+          if (i) I.push(v - 2, v - 1, v, v - 1, v + 1, v); v += 2;
+        }
+      });
+    });
+    const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); line.setAttribute('aH', new THREE.Float32BufferAttribute(H, 3)); line.setAttribute('aS', new THREE.Float32BufferAttribute(S, 3)); line.setAttribute('aM', new THREE.Float32BufferAttribute(M, 4)); line.setIndex(I);
+    const Q = [], QH = [], QS = [], QM = [], QI = []; let w = 0;
+    pegs.forEach(({ a }, li) => {
+      n.set(a[3], a[4], a[5]).normalize(); b.set(0, 1, 0).cross(n).normalize(); tg.crossVectors(n, b);
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { Q.push(a[0] + n.x * .07 + (b.x * x + tg.x * y) * .62, a[1] + n.y * .07 + (b.y * x + tg.y * y) * .62, a[2] + n.z * .07 + (b.z * x + tg.z * y) * .62); QH.push(a[6], a[7], a[8]); QS.push(a[9], a[10], a[11]); QM.push(li, 0, x, y); }
+      QI.push(w, w + 1, w + 2, w, w + 2, w + 3); w += 4;
+    });
+    const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); dots.setAttribute('aH', new THREE.Float32BufferAttribute(QH, 3)); dots.setAttribute('aS', new THREE.Float32BufferAttribute(QS, 3)); dots.setAttribute('aM', new THREE.Float32BufferAttribute(QM, 4)); dots.setIndex(QI);
+    return { line, dots, pegs };
+  })();
+  const penLine = new THREE.Mesh(ligGeo.line, lineMat), penPegs = new THREE.Mesh(ligGeo.dots, pegMat);
+  penLine.renderOrder = 4; penPegs.renderOrder = 4.1; penLine.frustumCulled = penPegs.frustumCulled = false; head.add(penLine, penPegs);
 
   // --- halo: the lit ring on the clinic wall
   const haloGroup = new THREE.Group(); haloGroup.position.z = -16; scene.add(haloGroup);
@@ -248,7 +302,8 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
     const d = cur.dark;
     key.intensity = 2.7 - d * 1.6; u.uKeyI.value = key.intensity; fill.intensity = 0.55 - d * 0.35; scene.environmentIntensity = 0.34 - d * 0.2;
     rimL.intensity = rimR.intensity = cur.halo * (1.1 + d * 4.2);
-    u.uLig.value = cur.lig; under.visible = loaded && cur.open > 0.002;
+    u.uLig.value = cur.lig; under.visible = loaded && cur.open > 0.002; if (target.open > 0) anatomy();
+    penU.uT.value = cur.open > 0.002 ? 0 : cur.lig; penU.uTime.value = time; penLine.visible = penPegs.visible = penU.uT.value > 0.003;
     liftMat.uniforms.uT.value = cur.lift; liftMat.uniforms.uC.value.set(INK).lerp(WHITE, d);
     arrows.forEach(({ curve, cone, off }) => {
       const t = clamp01(cur.lift * 1.6 - off * 0.6, 0, 1); cone.visible = t > 0.06; if (!cone.visible) return;
@@ -269,12 +324,13 @@ export async function createHead(canvas, { hi = true, base = '/models/', still =
     const px = pointer.x - pointer.cx, py = pointer.y - pointer.cy; if (Math.abs(px) + Math.abs(py) > 1e-4) { pointer.cx += px * k * 0.6; pointer.cy += py * k * 0.6; dirty = true; }
     const ease = (now_, aim) => { for (let i = 0; i < aim.length; i++) { const diff = aim[i] - now_[i]; if (Math.abs(diff) > 1e-3) { now_[i] += diff * k; dirty = true; } } };
     ease(ligNow, ligAim); ease(u.uMask.value, zoneAim);
-    if (cur.fog > 0.003 && !calm) { drift = !drift; if (drift) dirty = true; } // mist alone needs only every other frame
+    if (cur.fog > 0.003 && !calm) { drift = !drift; if (drift) dirty = true; }
+    if (penLine.visible && ligNow.some((v) => v > 1.01) && !calm) dirty = true; // the picked peg's ring breathes // mist alone needs only every other frame
     if (dirty) { dirty = false; draw(); }
   };
 
   const api = {
-    marks, state: cur, target, canvas, ready, get anatomy() { return loaded; },
+    marks, state: cur, target, canvas, pegs: ligGeo.pegs, ligNow, get ready() { return anatomy(); }, get anatomy() { return loaded; },
     set(next, jump = false) { Object.assign(target, next); if (jump) Object.assign(cur, target); dirty = true; },
     // show only some ligaments and zones; no argument shows them all
     focus(f, strength = 1.25) {
