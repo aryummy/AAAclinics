@@ -2,7 +2,7 @@
 // A throwaway key made here stands in for the clinic's real push key, which never leaves Supabase's secrets.
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
-import { BODY, TITLE, isId, keyFor, message, outcome, pass, summary } from '../supabase/functions/notify-visit/push.js';
+import { TITLE, isId, keyFor, message, outcome, pass, summary, when, words } from '../supabase/functions/notify-visit/push.js';
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log(`ok ${n} ${name}`); };
 const { subtle } = webcrypto;
 const unb64 = (s) => Buffer.from(s, 'base64url');
@@ -22,7 +22,7 @@ await t('the pass is an ES256 token with the key, the team and the time, and not
 });
 
 await t('the App Store app and a test copy go to their own Apple address, under their own app name', () => {
-  const real = message({ token: 'ab12', app: 'com.aaaclinics.lvl', sandbox: false }, id, 'tok', 1_800_000_000), test = message({ token: 'cd34', app: 'com.aaaclinics.lvl.dev', sandbox: true }, id, 'tok');
+  const real = message({ token: 'ab12', app: 'com.aaaclinics.lvl', sandbox: false }, id, 'tok', 'Hi', 1_800_000_000), test = message({ token: 'cd34', app: 'com.aaaclinics.lvl.dev', sandbox: true }, id, 'tok', 'Hi');
   assert.equal(real.url, 'https://api.push.apple.com/3/device/ab12'); assert.equal(test.url, 'https://api.sandbox.push.apple.com/3/device/cd34');
   const h = real.init.headers;
   assert.equal(h['apns-topic'], 'com.aaaclinics.lvl'); assert.equal(test.init.headers['apns-topic'], 'com.aaaclinics.lvl.dev');
@@ -30,10 +30,23 @@ await t('the App Store app and a test copy go to their own Apple address, under 
   assert.ok(Buffer.byteLength(h['apns-collapse-id']) <= 64, 'Apple allows 64 bytes');
 });
 
-await t('what a locked phone shows has no date, name, level or treatment, and nothing else is sent with it', () => {
-  const body = JSON.parse(message({ token: 'ab', app: 'a', sandbox: true }, id, 't').init.body);
-  assert.deepEqual(body, { aps: { alert: { title: TITLE, body: BODY }, sound: 'default' }, open: 'book' });
-  assert.ok(!/\d|level|LVL|face|filler|botox|Akef/i.test(TITLE + BODY));
+const visit = { booking_clinic: 'toronto', booking_date: '2026-12-24', booking_time: '10:00' }, none = { booking_clinic: null, booking_date: null, booking_time: null };
+await t('it says booked, changed to a time, or cancelled by the clinic', () => {
+  assert.equal(words('booked', visit), 'Your appointment was booked for Thursday, December 24 at 10:00 a.m. in Toronto.');
+  assert.equal(words('changed', { booking_clinic: 'vancouver', booking_date: '2027-01-04', booking_time: '12:30' }), 'Your appointment was changed to Monday, January 4 at 12:30 p.m. in Vancouver.');
+  assert.equal(words('cancelled', none), 'Your appointment was cancelled by the clinic. Open the app to book a new time.');
+  assert.match(when({ ...visit, booking_time: '00:05' }), /12:05 a\.m\./); assert.match(when({ ...visit, booking_time: '17:00' }), /5:00 p\.m\./);
+});
+await t('the database wins over what the page said, and an unread booking names no time', () => {
+  assert.match(words('cancelled', visit), /booked for Thursday/); assert.match(words('changed', none), /cancelled by the clinic/);
+  for (const w of [undefined, 'junk', '<b>']) assert.equal(words(w, visit), words('booked', visit), 'an older staff page sends no word');
+  for (const v of [null, undefined, { booking_date: 'soon', booking_time: '10:00' }]) assert.equal(words('booked', v), 'Your appointment was updated. Open the app to see it.');
+});
+await t('a locked phone never shows a name, level or treatment, and nothing else is sent with it', () => {
+  for (const b of [words('booked', visit), words('changed', visit), words('cancelled', none)]) {
+    assert.deepEqual(JSON.parse(message({ token: 'ab', app: 'a', sandbox: true }, id, 't', b).init.body), { aps: { alert: { title: TITLE, body: b }, sound: 'default' }, open: 'book' });
+    assert.ok(!/level|LVL|face|filler|botox|Akef|consult/i.test(TITLE + b)); assert.ok(b.length < 110, 'fits the locked screen');
+  }
 });
 
 await t('a test copy uses the test key when there is one, and the main key when there is not', () => {

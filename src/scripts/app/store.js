@@ -300,6 +300,7 @@ export async function put(record) {
 // BOOKING THE CONSULTATION, by the patient: their own check-in, a time the clinic is open, and one nobody else has (the database checks all three).
 // booking: { clinic, date, time }, or null to cancel. Resolves to the check-in as it is now.
 const TAKEN_MESSAGE = 'Someone has just booked that time. Please choose another.', CLOSED_MESSAGE = 'That time cannot be booked. Please choose another.';
+export const takenError = () => { const e = new Error(TAKEN_MESSAGE); e.code = 'storage'; e.kind = 'slot'; return e; };
 export async function book(id, booking) {
   const b = booking || {}, res = await Promise.resolve(db().rpc('book_my_visit', { p_id: id, p_clinic: b.clinic || null, p_date: b.date || null, p_time: b.time || null })).catch((e) => ({ error: e })); // the request is only "then"-able, so it is made a real promise first
   if (res.error?.code === 'LV002' || res.error?.code === 'LV001') { const e = new Error(res.error.code === 'LV002' ? TAKEN_MESSAGE : CLOSED_MESSAGE); e.code = 'storage'; e.kind = 'slot'; throw e; }

@@ -135,10 +135,10 @@ export async function saveBooking(id, b) {
   catch (e) { if (e?.cause?.code !== 'LV002') throw e; const no = new Error('Another patient already has that time. Please choose another.'); no.code = 'storage'; no.kind = 'slot'; throw no; }
   return fresh(id);
 }
-// Asks for "Your appointment was updated" on the patient's iPhone (supabase/functions/notify-visit). Never rejects: the visit is already saved.
+// Tells the patient's iPhone that the visit was 'booked', 'changed' or 'cancelled' (supabase/functions/notify-visit, which adds the time). Never rejects: the visit is already saved.
 // { sent: true }, or { sent: false, reason: 'no-device' | 'not-set-up' | 'failed' }.
-export async function tellPatient(id) {
-  try { const { data, error } = await db().functions.invoke('notify-visit', { body: { id } }); if (!error && data?.sent === true) return { sent: true }; return { sent: false, reason: (!error && data?.reason) || 'failed' }; }
+export async function tellPatient(id, what) {
+  try { const { data, error } = await db().functions.invoke('notify-visit', { body: { id, what } }); if (!error && data?.sent === true) return { sent: true }; return { sent: false, reason: (!error && data?.reason) || 'failed' }; }
   catch { return { sent: false, reason: 'failed' }; }
 }
 // The times already booked in the app at a clinic between two days ('YYYY-MM-DD'): a Set of 'YYYY-MM-DD HH:MM'.

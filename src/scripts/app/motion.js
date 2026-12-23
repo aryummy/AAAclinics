@@ -125,7 +125,7 @@ export function ring(el, fraction, { label } = {}) {
 }
 
 // result(el, { layers, value, caption, words, label }): the reveal of a level. `el` is an empty <div class="app-result">.
-//   layers   [{ id: 'ligaments' | 'volume' | 'lift', level: 0..3 | null }] in that order (outside ring first). null draws a dotted ring: not enough to say.
+//   layers   [{ id: 'ligaments' | 'volume' | 'lift', level: 0..3 | null }] in that order (outside ring first). null draws a dotted ring: not enough to say. pct (0 to 100), when given, fills the ring instead of the level.
 //   value    the number in the middle (it counts in), or null to show `words` instead (for example 'Not sure yet')
 //   caption  the small line over the number; label: what a screen reader hears for the whole picture
 //   wait     ms before anything starts, so a screen that is still arriving does not hide the beginning
@@ -133,17 +133,18 @@ export function ring(el, fraction, { label } = {}) {
 export const REVEAL_MS = 1500;
 export function result(el, { layers = [], value = null, caption = 'Likely level', words = '', label = '', max = 3, wait: hold = 0 } = {}) {
   if (!el) return Promise.resolve();
-  const radii = [92, 75, 58]; // the inside ring leaves room for the caption and the number
+  const radii = layers.length > 3 ? [94, 80, 66, 52] : [92, 75, 58]; // the inside ring leaves room for the caption and the number
+  el.classList.toggle('four', layers.length > 3);
   el.style.setProperty('--wait', `${calm() ? 0 : hold}ms`);
   el.textContent = '';
   const s = svg('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true' });
-  const arcs = layers.slice(0, 3).map((l, i) => {
+  const arcs = layers.slice(0, 4).map((l, i) => {
     const none = l.level === null || l.level === undefined;
     s.append(svg('circle', { class: none ? 't none' : 't', cx: 100, cy: 100, r: radii[i] }));
     const v = svg('circle', { class: 'v', cx: 100, cy: 100, r: radii[i], pathLength: 100, 'data-layer': l.id });
     v.style.setProperty('--p', '0'); v.style.setProperty('--i', String(i));
     s.append(v);
-    return [v, none ? 0 : clamp01(l.level / max)];
+    return [v, none ? 0 : clamp01(Number.isInteger(l.pct) ? l.pct / 100 : l.level / max)];
   });
   const mid = document.createElement('div'); mid.className = 'app-result-mid';
   const small = document.createElement('small'); small.textContent = caption;

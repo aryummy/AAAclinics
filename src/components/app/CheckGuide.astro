@@ -1,0 +1,7 @@
+---
+// The guide above a question in the check-in: a short, silent, looping clip of a computer-generated woman showing where to look or what to do, with the
+// exact area drawn on. The still (poster) is the same moment, for anyone who has asked for less motion. The clip plays only while its screen shows (patient.js).
+// `id` is the id of one question (data/lvl-check.js). The files are public/img/guide/<id>.mp4 and .webp. The words on the screen say the same, so it is hidden from screen readers.
+const { id } = Astro.props;
+---
+<div class="pt-guide" aria-hidden="true"><video data-guide src={`/img/guide/${id}.mp4`} poster={`/img/guide/${id}.webp`} width="640" height="640" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video></div>

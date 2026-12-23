@@ -1,51 +1,58 @@
 // Tests for the patient side's own helpers (scripts/app/patient-flow.js). Run: node tests/patient.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STEPS, GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, HOLD_MS, holdFor, tooSoon, dayWords, timeWords, clinicNow, visitOver, overview } from '../src/scripts/app/patient-flow.js';
-import { checks } from '../src/data/selfcheck.js';
+import { STEPS, GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, ready, draftProgress, statusOf, timelineOf, statusLine, nextWords, HOLD_MS, holdFor, tooSoon, dayWords, timeWords, clinicNow, visitOver, overview } from '../src/scripts/app/patient-flow.js';
+import { checks } from '../src/data/lvl-check.js';
 import { makeRecord } from '../src/data/app.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; console.log(`ok  ${name}`); };
 
-t('the check-in is photos, three about-you screens, nine checks, safety, review', () => {
-  assert.equal(STEPS.length, 1 + 4 + 9 + 1 + 1);
-  assert.equal(STEPS[0], 'photos'); assert.equal(STEPS.at(-1), 'review');
-  assert.deepEqual(GROUPS.checks, checks.map((c) => c.id));
-  assert.equal(new Set(STEPS).size, STEPS.length);
+t('the check-in is photos, the ten questions, safety: nothing after it is a step', () => {
+  assert.equal(STEPS.length, 1 + 10 + 1); assert.equal(STEPS[0], 'photos'); assert.equal(STEPS.at(-1), 'safety');
+  assert.deepEqual(GROUPS.checks, ['age', ...checks.map((c) => c.id)]); assert.equal(new Set(STEPS).size, STEPS.length); for (const id of ['review', 'result', 'book']) assert.ok(!isStep(id));
 });
 t('next and previous step', () => {
-  assert.equal(nextStep('photos'), 'age'); assert.equal(nextStep('age'), 'focus'); assert.equal(prevStep('photos'), null);
-  assert.equal(nextStep('weight'), checks[0].id); assert.equal(prevStep(checks[0].id), 'weight');
-  assert.equal(nextStep(checks.at(-1).id), 'safety'); assert.equal(nextStep('safety'), 'review'); assert.equal(nextStep('review'), null);
+  assert.equal(nextStep('photos'), 'age'); assert.equal(nextStep('age'), 'q-tired'); assert.equal(prevStep('photos'), null); assert.equal(prevStep('q-tired'), 'age');
+  assert.equal(nextStep(checks.at(-1).id), 'safety'); assert.equal(nextStep('safety'), null);
   assert.equal(nextStep('home'), null); assert.equal(prevStep('nope'), null);
 });
 t('groups and kinds', () => {
-  assert.equal(groupOf('prior'), 'about'); assert.equal(groupOf(checks[4].id), 'checks'); assert.equal(groupOf('home'), null);
-  assert.ok(isStep('safety')); assert.ok(!isStep('home')); assert.ok(isCheck('s-jaw')); assert.ok(!isCheck('focus'));
+  assert.equal(groupOf('age'), 'checks'); assert.equal(groupOf(checks[4].id), 'checks'); assert.equal(groupOf('home'), null);
+  assert.ok(isStep('safety')); assert.ok(!isStep('home')); assert.ok(isCheck('q-tired')); assert.ok(!isCheck('age'));
 });
 t('progress fraction rises from above 0 to 1', () => {
-  assert.equal(fraction('home'), 0); assert.ok(fraction('photos') > 0); assert.equal(fraction('review'), 1);
+  assert.equal(fraction('home'), 0); assert.ok(fraction('photos') > 0); assert.equal(fraction('safety'), 1);
   for (let i = 1; i < STEPS.length; i++) assert.ok(fraction(STEPS[i]) > fraction(STEPS[i - 1]));
 });
 
 t('a blank draft', () => {
   const d = blankDraft('abc123', 'acc-1');
-  assert.equal(d.started, false); assert.equal(d.accountId, 'acc-1'); assert.equal(answeredCount(d), 0); assert.equal(firstUnanswered(d), checks[0].id);
+  assert.equal(d.started, false); assert.equal(d.accountId, 'acc-1'); assert.equal(answeredCount(d), 0); assert.equal(firstUnanswered(d), 'age');
   assert.equal(draftProgress(d, 0), 0);
 });
 t('mending keeps what is valid', () => {
-  const d = blankDraft('draft-0001', 'acc-1'); d.started = true; d.step = 'v-eye'; d.view = 'left'; d.concern = 'My jaw'; d.answers.focus = 'shape'; d.answers.prior = ['filler']; d.answers.weight = 'lost'; d.answers.signs['s-jaw'] = 2; d.answers.signs['s-down'] = 'unsure'; d.safety = ['hsv'];
+  const d = blankDraft('draft-0001', 'acc-1'); d.started = true; d.step = 'q-pinch'; d.view = 'left'; d.concern = 'My jaw'; d.answers.age = '35 to 44'; d.answers.signs['q-tired'] = 2; d.answers.signs['q-pinch'] = 'unsure'; d.safety = ['hsv'];
   const m = mendDraft(JSON.parse(JSON.stringify(d)), 'acc-1', 'fresh-0001');
   assert.deepEqual(m, d);
-  assert.ok(answered(m, 's-jaw')); assert.ok(answered(m, 's-down')); assert.ok(!answered(m, 's-back')); assert.equal(answeredCount(m), 2); assert.equal(firstUnanswered(m), 's-back');
-  assert.equal(draftProgress(m, 4), (4 + 2) / 15); assert.equal(draftProgress(m, 99), (6 + 2) / 15);
+  assert.ok(answered(m, 'age')); assert.ok(answered(m, 'q-tired')); assert.ok(answered(m, 'q-pinch')); assert.ok(!answered(m, 'q-eyes')); assert.equal(answeredCount(m), 3); assert.equal(firstUnanswered(m), 'q-cheeks');
+  assert.equal(draftProgress(m, 4), (4 + 3) / 16); assert.equal(draftProgress(m, 99), (6 + 3) / 16);
 });
 t('mending drops what is not', () => {
-  const bad = { v: 2, accountId: 'acc-1', id: '<script>', started: 'yes', step: 'sent', view: 'top', concern: 5, priorNone: true, answers: { focus: 'x', prior: ['filler', 'none', 'zzz'], weight: 7, signs: { 's-jaw': 3, 's-down': '1', bogus: 1 } }, safety: ['hsv', 'nope'] };
+  const bad = { v: 2, accountId: 'acc-1', id: '<script>', started: 'yes', step: 'review', view: 'top', concern: 5, priorNone: true, answers: { age: '12', focus: 'x', prior: ['filler'], weight: 7, signs: { 'q-tired': 4, 'q-eyes': '1', 'q-chin': 2, bogus: 1 } }, safety: ['hsv', 'nope'] };
   const m = mendDraft(bad, 'acc-1', 'fresh-0001');
-  assert.equal(m.id, 'fresh-0001'); assert.equal(m.started, false); assert.equal(m.step, 'photos'); assert.equal(m.view, 'front'); assert.equal(m.concern, '');
-  assert.equal(m.answers.focus, null); assert.equal(m.answers.weight, null); assert.deepEqual(m.answers.prior, ['filler']); assert.equal(m.priorNone, false);
-  assert.equal(m.answers.signs['s-jaw'], null); assert.equal(m.answers.signs['s-down'], null); assert.ok(!('bogus' in m.answers.signs)); assert.deepEqual(m.safety, ['hsv']);
+  assert.equal(m.id, 'fresh-0001'); assert.equal(m.started, false); assert.equal(m.step, 'photos'); assert.equal(m.view, 'front'); assert.equal(m.concern, ''); assert.equal(m.answers.age, null);
+  assert.deepEqual(Object.keys(m), Object.keys(blankDraft('x'))); assert.deepEqual(Object.keys(m.answers), ['age', 'signs']); assert.deepEqual(Object.keys(m.answers.signs), checks.map((c) => c.id));
+  assert.equal(m.answers.signs['q-tired'], null); assert.equal(m.answers.signs['q-eyes'], null); assert.deepEqual(m.safety, ['hsv']);
+});
+t('ready to book: every question and the safety screen, and only then', () => {
+  const d = blankDraft('draft-0001', 'acc-1'); assert.equal(ready(d), false); assert.equal(ready(null), false);
+  d.started = true; d.answers.age = '45 to 54'; for (const c of checks) d.answers.signs[c.id] = 0; assert.equal(ready(d), false, 'safety is not answered');
+  d.safetyNone = true; assert.equal(ready(d), true); d.safetyNone = false; d.safety = ['hsv']; assert.equal(ready(d), true);
+  d.answers.signs['q-jaw'] = null; assert.equal(ready(d), false); d.answers.signs['q-jaw'] = 0; d.answers.age = null; assert.equal(ready(d), false); d.answers.age = '45 to 54'; d.started = false; assert.equal(ready(d), false);
+});
+t('a draft from the older nine checks keeps its photos step and drops the old answers', () => {
+  const d = blankDraft('draft-0001', 'acc-1'); d.started = true; d.step = 's-back'; d.answers.age = '45 to 54'; d.answers.signs = { 's-jaw': 2, 'v-eye': 1 };
+  const m = mendDraft(d, 'acc-1', 'fresh-0001'); assert.equal(m.id, 'draft-0001'); assert.equal(m.step, 'photos'); assert.equal(m.answers.age, '45 to 54'); assert.equal(answeredCount(m), 1); assert.ok(m.started);
 });
 t('a draft from another account, an old draft, or nothing gives a blank one', () => {
   const d = blankDraft('draft-0001', 'acc-1'); d.started = true;

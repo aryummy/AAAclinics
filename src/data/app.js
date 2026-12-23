@@ -1,7 +1,7 @@
 // The LVL app: its rules and its words. Plain data and pure functions, no page and no browser, so it is tested on its own: node tests/app.test.mjs
 // Nothing here has been validated. The likely level is a guide from the patient's own answers; only the clinic's level is "confirmed".
 // The clinic grading (FINDINGS, SAFETY, PACKAGES, suggestedLevel) is copied from the clinic's LVL Assessment file, without quantities or prices.
-import { read } from './selfcheck.js';
+import { VERSION, checkIds, readNew } from './lvl-check.js';
 import { clinics, hours, askDates } from './site.js';
 
 // The six angles of the face scan, in the order they are taken (the clinic's own views, and looking down).
@@ -21,28 +21,14 @@ const viewIds = VIEWS.map((v) => v.id);
 export const PRIVACY_URL = 'https://aaaclinics.vercel.app/privacy/app/';
 export const AGES = ['Under 35', '35 to 44', '45 to 54', '55 to 64', '65 and over'];
 
-// THE LIKELY LEVEL
-// r is read(answers) from selfcheck.js. Each layer there has a level of 0 to 3, or none ("not sure" on most of its checks).
-//   no layer has a level      -> null (not enough to say)
-//   Lift is 2 or more         -> 3
-//   else Volume is 2 or more  -> 2
-//   else any layer is 1 or 2+ -> 1
-//   else                      -> 0
-export function likelyLevel(r) {
-  const by = {}; for (const l of Array.isArray(r?.layers) ? r.layers : []) by[l.id] = typeof l.level === 'number' ? l.level : null;
-  const L = by.ligaments ?? null, V = by.volume ?? null, F = by.lift ?? null;
-  if (L === null && V === null && F === null) return null;
-  if (F >= 2) return 3;
-  if (V >= 2) return 2;
-  return L >= 1 || V >= 1 || F >= 1 ? 1 : 0;
-}
-// Patient wording. LIKELY_WORDS[level] works for null and 0 to 3.
+// THE LIKELY LEVEL is worked out in lvl-check.js (estimate), from the patient's own answers.
+// Patient wording, from the clinic's LVL Assessment file. LIKELY_WORDS[level] works for null and 0 to 3.
 export const LIKELY_WORDS = {
-  null: { title: 'Not enough to say yet', text: 'You were not sure about most of the checks. That is fine. The clinic goes through them with you.' },
-  0: { title: 'Likely level 0', text: 'Your answers show no clear sign in the three layers. Skin and prevention are the talk for a first visit.' },
-  1: { title: 'Likely level 1', text: 'Your answers show early signs. Support is the first thing the clinic would look at.' },
-  2: { title: 'Likely level 2', text: 'Your answers point to volume that has gone in more than one place.' },
-  3: { title: 'Likely level 3', text: 'Your answers point to tissue that sits lower than it did.' },
+  null: { title: 'Not enough to say yet', text: 'Some answers are missing. That is fine. The clinic goes through them with you.' },
+  0: { title: 'Few signs of aging in your answers', text: 'Your answers show few changes right now. An assessment can still help you plan prevention and skin care.' },
+  1: { title: 'Likely level 1', text: 'Your answers point mainly to early changes in the anchors of your face. LVL 1 supports the ligaments for a subtle, fresh result.' },
+  2: { title: 'Likely level 2', text: 'Your answers suggest your anchors have weakened, some support underneath has been lost, and your skin has lost some tension. LVL 2 anchors, restores and tightens.' },
+  3: { title: 'Likely level 3', text: 'Your answers suggest changes in all layers, including tissue that has moved down. LVL 3 works through every layer in stages, ending with repositioning for a natural lift.' },
 };
 // The package a level belongs to, for the patient's result: "LVL 3 \u00b7 Couture". No prices here: they are the clinic's (plan_packages, staff only).
 export const levelName = (level) => (level === 0 ? 'LVL 0' : PACKAGES[level] ? `LVL ${level} \u00b7 ${PACKAGES[level].pkg}` : '');
@@ -153,18 +139,18 @@ const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUI
 const stamp = (now) => { const d = new Date(now ?? Date.now()); return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString(); };
 export const LIMITS = { name: 80, email: 120, phone: 30, concern: 400, notes: 2000, by: 80 };
 export function makeRecord({ contact, clinic, concern, answers, safety, photos, now, id, accountId } = {}) {
-  const r = read(answers), when = stamp(now);
-  const signs = Object.fromEntries(r.layers.flatMap((l) => l.rows.map((x) => [x.id, x.value])));
-  const clean = { focus: null, prior: [], weight: null, signs };
+  const when = stamp(now), sign = (v) => ([0, 1, 2, 3, 'unsure'].includes(v) ? v : null);
+  const clean = { v: VERSION, focus: null, prior: [], weight: null, signs: Object.fromEntries(checkIds.map((k) => [k, sign(answers?.signs?.[k])])) };
   if (['shape', 'surface', 'both', 'none'].includes(answers?.focus)) clean.focus = answers.focus;
   if (['same', 'lost', 'gained'].includes(answers?.weight)) clean.weight = answers.weight;
   clean.prior = pick(answers?.prior, ['filler', 'threads', 'surgery', 'relax']);
   if (AGES.includes(answers?.age)) clean.age = answers.age;
+  const r = readNew(clean);
   return {
     v: 1, id: text(id, 64) || newId(), accountId: text(accountId, 64), created: when, updated: when, status: 'new', // accountId: whose it is
     contact: { name: text(contact?.name, LIMITS.name), email: text(contact?.email, LIMITS.email), phone: text(contact?.phone, LIMITS.phone) },
     clinic: clinics.some((c) => c.id === clinic) ? clinic : '', concern: text(concern, LIMITS.concern),
-    answers: clean, likely: likelyLevel(r), code: r.code, safety: pick(safety, safetyIds), photos: pick(photos, viewIds),
+    answers: clean, likely: r.likely, code: r.code, safety: pick(safety, safetyIds), photos: pick(photos, viewIds),
     review: { grades: {}, flags: [], level: null, notes: '', by: '', share: false }, booking: null,
   };
 }

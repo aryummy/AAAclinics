@@ -1,34 +1,23 @@
 ---
-// The LVL app, patient side. One idea per screen: splash, three intro cards, an account, home, the check-in (photos, about you, the nine
-// mirror checks one at a time, safety, review), the result, and the account screen.
-// The questions and their scoring are the self-check's own (data/selfcheck.js). The screens are run by scripts/app/patient.js; the camera by scripts/app/camera.js.
+// The LVL app, patient side. One idea per screen: splash, three intro cards, an account, home, the check-in (photos, the clinic's
+// ten questions one at a time, safety), the result, the likely plan, booking (which sends it all), and the account screen.
+// The questions and their scoring are in data/lvl-check.js, the likely plan in data/plan-idea.js. The screens are run by scripts/app/patient.js; the camera by scripts/app/camera.js.
 // A check-in goes to the clinic's online storage (scripts/app/store.js). Not in the navigation, not in the sitemap, and marked noindex.
 import Base from '../../layouts/Base.astro';
 import AppHead from '../../components/app/AppHead.astro';
 import AppBar from '../../components/app/AppBar.astro';
 import Logo from '../../components/Logo.astro';
-import CheckFace from '../../components/CheckFace.astro';
+import CheckGuide from '../../components/app/CheckGuide.astro';
 import IntroArt from '../../components/app/IntroArt.astro';
 import '../../styles/app-patient.css';
 import { layers } from '../../data/lvl.js';
 import { clinics } from '../../data/site.js';
-import { about, care, checks, steps, unsure } from '../../data/selfcheck.js';
+import { AGE_Q, checks, skipLabel, total } from '../../data/lvl-check.js';
+import { IDEA_NOTE, PLAN_SLUGS } from '../../data/plan-idea.js';
+import { products } from '../../data/products.js';
+import { treatments } from '../../data/treatments.js';
 import { AGES, LIKELY_NOTE, LIMITS, PRIVACY_URL, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
 
-const layerOf = (c) => layers.find((l) => l.id === c.layer);
-const group = (id) => about.find((g) => g.id === id);
-// One line for each check. The full instruction (data/selfcheck.js) opens from "How to check".
-const brief = {
-  's-jaw': 'Sit upright at a mirror. Follow the edge of your jaw from ear to chin.',
-  's-down': 'Hold a mirror flat at waist height and look down into it.',
-  's-back': 'Lie back with a mirror above your face. Compare with sitting upright.',
-  'v-temple': 'Look straight on, beside the outer end of each eyebrow.',
-  'v-eye': 'Face the light. Look for a groove from the inner corner of the eye toward the cheek.',
-  'v-cheek': 'Look at the cheek below the eye. Compare with an older photo if you have one.',
-  'f-cheek': 'With a clean fingertip on the cheekbone, slide the skin gently up and back.',
-  'f-jaw': 'With a clean fingertip in front of the earlobe, slide the skin gently up and back.',
-  'f-brow': 'With a clean fingertip, lift the outer end of one eyebrow a few millimetres.',
-};
 const face = 'M50 9c19 0 31 15 31 37 0 26-14 45-31 45S19 72 19 46C19 24 31 9 50 9z';
 const x = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
 // The marks of the three layers on the one face: ligaments at the sides, volume in the cheeks, lift up the middle.
@@ -39,8 +28,11 @@ const safetyShort = {
   preg: ['Pregnant or breastfeeding'], thin: ['Blood thinners', 'or I bleed or bruise easily'], hsv: ['Cold sores'], auto: ['Autoimmune condition', 'or I heal slowly'],
   perm: ['Permanent filler', 'in my face'], iso: ['Isotretinoin', 'now, or stopped under 6 months ago'], keloid: ['Keloids or raised scars'], infect: ['Infection or broken skin', 'on my face now'],
 };
+// How each photo sits in its frame in the likely plan, so the whole product shows: --r the frame's shape when the product is alone in its step,
+// --y which part of the photo's height shows, --z how far it moves in. Cut-out packs need none of this.
+const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.5;--y:55%', microneedling: '--r:1.25;--y:51%' };
 ---
-<Base title="LVL check-in" desc="The AAA Clinics check-in: four guided photos and nine mirror checks, sent to the clinic." noindex touchIcon="/app/icons/apple-touch-icon.png">
+<Base title="LVL check-in" desc="The AAA Clinics check-in: a guided face scan and a few quick questions, sent to the clinic." noindex touchIcon="/app/icons/apple-touch-icon.png">
   <Fragment slot="head"><AppHead /></Fragment>
   <div class="app-shell pt" id="pt">
     <AppBar side="patient" title="" account />
@@ -178,16 +170,22 @@ const safetyShort = {
                 <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
               </svg></div>
               <p class="app-eyebrow">Before your visit</p>
-              <h2 class="app-hero-title">Send the clinic a first look.</h2>
-              <p class="app-sub">A face scan from six angles and nine quick checks. About five minutes.</p>
+              <h2 class="app-hero-title">Find your likely LVL level.</h2>
+              <p class="app-sub">A face scan from six angles, then ten quick questions. Book your consultation and the clinic gets it all.</p>
               <div class="app-row"><button class="app-btn fit" type="button" data-act="start">Start check-in</button></div>
             </div>
             <div class="app-hero" data-h="going" hidden>
               <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow">In progress</p><h2 class="app-hero-title">Pick up where you left off.</h2></div><div class="app-ring l" data-h="ring"></div></div>
               <div class="app-row"><button class="app-btn fit" type="button" data-act="continue">Continue</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
             </div>
+            <div class="app-hero" data-h="ready" hidden>
+              <p class="app-eyebrow">Not sent yet</p>
+              <h2 class="app-hero-title">Your likely level is ready.</h2>
+              <p class="app-sub" data-h="ready-sub"></p>
+              <div class="app-row flow"><button class="app-btn fit" type="button" data-nav="book" data-h="ready-book">Book your consultation</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
+            </div>
             <div class="app-hero light" data-h="sent" hidden>
-              <p class="app-eyebrow">Sent</p>
+              <p class="app-eyebrow">With the clinic</p>
               <h2 class="app-hero-title" data-h="sent-title">The clinic has it.</h2>
               <p class="app-sub pt-wide-only" data-h="sent-sub"></p>
               <ol class="app-timeline pt-narrow-only" data-h="timeline"></ol>
@@ -237,54 +235,30 @@ const safetyShort = {
         </div>
       </section>
 
-      <!-- 5b. About you: four short screens. The question on the left and the answers on the right on a tablet, like the checks. -->
-      <section class="app-screen wide center pt-auto" data-screen="age" data-title="About you" aria-labelledby="pt-h-age" hidden>
+      <!-- 5b. The clinic's ten questions, one per screen: a real person showing what to do, the question, one line, the answers. A tap on an answer
+           moves on by itself. The count is in the top bar (data-title), so the screen itself holds one idea. -->
+      <section class="app-screen wide center pt-auto" data-screen="age" data-title={`Question 1 of ${total}`} aria-labelledby="pt-h-age" hidden>
         <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-age" tabindex="-1">How old are you?</h1><p class="app-sub">The clinic plans differently at different ages.</p></header>
+          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-age" tabindex="-1">{AGE_Q}</h1></header>
           <div class="app-options app-stagger" role="radiogroup" aria-labelledby="pt-h-age">{AGES.map((v) => <label class="app-option"><input type="radio" name="age" value={v} /><span class="app-option-box"><strong>{v}</strong></span></label>)}</div>
         </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
+        <div class="app-actions" hidden><button class="app-btn" type="button" data-act="next">Next</button></div>
       </section>
-      <section class="app-screen wide center pt-auto" data-screen="focus" data-title="About you" aria-labelledby="pt-h-focus" hidden>
-        <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-focus" tabindex="-1">{group('focus').q}</h1></header>
-          <div class="app-options app-stagger" role="radiogroup" aria-labelledby="pt-h-focus">{group('focus').options.map(([v, t, d]) => <label class="app-option"><input type="radio" name="focus" value={v} /><span class="app-option-box"><strong>{t}</strong>{d && <small>{d}</small>}</span></label>)}</div>
-        </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
-      </section>
-      <section class="app-screen wide center" data-screen="prior" data-title="About you" aria-labelledby="pt-h-prior" hidden>
-        <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-prior" tabindex="-1">{group('prior').q}</h1><p class="app-sub">Tick any that apply.</p></header>
-          <fieldset><legend class="sr">{group('prior').q}</legend><div class="app-ticks">{group('prior').options.map(([v, t]) => <label class="app-tick"><input type="checkbox" name="prior" value={v} /><span>{t}</span></label>)}</div></fieldset>
-        </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
-      </section>
-      <section class="app-screen wide center pt-auto" data-screen="weight" data-title="About you" aria-labelledby="pt-h-weight" hidden>
-        <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger"><h1 class="app-title" id="pt-h-weight" tabindex="-1">{group('weight').q}</h1></header>
-          <div class="app-options app-stagger" role="radiogroup" aria-labelledby="pt-h-weight">{group('weight').options.map(([v, t]) => <label class="app-option"><input type="radio" name="weight" value={v} /><span class="app-option-box"><strong>{t}</strong></span></label>)}</div>
-        </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
-      </section>
-
-      <!-- 5c. The nine checks, one per screen: the drawing, the question, one line, the answers. A tap on an answer moves on by itself.
-           The layer and the count are in the top bar (data-title), so the screen itself holds one idea. -->
-      {checks.map((c, i) => { const l = layerOf(c); return (
-        <section class="app-screen wide center pt-auto pt-q" data-screen={c.id} data-layer={l.id} data-title={`${l.name} \u00b7 ${i + 1} of ${checks.length}`} aria-labelledby={`pt-h-${c.id}`} hidden>
+      {checks.map((c, i) => (
+        <section class:list={['app-screen wide center pt-auto pt-q', { long: c.q.length > 70, touch: c.touch }]} data-screen={c.id} data-title={`Question ${i + 2} of ${total}`} aria-labelledby={`pt-h-${c.id}`} hidden>
           <div class="app-body"><div class="app-split">
             <div class="app-stack app-stagger pt-q-head">
-              <div class="pt-face"><CheckFace show={c.id} /></div>
-              <h1 class="app-title" id={`pt-h-${c.id}`} tabindex="-1"><span class="sr">{l.name}, check {i + 1} of {checks.length}. </span>{c.q}</h1>
-              <p class="app-sub pt-brief"><span id={`pt-how-${c.id}`}>{brief[c.id]}</span> <button class="app-link" type="button" data-act="how" data-how={c.how} data-care={c.touch ? care : ''} data-name={c.name}>How to check</button></p>
+              <CheckGuide id={c.id} />
+              <h1 class="app-title" id={`pt-h-${c.id}`} tabindex="-1">{c.q}</h1>
+              <p class="app-sub pt-brief" id={`pt-how-${c.id}`}>{c.look}</p>
             </div>
             <div class="app-options app-stagger" role="radiogroup" aria-labelledby={`pt-h-${c.id}`} aria-describedby={`pt-how-${c.id}`}>
-              {steps.map((s, v) => <label class="app-option"><input type="radio" name={c.id} value={v} /><span class="app-option-box"><strong>{s}</strong><small>{c.opts[v]}</small></span></label>)}
-              <label class="app-option quiet"><input type="radio" name={c.id} value="unsure" /><span class="app-option-box"><strong>{unsure.label}</strong></span></label>
-              {c.touch && <p class="app-fine app-center pt-care">Had filler, threads or surgery here in the last month? Choose Not sure.</p>}
+              {c.opts.map((t, v) => <label class="app-option"><input type="radio" name={c.id} value={v} /><span class="app-option-box"><strong>{t}</strong></span></label>)}
+              {c.touch && <label class="app-option quiet"><input type="radio" name={c.id} value="unsure" /><span class="app-option-box"><strong>{skipLabel}</strong><small>Filler, threads or surgery last month</small></span></label>}
             </div>
           </div></div>
           <div class="app-actions" hidden><button class="app-btn" type="button" data-act="next">Next</button></div>
-        </section>); })}
+        </section>))}
 
       <!-- 5d. Safety: "None of these" first, then eight short cards -->
       <section class="app-screen wide center" data-screen="safety" data-title="Safety" aria-labelledby="pt-h-safety" hidden>
@@ -298,25 +272,22 @@ const safetyShort = {
         <div class="app-actions"><button class="app-btn" type="button" data-act="next">Next</button></div>
       </section>
 
-      <!-- 5e. Review and send -->
-      <section class="app-screen wide center" data-screen="review" data-title="Review" aria-labelledby="pt-h-review" hidden>
+      <!-- 5e. What the clinic will get, opened from the booking screen. Not a step: nothing has been sent yet, and every part can still be changed. -->
+      <section class="app-screen wide center" data-screen="review" data-title="Your check-in" aria-labelledby="pt-h-review" hidden>
         <div class="app-body"><div class="app-split">
-          <div class="app-stack loose app-stagger"><header class="app-stack tight"><h1 class="app-title" id="pt-h-review" tabindex="-1">Ready to send?</h1><p class="app-sub">The clinic gets your photos and answers.</p></header>
+          <div class="app-stack loose app-stagger"><header class="app-stack tight"><h1 class="app-title" id="pt-h-review" tabindex="-1">What the clinic gets.</h1><p class="app-sub">It goes with your booking. Tap a part to change it.</p></header>
             <div class="app-thumbs l pt-left" data-r="photos" role="group" aria-label="Your photos"></div></div>
-          <div class="app-stack app-stagger">
-            <div class="app-list">
-              <button class="app-list-row tap" type="button" data-edit="photos"><span class="k">Photos</span><span data-r="n-photos"></span></button>
-              <button class="app-list-row tap" type="button" data-edit="about"><span class="k">About you</span><span data-r="n-about"></span></button>
-              <button class="app-list-row tap" type="button" data-edit="checks"><span class="k">Checks</span><span data-r="n-checks"></span></button>
-              <button class="app-list-row tap" type="button" data-edit="safety"><span class="k">Safety</span><span data-r="n-safety"></span></button>
-            </div>
-            <div class="app-field area"><textarea id="pt-concern" name="concern" placeholder=" " maxlength={LIMITS.concern} rows="3"></textarea><label for="pt-concern">A note for the clinic (optional)</label></div>
+          <div class="app-list app-stagger">
+            <button class="app-list-row tap" type="button" data-edit="photos"><span class="k">Photos</span><span data-r="n-photos"></span></button>
+            <button class="app-list-row tap" type="button" data-edit="checks"><span class="k">Questions</span><span data-r="n-checks"></span></button>
+            <button class="app-list-row tap" type="button" data-edit="safety"><span class="k">Safety</span><span data-r="n-safety"></span></button>
+            <button class="app-list-row tap" type="button" data-nav="result"><span class="k">Likely level</span><span data-r="n-level"></span></button>
           </div>
         </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-act="next" data-r="send">Send to the clinic</button></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-nav="book" data-dir="back">Back to booking</button></div>
       </section>
 
-      <!-- 6. Sent: the rings fill and the number counts in, then the words arrive (patient.js stages it). One line says where it is now;
+      <!-- 6. The result: the rings fill and the number counts in, then the words arrive (patient.js stages it). One line says where it is now;
            the full timeline is on Home. This is the second and last place that says it is not a diagnosis. -->
       <section class="app-screen wide center" data-screen="result" aria-labelledby="pt-h-result" hidden>
         <div class="app-body"><div class="app-split even">
@@ -327,25 +298,44 @@ const safetyShort = {
             <p class="pt-status" data-s="status" aria-live="polite"></p>
           </div>
         </div></div>
-        <div class="app-actions"><button class="app-btn" type="button" data-nav="plan" data-s="plan-btn" hidden>See your plan</button><button class="app-btn" type="button" data-nav="book" data-s="book-btn">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back">Done</button></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-nav="plan" data-s="plan-btn" hidden>See your plan</button><button class="app-btn" type="button" data-nav="idea" data-s="idea-btn" hidden>See your likely plan</button><button class="app-btn" type="button" data-nav="book" data-s="book-btn">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-s="done-btn">Done</button></div>
       </section>
 
-      <!-- 6a. Booking: the clinic, a day in the next weeks (closed days faint), a free time. The database checks the time is open and nobody else has it. -->
+      <!-- 6b. The likely plan: what each step usually involves and which of the clinic's treatments it uses, in the clinic's own order. An idea from the answers (data/plan-idea.js), never a prescription. -->
+      <section class="app-screen wide center" data-screen="idea" data-title="Likely plan" aria-labelledby="pt-h-idea" hidden>
+        <div class="app-body"><div class="app-split">
+          <header class="app-stack tight app-stagger pt-idea-head"><p class="app-eyebrow">To be confirmed by the clinic</p><h1 class="app-title" id="pt-h-idea" tabindex="-1" data-i="title"></h1><p class="app-sub" data-i="over"></p></header>
+          <div class="app-stack app-stagger">
+            <ol class="pt-idea" data-i="steps"></ol>
+            {PLAN_SLUGS.map((slug) => { const t = treatments.find((x) => x.slug === slug), { cut } = products[slug]; return <template data-product={slug}><li><span class:list={['pt-pack', { cut }]} style={FRAME[slug]}><img src={`/img/products/${slug}.webp`} alt="" width={cut?.[0] || 1200} height={cut?.[1] || 1200} /></span><span><b>{t.name}</b><small>{t.line}</small></span></li></template>; })}
+            <div class="app-stack tight" data-i="notes" hidden></div>
+            <p class="app-fine">{IDEA_NOTE}</p>
+          </div>
+        </div></div>
+        <div class="app-actions"><button class="app-btn" type="button" data-nav="book" data-i="book">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-i="done">Done</button></div>
+      </section>
+
+      <!-- 6a. Booking: the clinic, a day in the next weeks (closed days faint), a free time. The database checks the time is open and nobody else has it.
+           The button also sends the check-in: nothing reaches the clinic before it. -->
       <section class="app-screen wide center" data-screen="book" data-title="Consultation" aria-labelledby="pt-h-book" hidden>
         <div class="app-body"><div class="app-split">
           <header class="app-stack app-stagger">
             <div class="app-stack tight"><h1 class="app-title" id="pt-h-book" tabindex="-1" data-k="h">Book your consultation.</h1><p class="app-sub" data-k="sub">Thirty minutes, in person, to confirm your level and plan.</p></div>
-            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine">The clinic will contact you to confirm this time.</p>
+            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine" data-k="with"></p>
               <div class="app-row flow"><button class="app-btn small" type="button" data-act="book-change">Change the time</button><button class="app-btn small ghost" type="button" data-act="book-cancel">Cancel</button></div></div>
           </header>
           <form class="app-stack app-stagger pt-book" data-k="form" novalidate>
             <div class="app-seg" role="radiogroup" aria-label="Clinic" data-k="clinics">{clinics.map((c) => <label><input type="radio" name="k-clinic" value={c.id} /><span>{c.city}</span></label>)}</div>
             <div class="app-stack tight"><div class="cl-week" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <span>{d}</span>)}</div><div class="cl-days" role="radiogroup" aria-label="Day" data-k="days"></div></div>
             <div class="cl-times" role="radiogroup" aria-label="Time" data-k="times"></div><p class="app-fine" data-k="pick">Choose a day to see its times.</p>
+            <div class="app-stack" data-k="sending" hidden>
+              <div class="app-field area"><textarea id="pt-concern" name="concern" placeholder=" " maxlength={LIMITS.concern} rows="2"></textarea><label for="pt-concern">A note for the clinic (optional)</label></div>
+              <p class="app-fine">Your photos, answers and likely level go to the clinic with this booking. <button class="app-link" type="button" data-nav="review">See what is sent</button></p>
+            </div>
             <p class="app-field-msg" role="alert" data-k="err"></p>
           </form>
         </div></div>
-        <div class="app-actions" data-k="actions"><button class="app-btn" type="button" data-act="book-send">Book this time</button></div>
+        <div class="app-actions" data-k="actions"><button class="app-btn" type="button" data-act="book-send" data-k="send">Book this time</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-k="leave" hidden>Done</button></div>
       </section>
 
       <!-- 6b. The plan the clinic shared: the same document as the clinic's plan PDF, and the PDF itself. -->
@@ -379,15 +369,6 @@ const safetyShort = {
     </div>
 
     <!-- Sheets -->
-    <dialog class="app-sheet" id="pt-how" aria-labelledby="pt-how-h">
-      <span class="app-sheet-grab" aria-hidden="true"></span>
-      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={x} /></svg></button>
-      <p class="app-eyebrow">How to check</p>
-      <h2 class="app-title s" id="pt-how-h" tabindex="-1" data-sheet-focus></h2>
-      <p class="app-sub" data-how-text></p>
-      <p class="app-note" data-how-care hidden></p>
-      <div class="app-sheet-actions"><button class="app-btn block" type="button" data-sheet-close>Got it</button></div>
-    </dialog>
     <dialog class="app-sheet" id="pt-ask" aria-labelledby="pt-ask-h">
       <span class="app-sheet-grab" aria-hidden="true"></span>
       <h2 class="app-title s" id="pt-ask-h" tabindex="-1" data-sheet-focus></h2>

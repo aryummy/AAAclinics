@@ -3,9 +3,26 @@
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const text64 = (s) => b64url(new TextEncoder().encode(s));
 
-// What the phone shows. It can be read on a locked screen, so it never says what the visit is for, when it is, or whose it is.
+// What the phone shows: what happened to the appointment, and its day, time and city. It can be read on a locked screen, so it never says what the
+// visit is for or whose it is. what: 'booked', 'changed' or 'cancelled', from the staff page. visit: the booking as the database has it now
+// ({ booking_clinic, booking_date, booking_time }, empty when there is none), or null when it could not be read. The database wins over `what`,
+// so a message never names a time that is no longer booked.
 export const TITLE = 'AAA Clinics';
-export const BODY = 'Your appointment was updated. Open the app to see it.';
+const CITY = { toronto: 'Toronto', vancouver: 'Vancouver' };
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function when(visit) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(visit?.booking_date || ''), t = /^(\d{2}):(\d{2})$/.exec(visit?.booking_time || '');
+  if (!d || !t) return '';
+  const day = new Date(Date.UTC(+d[1], +d[2] - 1, +d[3])), h = +t[1], city = CITY[visit.booking_clinic];
+  return `${DAYS[day.getUTCDay()]}, ${MONTHS[day.getUTCMonth()]} ${day.getUTCDate()} at ${h % 12 || 12}:${t[2]} ${h < 12 ? 'a.m.' : 'p.m.'}${city ? ` in ${city}` : ''}`;
+}
+export function words(what, visit) {
+  const at = when(visit);
+  if (at) return what === 'changed' ? `Your appointment was changed to ${at}.` : `Your appointment was booked for ${at}.`;
+  if (visit && !visit.booking_date) return 'Your appointment was cancelled by the clinic. Open the app to book a new time.';
+  return 'Your appointment was updated. Open the app to see it.';
+}
 
 // The signed pass Apple asks for with every notification (ES256). Apple takes one for up to an hour and wants it reused for at least 20 minutes.
 // pem is the text of the .p8 file Apple gave, with or without its header lines.
@@ -25,13 +42,13 @@ export function keyFor(sandbox, env) {
 }
 
 // One notification, ready for fetch(). A newer one about the same visit takes the place of the last one on the phone, and Apple stops trying after two days.
-export function message(device, id, token, now = Math.floor(Date.now() / 1000)) {
+export function message(device, id, token, body, now = Math.floor(Date.now() / 1000)) {
   return {
     url: `https://${device.sandbox ? 'api.sandbox.push.apple.com' : 'api.push.apple.com'}/3/device/${device.token}`,
     init: {
       method: 'POST',
       headers: { authorization: `bearer ${token}`, 'apns-topic': device.app, 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': String(now + 172800), 'apns-collapse-id': `visit-${id}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ aps: { alert: { title: TITLE, body: BODY }, sound: 'default' }, open: 'book' }),
+      body: JSON.stringify({ aps: { alert: { title: TITLE, body }, sound: 'default' }, open: 'book' }),
     },
   };
 }

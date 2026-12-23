@@ -9,7 +9,8 @@ import { loadDetector } from './scan.js';
 import { freeTimes } from './calendar.js';
 import { visitOver } from './patient-flow.js';
 import { clinics } from '../../data/site.js';
-import { read, about } from '../../data/selfcheck.js';
+import { about } from '../../data/selfcheck.js';
+import { readAnswers } from '../../data/lvl-check.js';
 import * as store from './clinic-store.js';
 import { bar } from './shell.js';
 import { go, stagger, ring, result, bindIndicator, tabs, openSheet, toast, calm, replay, shake, EASE, TIME } from './motion.js';
@@ -235,24 +236,25 @@ function drawHead() {
   const email = isPrivateEmail(c.email) ? el('div', { class: 'app-list-row' }, el('dt', { text: 'Email' }), el('dd', {}, el('span', { class: 'cl-mail', text: c.email }), el('small', { class: 'cl-mail-note', text: PRIVATE_EMAIL_NOTE }))) : pair('Email', c.email || 'Not given');
   $('[data-m="facts"]').replaceChildren(email, pair('Phone', c.phone || 'Not given'), pair('Clinic', cityOf(cur.clinic)), pair('Sent', fullText(cur.created)));
 }
-// What the patient told us: the three rings for their likely level, their words, their nine answers by layer, and the rest.
+// What the patient told us: the rings for their likely level, their words, their answers by layer, and the rest.
+// A check-in from before the longer set of questions still opens, with the nine checks it had (readAnswers).
 function drawResult() {
-  const r = read(cur.answers || {}), likely = likelyOf(cur);
-  result($('[data-p="result"]'), { layers: r.layers.map((l) => ({ id: l.id, level: l.level })), value: likely, caption: 'Likely level', words: 'Not enough to say',
+  const r = readAnswers(cur.answers || {}), likely = likelyOf(cur);
+  result($('[data-p="result"]'), { layers: r.layers.map((l) => ({ id: l.id, level: l.level, pct: l.pct })), value: likely, caption: 'Likely level', words: 'Not enough to say',
     label: `${likely === null ? 'Not enough to say' : `Likely level ${likely}`}. ${r.layers.map((l) => `${l.name}: ${l.word}`).join('. ')}.` });
 }
 function drawSaid(play = true) {
-  const a = cur.answers || {}, r = read(a);
+  const a = cur.answers || {}, r = readAnswers(a);
   if (play) drawResult();
   $('[data-p="key"]').replaceChildren(...r.layers.map((l) => el('li', { data: { layer: l.id } }, el('i'), l.name, el('b', { text: l.word }))));
   const concern = $('[data-p="concern"]'); concern.textContent = cur.concern || 'The patient left no message.'; concern.classList.toggle('none', !cur.concern);
   $('[data-p="layers"]').replaceChildren(...r.layers.map((l) => el('section', { data: { layer: l.id } },
-    el('h3', null, el('i'), l.name, el('small', { text: l.word })),
+    el('h3', null, el('i'), l.name, el('small', { text: Number.isInteger(l.pct) ? `${l.word}, ${l.pct}%` : l.word })),
     el('div', { class: 'app-list' }, l.rows.map((x) => el('div', { class: 'app-list-row' }, el('span', { text: x.name }), el('b', { class: x.value === 0 || x.value === 'unsure' ? 'zero' : '', text: x.label })))))));
   const opt = (id, v) => about.find((g) => g.id === id)?.options.find((o) => o[0] === v)?.[1] || 'Not answered';
   const prior = (Array.isArray(a.prior) ? a.prior : []).map((p) => opt('prior', p)), told = SAFETY.filter(([id]) => (cur.safety || []).includes(id)).map((s) => s[1]);
   const pair = (t, d) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { text: d }));
-  $('[data-p="facts"]').replaceChildren(pair('Notices most', opt('focus', a.focus)), pair('Had before', prior.length ? prior.join('\n') : 'Nothing listed'), pair('Weight', opt('weight', a.weight)), pair('Safety', told.length ? told.join('\n') : 'None ticked'));
+  $('[data-p="facts"]').replaceChildren(...r.extra.map((x) => pair(x.name, x.label)), ...(a.focus ? [pair('Notices most', opt('focus', a.focus))] : []), ...(prior.length ? [pair('Had before', prior.join('\n'))] : []), ...(a.weight ? [pair('Weight', opt('weight', a.weight))] : []), pair('Safety', told.length ? told.join('\n') : 'None ticked'));
 }
 // The photos: one large, four small. A tap on the large one opens it larger still.
 const zoom = $('[data-z="box"]');
@@ -407,8 +409,8 @@ function drawOverview() {
   const told = SAFETY.filter(([id]) => (cur.safety || []).includes(id)).map((s) => s[1]), b = cur.booking && dateOf(cur.booking.date) ? cur.booking : null;
   const plan = cleanPlan(rv.plan), planWords = !saved ? 'Not started' : rv.share ? 'Shared with the patient' : Object.values(plan.tx).some((x) => x.length) || plan.am.length ? 'Saved, not shared' : 'Not started';
   const pair = (t, d, warn = false) => el('div', { class: 'app-list-row' }, el('dt', { text: t }), el('dd', { class: warn ? 'cl-warn' : '', text: d }));
-  $('[data-o="facts"]').replaceChildren(pair('Age group', a.age || 'Not given'), pair('Notices most', opt('focus', a.focus)), pair('Safety', told.length ? told.join('\n') : 'None ticked', told.length > 0),
-    pair('Consultation', b ? `${bookingText(b)}, ${cityOf(b.clinic)}${b.by === 'patient' ? ' (booked by the patient)' : ''}` : 'Not booked'), pair('Plan', planWords), pair('Scan', `${have().length} of ${VIEWS.length} angles`));
+  $('[data-o="facts"]').replaceChildren(pair('Age group', a.age || 'Not given'), ...(a.focus ? [pair('Notices most', opt('focus', a.focus))] : []), pair('Safety', told.length ? told.join('\n') : 'None ticked', told.length > 0),
+    pair('Consultation', b ? `${bookingText(b)}, ${cityOf(b.clinic)}${b.by === 'patient' ? ' (booked by the patient)' : ''}` : 'Not booked'), pair('Plan', planWords), ...(saved && likely !== null ? [pair('App\u2019s estimate', `LVL ${likely}${likely === rv.level ? ', the same level' : ''}`)] : []), pair('Scan', `${have().length} of ${VIEWS.length} angles`));
 }
 
 // THE PLAN. Its fields are part of the review form. While planAuto is on, they follow the grading (suggestPlan in data/plan.js).
@@ -550,16 +552,16 @@ function drawTold() {
   const note = $('[data-b="told"]'), word = told && told.id === cur?.id ? told.word : '';
   note.hidden = !word; note.textContent = word ? TOLD[word] || TOLD.failed : ''; note.classList.toggle('good', word === 'sent');
 }
-async function tell(id) {
+async function tell(id, what) {
   const mineNow = told = { id, word: 'wait' }; drawTold();
-  const r = await store.tellPatient(id); if (told !== mineNow) return; // a later change has its own answer
+  const r = await store.tellPatient(id, what); if (told !== mineNow) return; // a later change has its own answer
   told.word = r.sent ? 'sent' : r.reason; drawTold();
 }
 async function writeBooking(booking) {
-  mine = true;
+  mine = true; const had = cur.booking, same = had && booking && ['clinic', 'date', 'time'].every((x) => had[x] === booking[x]);
   try {
     cur = await store.saveBooking(cur.id, booking);
-    changing = false; realCache.clear(); clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); tell(cur.id); return true;
+    changing = false; realCache.clear(); clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); tell(cur.id, !booking ? 'cancelled' : had && !same ? 'changed' : 'booked'); return true;
   } catch (e) {
     if (e?.kind !== 'slot') { oops(e); return false; }
     realCache.clear(); await refreshTimes(); $('[data-b="err"]').textContent = e.message; return false; // someone took it since the times were loaded

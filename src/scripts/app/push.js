@@ -1,4 +1,4 @@
-// NOTIFICATIONS ON THE IPHONE. "Your appointment was updated", when the clinic books, changes or cancels a visit (supabase/functions/notify-visit).
+// NOTIFICATIONS ON THE IPHONE. What happened to the appointment and its time, when the clinic books, changes or cancels a visit (supabase/functions/notify-visit).
 // Only inside the iPhone app, in a build that may use them (PushPlugin in ios/App/App/AppDelegate.swift). On the website everything here says 'none'.
 // Two yeses are needed: the person's here, kept on this device for the account that is signed in, and iOS's own. Signing out forgets both the
 // yes and the phone's address, so the next person on this phone is asked for themselves.

@@ -180,25 +180,19 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
   .pt [data-screen='home'] .app-hero { padding: 36px; gap: var(--a4); }
 }
 
-/* A check: the drawing, the question, one line. The layer and the count are in the top bar. */
+/* A question: the guide, the question, one line. The count is in the top bar. */
+.pt-guide { flex: none; width: min(320px, 34svh); aspect-ratio: 1; overflow: hidden; border-radius: 28px; background: #ecdcc5; box-shadow: 0 0 0 1px rgb(143 108 69 / .18), 0 14px 34px -18px rgb(74 48 22 / .45); isolation: isolate; }
+.pt-guide video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .pt-q-head { align-items: center; gap: var(--a3); text-align: center; }
 .pt-brief { font-size: 1rem; }
-.pt-brief .app-link { display: inline-block; min-height: 0; padding-block: 14px; margin-block: -14px; font-size: inherit; line-height: inherit; white-space: nowrap; } /* a link in the sentence: the padding keeps the touch target tall, and the margin stops it moving the line */
 .pt-q .app-option.quiet .app-option-box { min-height: 52px; }
 @media (max-width: 899px) { .pt-q .app-body { padding-top: var(--a3); padding-bottom: max(var(--a4), calc(var(--safe-b) + 6px)); justify-content: flex-start; } .pt-q .app-split { gap: var(--a4); } .pt-q-head { gap: var(--a2); }
   .pt-q .app-option-box { min-height: 62px; padding-block: 10px 11px; } .pt-q .app-options { gap: 8px; } }
-@media (max-width: 599px) and (max-height: 760px) { .pt-q .app-option-box { min-height: 60px; padding-block: 9px 10px; } .pt-q .pt-face { width: 84px; } .pt-q .app-title { font-size: 1.8rem; } }
-@media (min-width: 900px) { .pt-q-head { align-items: flex-start; gap: var(--a4); text-align: left; } .pt-q .pt-face { width: min(208px, 25svh); margin-bottom: var(--a2); } .pt-brief { font-size: 1.0625rem; } }
-
-/* The face drawing from the self-check (components/CheckFace.astro): where to look, in the layer's own mark. The mark breathes; the face does not move. */
-.pt-face { flex: none; display: grid; place-items: center; width: 112px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fbf3e6, #ecdcc5 78%); box-shadow: 0 0 0 1px rgb(143 108 69 / .2); }
-.pt .cface { width: 74%; height: auto; overflow: visible; }
-.pt .cface .skin path { stroke: var(--fg); stroke-width: 1.4; opacity: .7; } .pt .cface .skin .faint { opacity: .28; }
-.pt .cface .mk { stroke: var(--k); color: var(--k); stroke-width: 2; animation: pt-breathe 1.9s var(--e-in-out) .7s infinite alternate; }
-.pt .cface .l { --k: #416372; } .pt .cface .v { --k: #8f6c45; } .pt .cface .i { --k: var(--fg); }
-.pt .cface .dot { fill: currentColor; stroke: none; } .pt .cface .ring { fill: #f6ead9; stroke-width: 1.6; }
-.pt .cface .wash { fill: currentColor; fill-opacity: .2; stroke-dasharray: 2.2 3.2; stroke-width: 1.4; } .pt .cface .dots { stroke-dasharray: 1.5 4; } .pt .cface .ghost { opacity: .5; stroke-dasharray: 2.5 3.5; } .pt .cface .bold { stroke-width: 2.4; }
-@keyframes pt-breathe { from { opacity: 1; } to { opacity: .42; } }
+@media (max-width: 599px) and (max-height: 760px) { .pt-q .app-option-box { min-height: 54px; padding-block: 6px 7px; } .pt-guide { width: 132px; } .pt-q .app-title { font-size: 1.6rem; } }
+@media (max-width: 599px) and (min-height: 761px) { .pt-guide { width: min(56vw, 25.5svh); } .pt-q.long .pt-guide { width: min(50vw, 21svh); } .pt-q.long .app-title { font-size: 1.6rem; } .pt-q:not(.long, .touch) .app-title { font-size: 1.9rem; } }
+@media (max-width: 599px) and (max-height: 760px) { .pt-q.touch .pt-guide { width: 128px; border-radius: 24px; } .pt-q.touch .app-title { font-size: 1.4rem; } .pt-q.touch .app-option-box { min-height: 48px; } .pt-q.touch.long .pt-guide { width: 104px; } .pt-q.touch.long .pt-brief { font-size: .92rem; } .pt-q.touch .app-options { gap: 6px; } }
+@media (max-width: 599px) and (min-height: 761px) { .pt-q.touch .pt-guide { width: min(54vw, 24svh); } .pt-q.touch.long .pt-guide { width: min(44vw, 19.8svh); } .pt-q.touch .app-title { font-size: 1.6rem; } .pt-q.touch .app-option-box { min-height: 56px; } .pt-q .app-title { text-wrap: balance; } }
+@media (min-width: 900px) { .pt-q-head { align-items: flex-start; gap: var(--a4); text-align: left; } .pt-guide { width: min(380px, 46svh); margin-bottom: var(--a2); } .pt-brief { font-size: 1.0625rem; } .pt-q.long .app-title { font-size: 2.1rem; } .pt-q.long .pt-guide { width: min(360px, 42svh); } }
 
 /* Safety: "None of these", then eight small cards, two across. */
 .pt-flags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a2); width: 100%; }
@@ -225,8 +219,21 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 .pt-reveal .app-result { width: min(100%, 244px, 33svh); }
 .pt-key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--a1) var(--a5); width: auto; }
 .pt-key li { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 7px; min-height: 0; font-size: .86rem; line-height: 1.3; }
+@media (max-width: 599px) { .pt-key:has(li:nth-child(4)) { display: grid; grid-template-columns: auto auto; gap: 6px 40px; } .pt-key:has(li:nth-child(4)) li { justify-content: start; } }
 .pt-key li span { font-weight: 600; } .pt-key li b { grid-column: 2; margin: 0; font-weight: 400; text-align: left; }
 .pt-words { align-items: center; gap: var(--a4); text-align: center; }
+@media (min-width: 900px) { .pt .app-screen.wide.center[data-screen='idea'] .app-split { align-items: start; } .pt-idea-head { position: sticky; top: calc(var(--app-bar, 88px) + var(--a5)); } }
+/* The likely plan: one card per step, in the clinic's order. */
+.pt-idea { display: grid; gap: var(--a3); margin: 0; padding: 0; list-style: none; } .pt-idea > li { display: grid; gap: 6px; padding: 18px 20px 19px; }
+.pt-idea-top { display: flex; align-items: center; gap: 10px; } .pt-idea-top i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); } .pt-idea-top strong { font-size: 1.12rem; font-weight: 640; } .pt-idea-top .app-chip { margin-left: auto; }
+.pt-idea-use { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 8px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--line); } .pt-idea-use li { display: grid; align-content: start; gap: 10px; }
+/* The product in a smooth-cornered frame, whole: wide when it is alone in its step, two side by side when there are two. */
+.pt-pack { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1.25; overflow: hidden; border-radius: 20px; background: radial-gradient(circle at 34% 26%, #f3e7d5, #dfc7a7 74%, #d6bb98); }
+.pt-idea-use li:only-child { grid-column: 1 / -1; } .pt-idea-use li:only-child .pt-pack { aspect-ratio: var(--r, 1.9); }
+.pt-pack img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--y, 50%); transform: scale(var(--z, 1)); } .pt-pack.cut img { inset: 11%; width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 5px 7px rgb(74 48 22 / .32)); }
+.pt-idea-use b { display: block; font-size: 1.05rem; font-weight: 640; } .pt-idea-use small { display: block; margin-top: 2px; font-size: .9rem; line-height: 1.35; color: var(--fg-2); }
+@media (min-width: 600px) { .pt-idea-use { grid-template-columns: 1fr; } .pt-idea-use li { grid-template-columns: 200px 1fr; align-content: center; align-items: center; gap: 20px; } .pt-idea-use li:only-child .pt-pack { aspect-ratio: 1.45; } .pt-pack { aspect-ratio: 1.45; } .pt-pack[style*='1.25'] { aspect-ratio: 1.25; } .pt-idea-use li:only-child .pt-pack[style*='1.25'] { aspect-ratio: 1.25; } }
+.pt-idea p { margin: 0; line-height: 1.4; } .pt-idea-where { font-size: .9rem; color: var(--fg-2); }
 .pt-status { display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px 9px; border-radius: 18px; background: var(--app-teal-soft); color: #33525f; font-size: .9rem; font-weight: 600; line-height: 1.3; text-align: left; }
 .pt-status::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } .pt-status:empty { display: none; }
 @media (max-width: 899px) { .pt [data-screen='result'] .app-body { justify-content: flex-start; padding-top: var(--a3); padding-bottom: var(--a2); } .pt [data-screen='result'] .app-split { gap: var(--a4); } .pt-words { gap: var(--a3); } .pt-reveal .app-result { width: min(100%, 228px, 30svh); } }
@@ -323,8 +330,8 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 @keyframes pt-tick { 0%, 12%, 100% { transform: scale(1); } 6% { transform: scale(1.6); } }
 @keyframes pt-flash { from { opacity: .55; } to { opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) { .pt .cface .mk, .pt-cam [data-c='still'], .pt-cam .app-cam-oval, .pt-cam .app-cam-advice.swap, .pt-cue svg, .pt-scan-mark .t, .pt-scan-h, .pt-scan-tips li, .pt-scan-fine, .pt-cam [data-act='cam-on'], .pt-cam .pt-scan-thumbs .app-thumb img { animation: none; } .pt-scan-mark .o { animation: none; stroke-dashoffset: 0; } .pt-cam .app-cam-view[aria-busy='true']::after { animation: none; opacity: .6; } .pt .app-top { transition: none; } }
-@media (forced-colors: active) { .pt-face, .pt-flags .app-tick > span { border: 1px solid; } }
+@media (prefers-reduced-motion: reduce) { .pt-cam [data-c='still'], .pt-cam .app-cam-oval, .pt-cam .app-cam-advice.swap, .pt-cue svg, .pt-scan-mark .t, .pt-scan-h, .pt-scan-tips li, .pt-scan-fine, .pt-cam [data-act='cam-on'], .pt-cam .pt-scan-thumbs .app-thumb img { animation: none; } .pt-scan-mark .o { animation: none; stroke-dashoffset: 0; } .pt-cam .app-cam-view[aria-busy='true']::after { animation: none; opacity: .6; } .pt .app-top { transition: none; } }
+@media (forced-colors: active) { .pt-guide, .pt-flags .app-tick > span { border: 1px solid; } }
 @media print { .pt-cam, .pt .app-actions { display: none !important; } }
 
 /* Booking and the plan */
@@ -340,3 +347,4 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 .pt-or::before, .pt-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 /* Under the phone field on One more step, only when the email is hidden with Apple. */
 .pt-f-hint { margin: calc(var(--a2) * -1) 2px 0; color: var(--fg-2); font-size: .88rem; line-height: 1.4; }
+.pt [data-screen='book'] [data-k='leave'] { align-self: center; margin-inline: auto; }

@@ -1,16 +1,16 @@
 // The LVL app, patient side: the order of the check-in, the saved progress and the words for a record's status.
 // Plain data and pure functions, no page and no browser, so it is tested on its own: node tests/patient.test.mjs
-// The questions and their scoring stay in data/selfcheck.js and data/app.js; nothing here changes a rule.
-import { about, checks } from '../../data/selfcheck.js';
+// The questions and their scoring stay in data/lvl-check.js and data/app.js; nothing here changes a rule.
+import { checkIds } from '../../data/lvl-check.js';
 import { AGES, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
 import { clinics } from '../../data/site.js';
 
 const viewIds = VIEWS.map((v) => v.id);
-const checkIds = checks.map((c) => c.id);
 
-// The check-in, one screen each, in the order they are shown. Groups are what the review screen lets a person go back into.
-export const GROUPS = { photos: ['photos'], about: ['age', 'focus', 'prior', 'weight'], checks: checkIds, safety: ['safety'], review: ['review'] };
-export const STEPS = [...GROUPS.photos, ...GROUPS.about, ...GROUPS.checks, ...GROUPS.safety, ...GROUPS.review];
+// The check-in, one screen each, in the order they are shown: the scan, the clinic's ten questions (the age group is the first), safety. Then the
+// likely level, the likely plan and booking, which are not steps. Groups are what the review screen lets a person go back into.
+export const GROUPS = { photos: ['photos'], checks: ['age', ...checkIds], safety: ['safety'] };
+export const STEPS = [...GROUPS.photos, ...GROUPS.checks, ...GROUPS.safety];
 export const isStep = (id) => STEPS.includes(id);
 export const isCheck = (id) => checkIds.includes(id);
 export const groupOf = (id) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(id)) || null;
@@ -20,31 +20,32 @@ export const prevStep = (id) => { const i = STEPS.indexOf(id); return i > 0 ? ST
 export const fraction = (id) => { const i = STEPS.indexOf(id); return i < 0 ? 0 : (i + 1) / STEPS.length; };
 
 // THE SAVED PROGRESS (the draft). It belongs to one account; `id` becomes the record's id when it is sent, and names its photos until then.
-export const blankDraft = (id, accountId = '') => ({ v: 2, id, accountId, started: false, step: 'photos', view: 'front', concern: '', priorNone: false, safetyNone: false, answers: { age: null, focus: null, prior: [], weight: null, signs: Object.fromEntries(checkIds.map((c) => [c, null])) }, safety: [] });
+export const blankDraft = (id, accountId = '') => ({ v: 2, id, accountId, started: false, step: 'photos', view: 'front', concern: '', safetyNone: false, answers: { age: null, signs: Object.fromEntries(checkIds.map((c) => [c, null])) }, safety: [] });
 // What came back from storage is checked field by field, so a damaged draft can never break the page. A draft from another account is dropped.
 export function mendDraft(saved, accountId, freshId) {
   const b = blankDraft(freshId, accountId), s = saved;
   if (!s || typeof s !== 'object' || s.v !== 2 || s.accountId !== accountId) return b;
-  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : ''), sign = (v) => ([0, 1, 2, 'unsure'].includes(v) ? v : null);
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : ''), sign = (v) => ([0, 1, 2, 3, 'unsure'].includes(v) ? v : null);
   if (typeof s.id === 'string' && /^[\w-]{6,64}$/.test(s.id)) b.id = s.id;
   b.started = s.started === true;
   if (isStep(s.step)) b.step = s.step;
   if (viewIds.includes(s.view)) b.view = s.view;
-  b.concern = str(s.concern, 400); b.priorNone = s.priorNone === true;
-  const a = s.answers || {}, has = (g, v) => about.find((x) => x.id === g).options.some((o) => o[0] === v);
-  b.answers.age = AGES.includes(a.age) ? a.age : null; b.answers.focus = has('focus', a.focus) ? a.focus : null; b.answers.weight = has('weight', a.weight) ? a.weight : null;
-  b.answers.prior = (Array.isArray(a.prior) ? a.prior : []).filter((p) => p !== 'none' && has('prior', p));
-  if (b.answers.prior.length) b.priorNone = false;
+  b.concern = str(s.concern, 400);
+  const a = s.answers || {};
+  b.answers.age = AGES.includes(a.age) ? a.age : null;
   for (const c of checkIds) b.answers.signs[c] = sign(a.signs?.[c]);
   b.safety = (Array.isArray(s.safety) ? s.safety : []).filter((id) => SAFETY_PATIENT.some((x) => x[0] === id));
   b.safetyNone = s.safetyNone === true && !b.safety.length; // "None of these" never stands beside a tick
   return b;
 }
-export const answered = (d, id) => [0, 1, 2, 'unsure'].includes(d?.answers?.signs?.[id]);
-export const answeredCount = (d) => checkIds.filter((id) => answered(d, id)).length;
-export const firstUnanswered = (d) => checkIds.find((id) => !answered(d, id)) || null;
-// The share of the check-in that is done, 0 to 1, for the ring on the home screen: the six angles and the nine checks, each counted once.
-export const draftProgress = (d, photoCount = 0) => (Math.min(viewIds.length, Math.max(0, photoCount)) + answeredCount(d)) / (viewIds.length + checkIds.length);
+export const answered = (d, id) => (id === 'age' ? AGES.includes(d?.answers?.age) : [0, 1, 2, 3, 'unsure'].includes(d?.answers?.signs?.[id]));
+export const answeredCount = (d) => GROUPS.checks.filter((id) => answered(d, id)).length;
+export const firstUnanswered = (d) => GROUPS.checks.find((id) => !answered(d, id)) || null;
+export const safetyDone = (d) => d?.safety?.length > 0 || d?.safetyNone === true;
+// Everything is answered, so the likely level can be shown and the check-in can go with a booking. It is still only on this device.
+export const ready = (d) => d?.started === true && !firstUnanswered(d) && safetyDone(d);
+// The share of the check-in that is done, 0 to 1, for the ring on the home screen: the six angles and the questions, each counted once.
+export const draftProgress = (d, photoCount = 0) => (Math.min(viewIds.length, Math.max(0, photoCount)) + answeredCount(d)) / (viewIds.length + GROUPS.checks.length);
 
 // A RECORD'S STATUS, as the patient sees it. The clinic's level is shown only when the clinic chose to share it.
 export const dayWords = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -103,7 +104,7 @@ export function nextWords(rec, now = Date.now()) {
 }
 
 // A SECOND TAP. The main button sits in the same place on every screen, so the second tap of a double tap would land on the next screen's
-// button (Send, then Done: the result would never be seen). For a short time after a screen arrives its main buttons do nothing.
+// button (Book, then Done: the booking would never be seen). For a short time after a screen arrives its main buttons do nothing.
 // The result screen holds until its reveal has played (the rings, the number, then the words), so the result is always seen.
 // still: nothing is being revealed (reduce motion), so the short hold is enough there too.
 export const HOLD_MS = { result: 1700 };

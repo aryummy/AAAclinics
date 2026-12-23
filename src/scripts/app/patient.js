@@ -1,10 +1,13 @@
 // The LVL app, patient side. The page is pages/app/index.astro; one .app-screen shows at a time and this file moves between them.
-//   splash -> intro -> join (or signin) -> home -> photos, focus, prior, weight, the nine checks, safety, review -> result;  account from the avatar.
+//   splash -> intro -> join (or signin) -> home -> photos, the ten questions, safety -> result -> idea (the likely plan) -> book;  account from the avatar.
+// Nothing reaches the clinic before the booking: the check-in stays on this device until "Book and send to the clinic", which does both (sendBooking).
 // Each screen has a name (data-screen) that is also the address (#home, #review ...), so the browser's Back and the app's Back both work.
-// The questions and the scoring are the self-check's (data/selfcheck.js); the record and the likely level are in data/app.js; storage and the
+// The questions and the scoring are in data/lvl-check.js, the likely plan in data/plan-idea.js; the record is in data/app.js; storage and the
 // account are scripts/app/store.js; the order of the check-in and the saved progress are scripts/app/patient-flow.js.
 // Only store.js talks to the clinic's online storage. Everything a person typed reaches the page through textContent only, never as HTML.
-import { about, levelNames, noLevel, read } from '../../data/selfcheck.js';
+import { levelNames, noLevel } from '../../data/selfcheck.js';
+import { checkIds, readAnswers } from '../../data/lvl-check.js';
+import { planIdea } from '../../data/plan-idea.js';
 import { clinics } from '../../data/site.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { LIKELY_NOTE, LIKELY_WORDS, PACKAGES, SAFETY_PATIENT, VIEWS, firstName, initials, isPrivateEmail, looksLikePhone as looksLikePhoneText, makeRecord, levelName, phoneText } from '../../data/app.js';
@@ -12,7 +15,7 @@ import * as store from './store.js';
 import * as notices from './push.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
-import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, timeWords } from './patient-flow.js';
+import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, ready, safetyDone, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, timeWords } from './patient-flow.js';
 import { shrink, PHOTO_MESSAGE } from './photo.js';
 import { loadDetector, aim } from './scan.js';
 import { createCamera, hasCamera, CAMERA_WORDS } from './camera.js';
@@ -29,7 +32,7 @@ function run() {
   const PUBLIC = ['intro', 'join', 'signin', 'code', 'forgot', 'reset'];
   const viewIds = VIEWS.map((v) => v.id), viewOf = (id) => VIEWS.find((v) => v.id === id) || VIEWS[0];
   const storageNote = document.getElementById('pt-storage');
-  const stepInputs = $$('[data-screen] :is(input, textarea)').filter((n) => isStep(n.closest('[data-screen]').dataset.screen) && n.type !== 'file');
+  const stepInputs = $$('[data-screen] :is(input, textarea)').filter((n) => (isStep(n.closest('[data-screen]').dataset.screen) || n.name === 'concern') && n.type !== 'file');
 
   let acc = null, d = blankDraft(newId()); // who is signed in, the check-in in progress
   // The check-ins that were sent, newest first, and what to show of them (overview in patient-flow.js): rec is the newest, visit the one its booking is
@@ -45,6 +48,7 @@ function run() {
 
   const storageDown = (e) => { storageNote.textContent = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE; storageNote.hidden = false; };
   const save = () => { if (!acc) return; if (isStep(at)) d.step = at; store.draft.save(d); };
+  const isQuestion = (id) => id === 'age' || isCheck(id);
   const have = () => viewIds.filter((v) => mem.has(v) || stored.has(v));
   const ask = async (title, text, yes, no = 'Cancel', opener = null, danger = false) => {
     const sheet = document.getElementById('pt-ask');
@@ -55,21 +59,24 @@ function run() {
   // ---- the check-in's inputs and the draft
   const one = (name) => stepInputs.find((n) => n.name === name && n.checked)?.value ?? null, many = (name) => stepInputs.filter((n) => n.name === name && n.checked).map((n) => n.value);
   function pull() {
-    d.answers.age = one('age'); d.answers.focus = one('focus'); d.answers.weight = one('weight');
-    const prior = many('prior'); d.priorNone = prior.includes('none'); d.answers.prior = prior.filter((p) => p !== 'none');
-    for (const id of GROUPS.checks) { const v = one(id); d.answers.signs[id] = v === null ? null : v === 'unsure' ? 'unsure' : +v; }
+    d.answers.age = one('age');
+    for (const id of checkIds) { const v = one(id); d.answers.signs[id] = v === null ? null : v === 'unsure' ? 'unsure' : +v; }
     d.safety = many('safety'); d.safetyNone = !d.safety.length && stepInputs.some((n) => n.name === 'safety-none' && n.checked); d.concern = $('#pt-concern').value;
   }
   function push() {
     for (const n of stepInputs) {
       if (n.name === 'concern') n.value = d.concern;
-      else if (n.name === 'prior') n.checked = n.value === 'none' ? d.priorNone : d.answers.prior.includes(n.value);
       else if (n.name === 'safety') n.checked = d.safety.includes(n.value);
       else if (n.name === 'safety-none') n.checked = d.safetyNone && !d.safety.length;
-      else if (n.name === 'age' || n.name === 'focus' || n.name === 'weight') n.checked = d.answers[n.name] === n.value;
+      else if (n.name === 'age') n.checked = d.answers.age === n.value;
       else n.checked = String(d.answers.signs[n.name]) === n.value;
     }
   }
+
+  // The check-in that is finished but not sent, as the clinic would get it (null when there is none), and the one the result and the plan show:
+  // that one first, else the newest one sent.
+  const unsent = (clinic = acc?.clinic) => (acc && ready(d) ? makeRecord({ id: d.id, contact: { name: acc.name, email: acc.email, phone: acc.phone }, clinic, concern: d.concern, answers: d.answers, safety: d.safety, photos: have(), now: Date.now() }) : null);
+  const current = () => unsent() || rec;
 
   // ---- moving between screens
   // Which screen this person may see now. Anything else falls back to home (signed in) or the intro (signed out).
@@ -80,8 +87,10 @@ function run() {
     if (store.unfinished(acc)) return 'finish';
     if (PUBLIC.includes(id) || id === 'finish') return 'home';
     if (isStep(id) && !d.started) return 'home';
-    if ((id === 'result' || id === 'book') && !rec) return 'home';
+    if ((id === 'result' || id === 'book') && !current()) return 'home';
+    if (id === 'review' && !unsent()) return 'home';
     if (id === 'plan' && !planRec) return 'home';
+    if (id === 'idea' && !ideaNow()) return 'home';
     return id;
   }
   // Where the app's own Back goes from a screen (null: no Back button).
@@ -90,9 +99,11 @@ function run() {
     if (id === 'code') return pending?.from || 'join';
     if (id === 'forgot') return 'signin';
     if (id === 'reset') return 'forgot';
+    if (id === 'idea') return 'result';
+    if (id === 'review') return 'book';
     if (id === 'result' || id === 'account' || id === 'book' || id === 'plan') return 'home';
     if (!isStep(id)) return null;
-    const p = prevStep(id); if (!p) return 'home';
+    const p = prevStep(id); if (!p) return editing ? 'review' : 'home';
     return editing && groupOf(p) !== editing ? 'review' : p;
   }
   async function show(id, dir = 'forward', { focus = true } = {}) {
@@ -100,13 +111,20 @@ function run() {
     const from = at ? screens.get(at) : null, to = screens.get(id);
     if (at === 'photos' && id !== 'photos') leavePhotos();
     at = id; root.dataset.at = id; shownAt = performance.now();
-    if (id === 'review' || !isStep(id)) editing = null;
-    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') { changing = false; paintBook(); } else if (id === 'plan') paintPlan(); else if (id === 'finish') paintFinish();
-    if (isCheck(id)) $('.app-actions', to).hidden = !answered(d, id);
+    if (!isStep(id)) editing = null;
+    guide(to);
+    if (id === 'home') paintHome(); else if (id === 'photos') enterPhotos(); else if (id === 'review') paintReview(); else if (id === 'result') paintResult(); else if (id === 'account') paintAccount(); else if (id === 'intro') warmIntro(); else if (id === 'book') { changing = false; paintBook(); } else if (id === 'plan') paintPlan(); else if (id === 'idea') paintIdea(); else if (id === 'finish') paintFinish();
+    if (isQuestion(id)) $('.app-actions', to).hidden = !answered(d, id);
     bar.title(to.dataset.title || ''); bar.back(parentOf(id) ? back : null); bar.progress(isStep(id) ? fraction(id) : null);
     if (isStep(id)) save();
     await go(from, to, dir, { focus });
     if (id === 'home' && rec) offerNotices();
+  }
+  // The clip above a question runs only while its screen shows. With less motion asked for, its still picture stays.
+  function guide(to) {
+    for (const v of $$('[data-guide]')) if (!to?.contains(v)) v.pause();
+    const v = to && $('[data-guide]', to); if (!v || calm()) return;
+    try { v.muted = true; v.currentTime = 0; v.play()?.catch(() => {}); } catch {}
   }
   function nav(id, { dir = 'forward', replace = false, focus = true } = {}) {
     id = guard(id); if (id === at) return Promise.resolve();
@@ -132,11 +150,14 @@ function run() {
 
   function next() {
     if (busy) return;
-    if (at === 'review') return send();
-    if (isCheck(at) && !answered(d, at)) { shake($('.app-options', screens.get(at))); toast('Choose an answer, or Not sure.'); return; }
-    let to = nextStep(at); if (!to) return;
-    if (editing && groupOf(to) !== editing) to = 'review';
-    nav(to);
+    if (isQuestion(at) && !answered(d, at)) { shake($('.app-options', screens.get(at))); toast('Choose an answer.'); return; }
+    pull();
+    if (at === 'safety' && !safetyDone(d)) { shake($('.pt-flags', screens.get(at))); toast('Tick what applies, or None of these.'); return; }
+    const to = nextStep(at);
+    if (editing && (!to || groupOf(to) !== editing)) return void nav('review');
+    if (to) return void nav(to);
+    const gap = firstUnanswered(d); if (gap) { toast('One question still needs an answer.'); return void nav(gap, { dir: 'back' }); }
+    nav('result');
   }
 
   // ---- the account: sign up, sign in, sign out
@@ -156,7 +177,7 @@ function run() {
     const quiet = () => at === from && !busy && acc && rec && !document.hidden && !document.querySelector('dialog[open]');
     if (!quiet() || !(await notices.shouldOffer().catch(() => false)) || !quiet()) return;
     notices.offered();
-    if (await ask('Know when your visit changes.', 'If the clinic books, changes or cancels your visit, we can send you a notification. It never shows health details.', 'Continue', null)) await noticesOn();
+    if (await ask('Know when your visit changes.', 'If the clinic books, changes or cancels your visit, we can send you a notification with the day and time. It can show on your locked screen, and never says what the visit is for.', 'Continue', null)) await noticesOn();
   }
   async function noticesOn() {
     try { const now = await notices.turnOn(); toast(now === 'on' ? 'Notifications are on.' : 'Notifications are off. You can change this in Account.', { tone: now === 'on' ? 'good' : undefined, ms: 4200 }); }
@@ -389,22 +410,23 @@ function run() {
   }
   // The level a record shows: the clinic's own when it chose to share it, otherwise the likely level from the person's answers.
   function levelOf(r0) {
-    const s = statusOf(r0), r = read(r0.answers), w = LIKELY_WORDS[r0.likely] || LIKELY_WORDS.null;
+    const s = statusOf(r0), r = readAnswers(r0.answers), w = LIKELY_WORDS[r0.likely] || LIKELY_WORDS.null;
     if (s.shared) return { r, shared: true, value: s.level, of: 4, caption: 'Confirmed', title: levelName(s.level) || `Level ${s.level}`, eyebrow: 'Confirmed by the clinic', text: `${PACKAGES[s.level] ? `${PACKAGES[s.level].name}. ` : ''}The clinic goes through this with you at your consultation.`, note: `Your own answers pointed to: ${w.title.toLowerCase()}.` };
     const likely = Number.isInteger(r0.likely) ? r0.likely : null;
-    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely === null ? w.title : `Likely ${levelName(likely)}`, eyebrow: 'From your answers and photos', text: `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}${w.text}`, note: LIKELY_NOTE };
+    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely ? `Likely ${levelName(likely)}` : w.title, eyebrow: 'From your answers', text: w.text, note: LIKELY_NOTE };
   }
   function paintHome() {
     h('name').textContent = `${firstName(acc.name) || 'there'}.`;
-    const mode = d.started ? 'going' : rec ? 'sent' : 'start';
-    for (const k of ['start', 'going']) h(k).hidden = k !== mode;
+    const mine = unsent(), now = mine || rec, mode = mine ? 'ready' : d.started ? 'going' : rec ? 'sent' : 'start';
+    for (const k of ['start', 'going', 'ready']) h(k).hidden = k !== mode;
     const showSent = !!rec && (mode === 'sent' || statusOf(shown).booked || !!planRec); h('sent').hidden = !showSent; // a new check-in under way does not hide a booking or a plan
     if (mode === 'going') { const p = draftProgress(d, have().length); ring(h('ring'), p, { label: `${Math.round(p * 100)}%` }); }
+    if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = b ? 'Send it to the clinic, to go with the consultation you have booked.' : 'Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = b ? 'Send it to the clinic' : 'Book your consultation'; }
     if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
     // Beside the card on a tablet: the drawing until something is sent, then the steps and the result.
-    h('art').hidden = !!rec; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
-    h('result').hidden = !rec; h('again').hidden = !rec || d.started;
-    if (rec) { const l = levelOf(rec); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
+    h('art').hidden = !!now; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
+    h('result').hidden = !now; h('again').hidden = !rec || d.started;
+    if (now) { const l = levelOf(now); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
   }
   async function refresh() {
     const was = rec ? statusOf(shown).status : null, wasId = rec?.id, planWas = planRec?.id;
@@ -414,9 +436,10 @@ function run() {
     setSent(list);
     if (rec && rec.id === wasId && planRec && planRec.id !== planWas) toast('Your LVL plan is ready. Open it from Home.', { tone: 'good', ms: 5200 });
     else if (rec && rec.id === wasId) { const now = statusOf(shown); if (now.status !== was && now.status !== 'past') toast(now.status === 'booked' ? statusLine(shown) : now.status === 'reviewed' ? 'The clinic has reviewed your check-in.' : 'Your status changed.', { tone: 'good', ms: 4200 }); }
-    if (at === 'home') paintHome(); else if (at === 'result') { if (rec) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
+    if (at === 'home') paintHome(); else if (at === 'result') { if (current()) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
+    else if (at === 'idea') { if (ideaNow()) paintIdea(); else nav(current() ? 'result' : 'home', { dir: 'back', replace: true }); }
     else if (at === 'plan') { if (planRec) paintPlan(); else nav('home', { dir: 'back', replace: true }); }
-    else if (at === 'book') { if (!rec) nav('home', { dir: 'back', replace: true }); else if (!changing) paintBook(); }
+    else if (at === 'book') { if (!current()) nav('home', { dir: 'back', replace: true }); else if (!changing) paintBook(); }
   }
   async function startOver(opener) {
     if (!(await ask('Start over?', 'Your photos and answers so far are removed.', 'Start over', 'Keep going', opener))) return;
@@ -622,50 +645,60 @@ function run() {
     if (at === 'photos') next();
   }
 
-  // ---- review and send
+  // ---- what will be sent
   const r = (k) => $(`[data-r="${k}"]`);
   async function paintReview() {
     pull(); const got = have(), thumbs = [];
     for (const v of VIEWS) { const url = got.includes(v.id) ? await urlOf(v.id) : null, t = el('div', `app-thumb${url ? ' done' : ''}`); if (url) { const img = el('img'); img.alt = `Your photo: ${v.name}`; img.src = url; t.append(img); } t.append(el('span', '', v.short)); thumbs.push(t); }
     r('photos').replaceChildren(...thumbs);
     r('n-photos').textContent = `${got.length} of ${viewIds.length}`;
-    r('n-about').textContent = [d.answers.age, about[0].options.find((o) => o[0] === d.answers.focus)?.[1]].filter(Boolean).join(', ') || 'Not answered';
-    r('n-checks').textContent = `${answeredCount(d)} of ${GROUPS.checks.length}`;
+    r('n-checks').textContent = `${answeredCount(d)} of ${GROUPS.checks.length}`; { const u = unsent(); r('n-level').textContent = u ? levelOf(u).title.replace(/^Likely /, '') : ''; }
     r('n-safety').textContent = d.safety.length ? `${d.safety.length} ticked` : 'None ticked';
   }
-  async function send() {
+  // Sends the check-in: the photos, then the answers, so the clinic never sees one without the other. Only the booking screen calls it.
+  // When it fails nothing is lost: the answers are still on this device and the photos too, and the same check-in is sent again (same id).
+  async function sendCheckIn(clinic) {
     pull();
-    const gap = firstUnanswered(d); if (gap) { toast('One check still needs an answer.'); editing = 'checks'; nav(gap, { dir: 'back' }); return; }
-    const btn = r('send'); busy = true; btn.setAttribute('aria-busy', 'true');
-    try {
-      for (const [v, blob] of mem) if (!stored.has(v)) { await store.putPhoto(d.id, v, blob); stored.add(v); } // photos first, so the clinic's list finds them
-      stored = new Set(await store.photoViews(d.id)); // what is really there, so the record never lists a photo that is not there
-      const made = makeRecord({ id: d.id, contact: { name: acc.name, email: acc.email, phone: acc.phone }, clinic: acc.clinic, concern: d.concern, answers: d.answers, safety: d.safety, photos: [...stored], now: Date.now() });
-      updateSent(await store.put(made)); storageNote.hidden = true;
-      await store.draft.clear();
-    } catch (e) {
-      // Nothing is lost: the answers are still on the page and the photos are still in memory. The person can try again.
-      storageDown(e); storageNote.textContent = `Not sent yet. ${storageNote.textContent}`; scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); return;
-    } finally { busy = false; btn.removeAttribute('aria-busy'); }
+    for (const [v, blob] of mem) if (!stored.has(v)) { await store.putPhoto(d.id, v, blob); stored.add(v); }
+    stored = new Set(await store.photoViews(d.id)); // what is really there, so the record never lists a photo that is not there
+    updateSent(await store.put({ ...unsent(clinic), photos: viewIds.filter((v) => stored.has(v)) })); storageNote.hidden = true;
+    await store.draft.clear();
     d = blankDraft(newId(), acc.id); mem.clear(); dropMine(); stored = new Set(); wantCam = false; push();
-    await nav('result', { replace: true }); // the screen itself says it was sent
   }
 
-  // ---- the result, in two beats: the three rings fill to their level and the number counts in; only then do the words arrive, so the
+  // ---- the result, in two beats: the rings fill to their level and the number counts in; only then do the words arrive, so the
   // headline never gives the number away. Read again whenever the clinic changes the record (quiet: nothing is played twice for the same level).
   const s = (k) => $(`[data-s="${k}"]`);
   function paintResult({ quiet = false } = {}) {
-    const l = levelOf(rec);
-    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = statusLine(shown);
+    const c = current(); if (!c) return; const mine = c !== rec, l = levelOf(c);
+    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = mine ? 'Not sent yet. It goes with your booking.' : statusLine(shown);
     s('key').replaceChildren(...l.r.layers.map((x) => { const li = el('li'); li.dataset.layer = x.id; li.append(el('i'), el('span', '', x.name), el('b', '', x.level === null ? noLevel : levelNames[x.level])); return li; }));
-    const sig = `${rec.id}:${l.shared}:${l.value}`; if (quiet && s('rings').dataset.sig === sig) return;
+    const sig = `${c.id}:${l.shared}:${l.value}:${l.r.code || ''}`; if (quiet && s('rings').dataset.sig === sig) return;
     s('rings').dataset.sig = sig;
-    s('plan-btn').hidden = !rec.plan; { const st = statusOf(shown); s('book-btn').textContent = st.booked ? 'See your booking' : st.past ? 'Book another visit' : 'Book your consultation'; }
+    // One next step: the clinic's plan once it is shared, else the likely plan (which leads to booking), else booking.
+    const idea = !c.plan && !!ideaNow(); s('plan-btn').hidden = !c.plan; s('idea-btn').hidden = !idea; s('book-btn').hidden = idea; s('book-btn').textContent = bookWords(); s('done-btn').hidden = mine;
     const hold = calm() ? 0 : 260; // the screen is still arriving
-    reveal(s('rings'), { layers: l.r.layers.map((x) => ({ id: x.id, level: x.level })), value: l.value, caption: l.caption, words: 'Not sure yet', wait: hold, label: `${l.title}. ${l.r.layers.map((x) => `${x.name}: ${x.level === null ? noLevel : levelNames[x.level]}`).join('. ')}.` });
+    reveal(s('rings'), { layers: l.r.layers.map((x) => ({ id: x.id, level: x.level, pct: x.pct })), value: l.value, caption: l.caption, words: 'Not sure yet', wait: hold, label: `${l.title}. ${l.r.layers.map((x) => `${x.name}: ${x.level === null ? noLevel : levelNames[x.level]}`).join('. ')}.` });
     if (calm()) return;
     const late = [s('key'), ...s('words').children, $('[data-screen="result"] .app-actions')]; // Done arrives with the words: nothing to press until the result has been shown
     late.forEach((n, i) => { for (const an of n.getAnimations()) an.cancel(); try { n.animate([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: hold + REVEAL_MS - 150 + i * 90, easing: EASE.out, fill: 'backwards' }); } catch {} });
+  }
+
+  // ---- the likely plan, from the person's own answers. Gone once the clinic has shared its own level or plan: then only the clinic's counts.
+  function ideaNow() { const c = current(); return c && !c.plan && !statusOf(c).shared ? planIdea(c) : null; }
+  // What the button to the booking screen says.
+  function bookWords() { const st = statusOf(shown); return st.booked ? (unsent() ? 'Send it to the clinic' : 'See your booking') : st.past ? 'Book another visit' : 'Book your consultation'; }
+  function paintIdea() {
+    const p = ideaNow(), i = (x) => $(`[data-i="${x}"]`); if (!p) return;
+    i('title').textContent = `What ${levelName(p.level)} usually involves`; i('over').textContent = p.over;
+    i('steps').replaceChildren(...p.steps.map((x) => {
+      const li = el('li', 'app-card'), top = el('div', 'pt-idea-top'); li.dataset.layer = x.id;
+      top.append(el('i'), el('strong', '', x.verb)); if (x.maybe) top.append(el('span', 'app-chip', 'Possibly'));
+      li.append(top, el('p', '', `${x.does}.`)); if (x.where) li.append(el('p', 'pt-idea-where', x.where));
+      const use = el('ul', 'pt-idea-use'); use.setAttribute('aria-label', 'Usually with'); use.append(...x.products.map((p) => $(`template[data-product="${p}"]`).content.cloneNode(true))); li.append(use); return li;
+    }));
+    i('notes').hidden = !p.notes.length; i('notes').replaceChildren(...p.notes.map((t) => el('p', 'app-note', t)));
+    i('book').textContent = bookWords(); i('done').hidden = !!unsent();
   }
 
   // ---- booking the consultation: the clinic, a day in the next six weeks, a time that is free in the clinic's own calendar (calendar.js)
@@ -677,12 +710,13 @@ function run() {
   // From the clinic's own tomorrow, as in the database: a phone in another time zone may already be on the next day, or still on the last one.
   function nextDays() { const [y, m, day] = clinicNow(kClinic()).slice(0, 10).split('-').map(Number); return Array.from({ length: 42 }, (_, i) => new Date(y, m - 1, day + 1 + i, 12)); }
   const booking = () => (statusOf(shown).booked ? visit.booking : null); // the visit still ahead, on whichever check-in it was made
-  async function loadTaken() {
+  // again: a second look after a time has gone. The times already on the screen stay when the calendar does not answer this time.
+  async function loadTaken(again = false) {
     const days = nextDays(), clinic = kClinic(), from = isoOf(days[0]), to = isoOf(days.at(-1));
-    real = null; loadingFor = clinic; drawDays('');
+    const before = again && real?.ok ? real : null; real = null; loadingFor = clinic; drawDays('');
     const [cal, tk] = await Promise.all([freeTimes(clinic, from, to), store.taken(clinic, from, to).catch(() => new Set())]);
     if (loadingFor !== clinic || kClinic() !== clinic) return; // the person chose the other clinic meanwhile
-    real = cal; takenSet = tk;
+    real = cal.ok || !before ? cal : before; takenSet = tk;
   }
   const isMine = (iso, t) => { const b = booking(); return !!b && b.clinic === kClinic() && b.date === iso && b.time === t; };
   const freeAt = (iso) => (real?.ok ? real.times.get(iso) || [] : []).filter((t) => !takenSet.has(`${iso} ${t}`) || isMine(iso, t));
@@ -690,10 +724,10 @@ function run() {
   function pickNote(anyDay) {
     const c = clinics.find((x) => x.id === kClinic()), note = k('pick'), call = () => { const a = el('a', 'app-link', c?.phone || ''); a.href = `tel:${c?.tel || ''}`; return a; };
     if (!real) note.replaceChildren('Loading the clinic\u2019s free times\u2026');
-    else if (!real.ok) note.replaceChildren('The clinic\u2019s times could not be loaded. Check your connection and try again, or call ', call(), '.');
+    else if (!real.ok) { const b = el('button', 'app-link', 'Try again'); b.type = 'button'; b.dataset.act = 'book-reload'; note.replaceChildren('The clinic\u2019s times could not be loaded. ', b, ' or call ', call(), '.'); }
     else if (!anyDay) note.replaceChildren(`No times are open online at ${c?.city || 'this clinic'} right now. Please call `, call(), ' to book.');
     else note.replaceChildren('Choose a day to see its times.');
-    k('actions').hidden = !anyDay || !!(booking() && !changing);
+    const none = !anyDay && (!booking() || changing); k('actions').hidden = none; if (none) k('sending').hidden = true; else if (unsent() && !booking()) k('sending').hidden = false;
   }
   function drawDays(keep = '') {
     const days = nextDays(), pads = Array.from({ length: days[0].getDay() }, () => { const i = el('i'); i.setAttribute('aria-hidden', 'true'); return i; });
@@ -712,14 +746,21 @@ function run() {
     k('times').replaceChildren(...slots.map((t) => { const lab = el('label'), inp = el('input'); inp.type = 'radio'; inp.name = 'k-time'; inp.value = t; inp.checked = t === keep; lab.append(inp, el('span', '', timeWords(t))); return lab; }));
     k('pick').hidden = slots.length > 0; pickNote(anyFree()); k('err').textContent = '';
   }
+  // One button: it books, and when a check-in is waiting it sends that too. With a visit already booked it only sends.
+  function bookButtons() {
+    const b = booking(), form = !b || changing, mine = !!unsent();
+    k('sending').hidden = !(mine && !b); k('actions').hidden = false; k('leave').hidden = form;
+    k('send').hidden = !form && !mine; k('send').textContent = !form ? 'Send to the clinic' : mine && !b ? 'Book and send to the clinic' : 'Book this time';
+  }
   async function paintBook() {
     const b = booking(), st = statusOf(shown), form = !b || changing;
-    k('done').hidden = !b || changing; bookForm.hidden = !form; k('actions').hidden = !form;
+    k('done').hidden = !b || changing; bookForm.hidden = !form; bookButtons();
     k('h').textContent = !b ? (st.past ? 'Book another visit.' : 'Book your consultation.') : changing ? 'Choose a new time.' : 'Your consultation.';
     k('sub').hidden = (!!b && !changing) || st.past;
+    k('with').textContent = unsent() ? 'Your new check-in is not sent yet. Send it to go with this visit.' : 'The clinic has your check-in, and will contact you to confirm this time.';
     if (b) { k('when').textContent = st.when; k('where').textContent = st.where; }
     if (!form) return;
-    const clinic = clinics.find((x) => x.id === (b?.clinic || rec?.clinic || acc?.clinic))?.id || clinics[0].id;
+    const clinic = clinics.find((x) => x.id === (b?.clinic || (unsent() ? acc?.clinic : rec?.clinic) || acc?.clinic))?.id || clinics[0].id;
     $(`input[name="k-clinic"][value="${clinic}"]`, bookForm).checked = true; bookSeg?.update?.();
     await loadTaken(); drawDays('');
   }
@@ -727,15 +768,26 @@ function run() {
     if (e.target.name === 'k-clinic') { await loadTaken(); drawDays(''); } else if (e.target.name === 'k-day') drawTimes(''); else k('err').textContent = '';
   });
   async function sendBooking(btn) {
-    if (busy || !rec) return;
-    const want = { clinic: kClinic(), date: kDay(), time: kTime() };
-    if (!want.date || !want.time) { k('err').textContent = want.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(want.date ? 'times' : 'days')); return; }
-    busy = true; btn.setAttribute('aria-busy', 'true');
-    try { updateSent(await store.book(visit.id, want)); changing = false; await paintBook(); focusTop(); toast(statusLine(shown), { tone: 'good', ms: 4200 }); offerNotices(); }
-    catch (e) {
+    if (busy || !current()) return;
+    const held = booking(), only = !!held && !changing, mine = !!unsent() && (only || !held); // only: the visit is booked already, so this just sends
+    const want = only ? held : { clinic: kClinic(), date: kDay(), time: kTime() };
+    if (!only && (!want.date || !want.time)) { k('err').textContent = want.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake(k(want.date ? 'times' : 'days')); return; }
+    busy = true; btn.setAttribute('aria-busy', 'true'); k('err').textContent = ''; let sentNow = false;
+    try {
+      if (mine) {
+        // A time that has just gone is found before anything is sent, so the check-in never arrives without its booking when that can be helped.
+        if (!only && (await store.taken(want.clinic, want.date, want.date)).has(`${want.date} ${want.time}`)) throw store.takenError();
+        await sendCheckIn(want.clinic); sentNow = true;
+      }
+      if (!only) updateSent(await store.book(visit.id, want));
+      changing = false; await paintBook(); focusTop();
+      toast(only ? 'Sent to the clinic.' : sentNow ? 'Booked, and sent to the clinic.' : statusLine(shown), { tone: 'good', ms: 4200 }); offerNotices();
+    } catch (e) {
       const say = e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE;
-      if (e?.kind === 'slot') { await loadTaken(); drawDays(want.date); }
-      k('err').textContent = say;
+      bookButtons(); // before the days are drawn: with no free time left they hide the button again
+      if (e?.kind === 'slot') { await loadTaken(true); drawDays(want.date); }
+      const line = sentNow ? `The clinic has your check-in, but the visit is not booked yet. ${say}` : mine && e?.kind !== 'slot' ? `Not booked and not sent yet. ${say}` : say;
+      if (only) toast(line, { tone: 'warn', ms: 5200 }); else k('err').textContent = line;
     } finally { busy = false; btn.removeAttribute('aria-busy'); }
   }
   async function cancelBooking(opener) {
@@ -835,7 +887,6 @@ function run() {
       case 'restart': return void startOver(t);
       case 'next': return void next();
       case 'back': return void back();
-      case 'how': { const sheet = document.getElementById('pt-how'), care = $('[data-how-care]', sheet); $('#pt-how-h', sheet).textContent = t.dataset.name; $('[data-how-text]', sheet).textContent = t.dataset.how; care.textContent = t.dataset.care; care.hidden = !t.dataset.care; return void openSheet(sheet, { opener: t }); }
       case 'cam-on': return void startCamera();
       case 'shoot': return void takePhoto();
       case 'flip': watching++; point(''); return void camera.flip().then(() => showView({ focus: true }), () => showView());
@@ -845,6 +896,7 @@ function run() {
       case 'notify': return void changeNotices(t);
       case 'signout': return void signOut(t);
       case 'delete': return void deleteData(t);
+      case 'book-reload': return void loadTaken().then(() => drawDays(''));
       case 'book-send': return void sendBooking(t);
       case 'book-change': changing = true; return void paintBook().then(focusTop);
       case 'book-cancel': return void cancelBooking(t);
@@ -854,12 +906,11 @@ function run() {
   root.addEventListener('change', (e) => {
     const n = e.target; if (n === file) return void pickPhoto();
     if (!stepInputs.includes(n)) return;
-    if (n.name === 'prior') { if (n.value === 'none' && n.checked) stepInputs.forEach((x) => { if (x.name === 'prior' && x !== n) x.checked = false; }); else if (n.checked) stepInputs.find((x) => x.name === 'prior' && x.value === 'none').checked = false; }
     // "None of these" and the safety ticks take each other's place.
     if (n.name === 'safety-none' && n.checked) stepInputs.forEach((x) => { if (x.name === 'safety') x.checked = false; });
     if (n.name === 'safety' && n.checked) stepInputs.find((x) => x.name === 'safety-none').checked = false;
     pull(); save();
-    if (isCheck(at) && !autoPending) $('.app-actions', screens.get(at)).hidden = !answered(d, at); // chosen with the keyboard: Next appears
+    if (isQuestion(at) && !autoPending) $('.app-actions', screens.get(at)).hidden = !answered(d, at); // chosen with the keyboard: Next appears
   });
   $('#pt-concern').addEventListener('input', () => { pull(); save(); });
   document.addEventListener('app:account', () => { if (acc && !busy) nav('account'); });
@@ -871,6 +922,7 @@ function run() {
     if (document.hidden || !acc) return;
     if (toSettings) { toSettings = false; if ((await notices.state()) === 'off') return void noticesOn(); }
     if (at === 'account') paintNotices();
+    guide(screens.get(at)); // the phone stops a clip when the app goes to the background
   });
 
   // What the clinic changed (the status), or another tab (the account).

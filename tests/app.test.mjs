@@ -3,30 +3,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { arrows } from '../src/data/intro-art.js';
 import { heads, CSS, keyframesIn, restIn } from '../tools/intro_heads.mjs';
 import assert from 'node:assert/strict';
-import { read, checks } from '../src/data/selfcheck.js';
+import { checks } from '../src/data/lvl-check.js';
 import { clinics } from '../src/data/site.js';
-import { VIEWS, likelyLevel, LIKELY_WORDS, FINDINGS, SAFETY, SAFETY_PATIENT, PACKAGES, suggestedLevel, layerSummary, slotsFor, STATUSES, makeRecord, checkContact, checkAccount, checkPassword, PASSWORD_MIN, emailKey, firstName, initials, isPrivateEmail, PRIVATE_EMAIL_NOTE } from '../src/data/app.js';
+import { VIEWS, LIKELY_WORDS, FINDINGS, SAFETY, SAFETY_PATIENT, PACKAGES, suggestedLevel, layerSummary, slotsFor, STATUSES, makeRecord, checkContact, checkAccount, checkPassword, PASSWORD_MIN, emailKey, firstName, initials, isPrivateEmail, PRIVATE_EMAIL_NOTE } from '../src/data/app.js';
 
 const ids = checks.map((c) => c.id);
 const answers = (str) => ({ signs: Object.fromEntries(ids.map((id, i) => [id, str[i] === 'x' ? 'unsure' : +str[i]])), prior: [], focus: 'shape', weight: 'same' });
-const lk = (str) => likelyLevel(read(answers(str)));
 
 // VIEWS
 assert.deepEqual(VIEWS.map((v) => v.id), ['front', 'left45', 'left', 'right45', 'right', 'down']);
 for (const v of VIEWS) assert.ok(v.name && v.how, `view ${v.id} has a name and a how`);
 
-// likelyLevel
-assert.equal(lk('000000000'), 0, 'all zero');
-assert.equal(lk('xxxxxxxxx'), null, 'all unsure');
-assert.equal(lk('110000000'), 1, 'ligaments only');
-assert.equal(lk('000210000'), 2, 'volume moderate');
-assert.equal(lk('000000210'), 3, 'lift moderate');
-assert.equal(lk('222222000'), 2, 'volume marked, lift none');
-assert.equal(lk('222222222'), 3, 'everything');
-assert.equal(lk('000100100'), 1, 'volume and lift early only');
-assert.equal(lk('000xxx000'), 0, 'one layer unknown, the rest zero');
-assert.equal(lk('xxxxxx220'), 3, 'only lift known, and it shows');
-assert.equal(likelyLevel(undefined), null); assert.equal(likelyLevel({}), null);
+// The likely level's words (its rule is tested in lvl-check.test.mjs)
 for (const k of ['null', '0', '1', '2', '3']) { const w = LIKELY_WORDS[k]; assert.ok(w && w.title && w.text, `words for ${k}`); assert.doesNotMatch(`${w.title} ${w.text}`, /diagnos|Akef|\u2014/i); }
 assert.equal(LIKELY_WORDS[null], LIKELY_WORDS.null); assert.equal(LIKELY_WORDS[2], LIKELY_WORDS['2']);
 
@@ -75,19 +63,19 @@ assert.deepEqual(slotsFor(undefined, undefined), []);
 assert.deepEqual(STATUSES, ['new', 'reviewed', 'booked']);
 const evil = '<img src=x onerror=alert(1)>';
 const rec = makeRecord({ contact: { name: `  ${evil}  `, email: ' A@B.co ', phone: ' 416 555 0100 ', admin: true }, clinic: 'toronto', concern: `  ${'c'.repeat(500)}  `,
-  answers: { ...answers('110021100'), extra: 'no', signs: { ...answers('110021100').signs, nope: 2 } }, safety: ['hsv', 'bogus', 'hsv', 'preg'], photos: ['down', 'front', 'selfie', 'front'], now: Date.UTC(2026, 11, 19, 15), id: 'abc', status: 'booked', sample: true, review: { level: 3 }, booking: { x: 1 }, extra: 1 });
+  answers: { ...answers('110021101'), extra: 'no', signs: { ...answers('110021101').signs, nope: 2 } }, safety: ['hsv', 'bogus', 'hsv', 'preg'], photos: ['down', 'front', 'selfie', 'front'], now: Date.UTC(2026, 11, 19, 15), id: 'abc', status: 'booked', sample: true, review: { level: 3 }, booking: { x: 1 }, extra: 1 });
 assert.deepEqual(Object.keys(rec), ['v', 'id', 'accountId', 'created', 'updated', 'status', 'contact', 'clinic', 'concern', 'answers', 'likely', 'code', 'safety', 'photos', 'review', 'booking']);
 assert.equal(rec.v, 1); assert.equal(rec.id, 'abc'); assert.equal(rec.created, '2026-12-19T15:00:00.000Z'); assert.equal(rec.updated, rec.created);
 assert.equal(rec.status, 'new'); assert.equal(rec.booking, null);
 assert.deepEqual(rec.review, { grades: {}, flags: [], level: null, notes: '', by: '', share: false });
 assert.deepEqual(rec.contact, { name: evil, email: 'A@B.co', phone: '416 555 0100' }, 'trimmed, unknown keys dropped, markup kept as plain data');
 assert.equal(rec.concern.length, 400); assert.equal(rec.clinic, 'toronto');
-assert.deepEqual(Object.keys(rec.answers), ['focus', 'prior', 'weight', 'signs']); assert.deepEqual(Object.keys(rec.answers.signs), ids);
-assert.equal(rec.code, 'L1 V2 L1'); assert.equal(rec.likely, 2);
+assert.deepEqual(Object.keys(rec.answers), ['v', 'focus', 'prior', 'weight', 'signs']); assert.deepEqual(Object.keys(rec.answers.signs), ids);
+assert.equal(rec.answers.v, 2); assert.match(rec.code, /^L\d V\d T\d F\d$/); assert.ok(JSON.stringify(rec.answers).length < 4000, 'the database takes 4000 bytes');
 assert.deepEqual(rec.safety, ['preg', 'hsv'], 'known flags only, once each, in the list order'); assert.deepEqual(rec.photos, ['front', 'down']);
 assert.equal(makeRecord({ contact: { name: 'n'.repeat(200) } }).contact.name.length, 80);
 assert.equal(rec.accountId, '', 'no account given'); assert.equal(makeRecord({ accountId: ' acc-1 ' }).accountId, 'acc-1'); assert.equal(makeRecord({ accountId: 7 }).accountId, ''); assert.equal(makeRecord({ accountId: 'a'.repeat(99) }).accountId.length, 64);
-const bare = makeRecord(); assert.equal(bare.clinic, ''); assert.equal(bare.code, 'L? V? L?'); assert.equal(bare.likely, null); assert.ok(bare.id.length >= 8); assert.notEqual(bare.id, makeRecord().id); assert.ok(!Number.isNaN(Date.parse(bare.created)));
+const bare = makeRecord(); assert.equal(bare.clinic, ''); assert.equal(bare.code, 'L? V? T? F?'); assert.equal(bare.likely, null); assert.ok(bare.id.length >= 8); assert.notEqual(bare.id, makeRecord().id); assert.ok(!Number.isNaN(Date.parse(bare.created)));
 assert.equal(makeRecord({ clinic: 'mars' }).clinic, ''); assert.equal(makeRecord({ contact: { name: 5, email: null } }).contact.name, '');
 assert.equal(JSON.parse(JSON.stringify(rec)).contact.name, evil);
 

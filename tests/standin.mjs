@@ -6,6 +6,7 @@
 // Codes when making an account (as Supabase with Confirm email / Confirm phone on): CODES=1 node tests/standin.mjs; PHONE=1 also offers phone
 // accounts. GET /test/codes shows the codes that would have been sent, by email or number, so a test can type them.
 // POST /test/staff {email} or {phone} puts an account on the staff list (staff powers still need the app code: aal2), /test/fail {on:true} refuses every request as if the connection were down, /test/state shows what is held.
+import { words } from '../supabase/functions/notify-visit/push.js';
 import { createServer } from 'node:http';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { clinicNow } from '../src/scripts/app/patient-flow.js';
@@ -115,7 +116,7 @@ createServer(async (req, res) => {
   if (p === '/functions/v1/notify-visit') {
     const c = checkins.get(j.id); if (!isStaff || !c) return send(403, { sent: false, reason: 'not-staff' });
     if (pushSays) return send(200, { sent: false, reason: pushSays });
-    const to = [...devices].filter(([, d]) => d.user === c.patient_id).map(([token]) => token); if (to.length) notices.push({ id: j.id, to, booked: !!c.booking_date });
+    const to = [...devices].filter(([, d]) => d.user === c.patient_id).map(([token]) => token); if (to.length) notices.push({ id: j.id, to, booked: !!c.booking_date, what: j.what, text: words(j.what, c) });
     return send(200, to.length ? { sent: true } : { sent: false, reason: 'no-device' });
   }
   if (p.startsWith('/rest/v1/rpc/')) {
