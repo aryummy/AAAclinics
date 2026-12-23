@@ -4,6 +4,7 @@ import Base from '../layouts/Base.astro';
 import { front, results } from '../data/results.js';
 import { bySlug } from '../data/treatments.js';
 import LvlOrder from '../components/LvlOrder.astro';
+import LvlCard from '../components/LvlCard.astro';
 import { layers } from '../data/lvl.js';
 const photos = front.map(([id, text]) => ({ ...results.find((r) => r.id === id), text }));
 // product pictures for the signature treatments: width and height of each file in /img/products
@@ -29,19 +30,22 @@ const trust = [
   </section>
 
 
-  <!-- The signature moment. While the page scrolls the stage stays put and lights each letter in turn, then says what to do next. Without motion, or on short screens, it is one still panel. -->
+  <!-- The signature moment. While the page scrolls the stage stays put and lights each letter in turn beside its marked picture, then says what to do next. Without motion, or on short screens, it is one still panel with no pictures: the same three follow in #lvl right below. -->
   <section id="lvl-sig" class="cover night" data-tone="night" aria-labelledby="lvl-sig-h">
     <div class="sig-stage">
       <div class="sig-glow" aria-hidden="true"></div>
+      <div class="sig-main">
       <p class="sig-eyebrow" data-in>Our signature method</p>
       <h2 id="lvl-sig-h" class="sr">The LVL method: ligaments, volume, lift</h2>
       <ol class="sig-letters" aria-hidden="true" data-in>{layers.map((l, i) => <li class={`k${i}`} style={`--k:${i}`}><b>{l.letter}</b><span>{l.name}</span></li>)}</ol>
       <div class="sig-bar" aria-hidden="true"><i></i>{layers.map((_, i) => <s class={`k${i}`}></s>)}</div>
+      <div class="sig-pics" aria-hidden="true">{layers.map((l, i) => <div class={`sig-pic k${i} ${l.colour}`} style="--i:0"><LvlCard i={i} id="sg" /></div>)}</div>
       <div class="sig-say">
         <p class="sig-hint">How we read a face before any treatment is chosen.<span aria-hidden="true"></span></p>
         {layers.map((l, i) => <p class={`sig-lead k${i}`}><span>{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</span>{l.lead}</p>)}
         <div class="sig-end"><p class="t3">Read in that order, before anyone picks a treatment.</p>
           <div class="row"><a class="btn" href="/lvl/"><span>See how LVL works</span></a><a class="btn line" href="/book/"><span>Book an LVL assessment</span></a></div></div>
+      </div>
       </div>
     </div>
   </section>
@@ -112,7 +116,8 @@ const trust = [
   /* the signature stage. Still by default: three letters, their names, the three lines and the way on. */
   #lvl-sig { --c0: #8fb4c2; --c1: #dcbb86; --c2: #f9f2e9; }
   #lvl-sig .k0 { --c: var(--c0); } #lvl-sig .k1 { --c: var(--c1); } #lvl-sig .k2 { --c: var(--c2); }
-  .sig-stage { position: relative; display: grid; align-content: center; justify-items: center; gap: clamp(14px, 2.6vh, 30px); padding: clamp(96px, 14vh, 160px) var(--pad) clamp(72px, 11vh, 130px); text-align: center; overflow: hidden; }
+  .sig-main { position: relative; display: grid; justify-items: center; gap: clamp(14px, 2.6vh, 30px); width: min(100%, 1180px); } .sig-pics { display: none; }
+  .sig-stage { position: relative; display: grid; align-content: center; justify-items: center; padding: clamp(96px, 14vh, 160px) var(--pad) clamp(72px, 11vh, 130px); text-align: center; overflow: hidden; }
   .sig-glow { position: absolute; left: 50%; top: 46%; width: min(90vw, 1100px); aspect-ratio: 1.6; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(220 187 134 / .2), rgb(220 187 134 / .07) 55%, transparent); pointer-events: none; transition: left 1.1s var(--ease), width 1.1s var(--ease), background-color .8s; }
   .sig-eyebrow { position: relative; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; font-size: 13px; color: #dcbb86; display: flex; align-items: center; gap: 16px; }
   .sig-eyebrow::before, .sig-eyebrow::after { content: ''; width: clamp(28px, 5vw, 72px); height: 1px; background: currentColor; opacity: .6; }
@@ -141,21 +146,38 @@ const trust = [
     .js .sig-hint { display: grid; justify-items: center; justify-self: center; gap: 18px; font-size: var(--t4); }
     .js .sig-hint span { width: 1px; height: 44px; background: linear-gradient(#dcbb86, transparent); transform-origin: 50% 0; animation: drip 1.8s var(--ease) infinite; }
     @keyframes drip { from { scale: 1 0; } 60% { scale: 1 1; opacity: 1; } to { opacity: 0; } }
-    .js .sig-lead { justify-self: center; max-width: 20em; font-size: var(--t3); font-family: var(--serif); line-height: 1.08; } .js .sig-lead span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-family: 'Mona Sans Variable', sans-serif; margin-bottom: 14px; }
+    .js .sig-lead { justify-self: start; text-align: left; max-width: calc(94% - var(--pw)); font-size: var(--t3); font-family: var(--serif); line-height: 1.08; } .js .sig-lead span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-family: 'Mona Sans Variable', sans-serif; margin-bottom: 14px; }
     .js .sig-end { margin-top: 0; justify-items: center; } .js .sig-end .row { justify-content: center; }
     .js #lvl-sig:not([data-step]) .sig-hint, .js [data-step='0'] .sig-hint, .js [data-step='1'] .sig-lead.k0, .js [data-step='2'] .sig-lead.k1, .js [data-step='3'] .sig-lead.k2, .js [data-step='4'] .sig-end { opacity: 1; translate: none; pointer-events: auto; visibility: visible; }
-    /* one letter at a time: the others step back */
-    .js #lvl-sig:is([data-step='1'], [data-step='2'], [data-step='3']) .sig-letters li :is(b, span) { opacity: .14; }
-    .js #lvl-sig[data-step='1'] .sig-letters .k0 :is(b, span), .js #lvl-sig[data-step='2'] .sig-letters .k1 :is(b, span), .js #lvl-sig[data-step='3'] .sig-letters .k2 :is(b, span) { opacity: 1; }
-    .js [data-step='1'] .sig-letters .k0 b, .js [data-step='2'] .sig-letters .k1 b, .js [data-step='3'] .sig-letters .k2 b { scale: 1.06; text-shadow: 0 0 46px color-mix(in srgb, var(--c) 70%, transparent), 0 0 120px color-mix(in srgb, var(--c) 40%, transparent); }
-    .js [data-step='1'] .sig-glow { left: 22%; width: min(60vw, 700px); } .js [data-step='3'] .sig-glow { left: 78%; width: min(60vw, 700px); } .js [data-step='2'] .sig-glow { width: min(60vw, 700px); }
+    /* one letter at a time: the lit one slides to the left edge, the others leave, and its picture opens on the right. Each picture wipes up over the one before. */
+    .js #lvl-sig { --pw: min(46%, 57svh); --go: var(--ease); --big: 1.27; --up: calc(min(29vw, 50svh, 27rem) * .22); }
+    .js .sig-main { grid-template-rows: repeat(4, auto); transition: translate 1.1s var(--go); }
+    .js #lvl-sig .sig-eyebrow { justify-self: start; left: 50%; opacity: 1; translate: -50% 0; transition: left 1.1s var(--go), translate 1.1s var(--go); } .js .sig-eyebrow::before { transition: width 1.1s var(--go), margin 1.1s var(--go); }
+    .js .sig-bar { justify-self: start; transition: width 1.1s var(--go); }
+    .js .sig-letters li { transition: translate 1.1s var(--go); } .js .sig-letters b { justify-self: start; position: relative; left: 50%; translate: -50% 0; transform-origin: 0 100%; transition: opacity .6s, text-shadow .9s, scale 1.2s var(--go), left 1.1s var(--go), translate 1.1s var(--go); } .js .sig-letters:not(.in) b { translate: -50% 40%; }
+    .js .sig-pics { display: block; position: absolute; grid-area: 1 / 1 / -1 / -1; right: 0; top: 50%; width: var(--pw); aspect-ratio: 4 / 5; translate: 0 -50%; opacity: 0; transition: opacity .6s; pointer-events: none; }
+    .js .sig-pic { position: absolute; inset: 0; clip-path: inset(100% 0 0 0 round 4px); transition: clip-path 1.1s var(--go); } .js .sig-pic img { scale: 1.12; transition: scale 1.8s var(--go); } .js .sig-pic.in { clip-path: inset(0 round 4px); } .js .sig-pic.in img { scale: 1; } .js .sig-pic text { display: none; }
+    .js #lvl-sig .sig-pic.blue { --c: #416372; } .js #lvl-sig .sig-pic.gold { --c: #8f6c45; } .js #lvl-sig .sig-pic.ink { --c: #21160d; }
+    .js #lvl-sig:is([data-step='1'], [data-step='2'], [data-step='3']) {
+      & .sig-pics { opacity: 1; }
+      & .sig-main { translate: 0 calc(var(--up) / 2); } & .sig-pics { translate: 0 calc(-50% - var(--up) / 2); }
+      & .sig-eyebrow { left: 0; translate: 0 calc(var(--up) * -1); } & .sig-eyebrow::before { width: 0; margin-right: -16px; }
+      & .sig-bar { width: calc(94% - var(--pw)); }
+      & .sig-letters li { translate: calc(var(--k) * -100%); } & .sig-letters b { left: 0; translate: 0 0; } & .sig-letters li :is(b, span) { opacity: 0; }
+    }
+    .js #lvl-sig[data-step='1'] .sig-letters .k0 b, .js #lvl-sig[data-step='2'] .sig-letters .k1 b, .js #lvl-sig[data-step='3'] .sig-letters .k2 b { opacity: 1; scale: var(--big); text-shadow: 0 0 46px color-mix(in srgb, var(--c) 70%, transparent), 0 0 120px color-mix(in srgb, var(--c) 40%, transparent); }
+    .js #lvl-sig:is([data-step='1'], [data-step='2'], [data-step='3']) .sig-glow { left: 72%; width: min(84vw, 1000px); }
     .js [data-step='4'] .sig-letters b { text-shadow: 0 0 46px color-mix(in srgb, var(--c) 55%, transparent); }
     .js #lvl-sig:is([data-step='0'], :not([data-step])) .sig-bar { --b: 0; }
     .js .sig-bar s { scale: .6; } .js [data-step='1'] .sig-bar .k0, .js [data-step='2'] .sig-bar :is(.k0, .k1), .js #lvl-sig:is([data-step='3'], [data-step='4']) .sig-bar s { scale: 1; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c) 70%, transparent); }
   }
   @media (prefers-reduced-motion: no-preference) and (min-height: 521px) and (max-width: 699px) {
-    .js .sig-stage { gap: clamp(16px, 3.4svh, 30px); } .js .sig-lead { font-size: clamp(2rem, 9.6vw, 3rem); } .js .sig-end .row { width: 100%; } .js .sig-end .t3 { font-size: clamp(1.8rem, 8.4vw, 2.7rem); }
-    .js .sig-say { text-align: center; }
+    .js .sig-main { gap: clamp(16px, 3.4svh, 30px); } .js .sig-lead { font-size: clamp(2rem, 9.6vw, 3rem); } .js .sig-end .row { width: 100%; } .js .sig-end .t3 { font-size: clamp(1.8rem, 8.4vw, 2.7rem); }
+    /* phones: the picture stands on the line, beside the letter */
+    .js #lvl-sig { --big: 1.06; --pw: min(calc((100vw - 2 * var(--pad)) * .66), 32svh); --up: calc(var(--pw) * 1.25 - min(36vw, 40svh) * .82 - 32px); }
+    .js #lvl-sig .sig-pics { grid-area: 2 / 1 / 3 / 2; top: auto; bottom: 0; translate: none; }
+    .js .sig-lead { max-width: none; }
+    .js #lvl-sig:is([data-step='1'], [data-step='2'], [data-step='3']) { & .sig-pics { translate: none; } & .sig-bar { width: 100%; } & .sig-glow { left: 62%; } }
   }
   #signature { padding-block: clamp(120px, 18vh, 200px) clamp(90px, 14vh, 160px); min-height: 115svh; display: grid; align-items: center; }
   #signature h2 { margin-bottom: clamp(22px, 4vh, 44px); color: var(--fg-2); letter-spacing: -.01em; }

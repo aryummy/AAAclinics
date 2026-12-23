@@ -1,56 +1,12 @@
 ---
 // The three LVL questions on three model cards, and the way in to the self-check. Used on the LVL page and the front page.
-import { layers, ligaments, zones, lifts } from '../data/lvl.js';
-// marks on the three 740 x 925 card pictures, one woman per card, each set drawn to her own face
-const f = (n) => +n.toFixed(1), at = (x, y) => `left:${f(x / 7.4)}%;top:${f(y / 9.25)}%`;
-const two = (s) => { const w = s.split(' '), h = Math.ceil(w.length / 2); return w.length > 1 ? [w.slice(0, h).join(' '), w.slice(h).join(' ')] : [s]; }; // long names sit on two lines
-// 1 ligaments: the eight anchors in the order of data/lvl.js, then the fibres strung between them (from, to, bow): one run around the cheek and a branch under the eye
-const pegs = [[340, 238], [356, 316], [258, 366], [222, 414], [345, 412], [270, 504], [268, 586], [440, 530]];
-const ties = [[0, 1, -9], [1, 4, -12], [4, 7, -24], [7, 6, -18], [6, 5, 9], [1, 2, -20], [2, 3, 5]].map(([a, b, bow]) => {
-  const [x0, y0] = pegs[a], [x1, y1] = pegs[b], l = Math.hypot(x1 - x0, y1 - y0), s = Math.min(13, Math.max(7, l * .12)); // three strands that pinch together at each anchor
-  return [0, -1, 1].map((k) => `M${x0} ${y0}Q${f((x0 + x1) / 2 - (y1 - y0) / l * (bow + k * s))} ${f((y0 + y1) / 2 + (x1 - x0) / l * (bow + k * s))} ${x1} ${y1}`);
-});
-// 2 volume: each area is a soft outline around a high point, with contour rings stepping in toward it like a map of height
-const loop = (p) => p.map((b, i) => { const n = p.length, a = p[(i + n - 1) % n], c = p[(i + 1) % n], d = p[(i + 2) % n]; return `${i ? '' : `M${f(b[0])} ${f(b[1])}`}C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (d[0] - b[0]) / 6)} ${f(c[1] - (d[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; }).join('') + 'Z';
-const areas = [
-  [[262, 379], [1, .64, .34], [[208, 365], [240, 372], [276, 372], [308, 362], [322, 368], [300, 387], [262, 395], [226, 387]]], // under the eyes
-  [[194, 456], [1, .64, .34], [[184, 432], [197, 441], [209, 462], [211, 484], [201, 491], [190, 474], [182, 452]]], // around the nose
-  [[213, 549], [1, .64, .34], [[214, 524], [232, 535], [238, 560], [228, 586], [208, 598], [192, 589], [198, 566], [204, 542]]], // corner of the mouth and chin
-  [[344, 254], [1, .64, .34], [[338, 222], [358, 236], [365, 262], [356, 288], [338, 296], [326, 276], [328, 246]]], // temples
-  [[390, 448], [1, .74, .5, .27], [[378, 404], [400, 412], [418, 444], [424, 484], [414, 522], [396, 534], [376, 510], [364, 470], [364, 432]]], // side of the face
-].map(([[px, py], rings, pts]) => rings.map((t) => loop(pts.map(([x, y]) => [px + (x - px) * t, py + (y - py) * t]))));
-// 3 lift: tail, bend, head, then how far the two lower strands hang at the tail and at the bend. The lowest is dotted: where it was. The top one is where it goes.
-const arrows = [[214, 611, 345, 620, 448, 520, 4, 17], [296, 520, 372, 500, 424, 420, 12, 5], [232, 440, 312, 424, 380, 346, 12, 5], [236, 238, 292, 236, 330, 190, 10, 4]].map(([x0, y0, cx, cy, x1, y1, s0, s1]) => {
-  const t = Math.atan2(y1 - cy, x1 - cx), c = Math.cos(t), s = Math.sin(t), p = (along, out) => `${f(x1 + c * along - s * out)} ${f(y1 + s * along + c * out)}`; // the head follows the end of the curve
-  return { run: [0, 1, 2].map((k) => `M${x0} ${y0 + s0 * k}Q${cx} ${cy + s1 * k} ${x1} ${y1}`), head: `M${p(9, 0)}L${p(-14, 7.5)}L${p(-8, 0)}L${p(-14, -7.5)}Z`, x0, y0, x1, y1 };
-});
-// callouts: name, where it leaves the mark, the height of its shelf, where the shelf ends. Words over hair are white. 'dk' is for words on skin or backdrop, which need ink.
-const tags = [
-  [[ligaments[0][1], 340, 224, 184, 396], [ligaments[7][1], 440, 546, 612, 494, 'dk'], [ligaments[6][1], 268, 602, 692, 336, 'dk']],
-  [[zones[3][1], 346, 212, 174, 404], [zones[4][1], 398, 546, 598, 462]],
-  [[lifts[2], 344, 172, 156, 398], [lifts[1], 388, 322, 260, 420], [lifts[0], 350, 628, 680, 392, 'dk']],
-].map((c) => c.map(([name, x0, y0, y1, x2, cls = '']) => ({ words: two(name), d: `M${x0} ${y0}V${y1}H${x2}`, x: x2, y: y1, cls })));
+import { layers } from '../data/lvl.js';
+import LvlCard from './LvlCard.astro';
 ---
 <slot><h2 data-in>Three questions, in this order.</h2></slot>
 <ol class="order" tabindex="0" aria-label="The three questions">{layers.map((l, i) => (
   <li data-in class={l.colour} style={`--i:${i}`}>
-    <div class="card"><img src={`/img/model/card-${l.id}.webp`} alt="" width="740" height="925" loading="lazy" />
-      <svg class="lum" viewBox="0 0 740 925" aria-hidden="true">
-        {i === 0 && <><defs><radialGradient id="lv-halo"><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".3" stop-color="#e6f6f7" stop-opacity=".34" /><stop offset="1" stop-color="#cfeef2" stop-opacity="0" /></radialGradient></defs>
-          {pegs.map(([x, y], n) => <circle class="gl" cx={x} cy={y} r="31" fill="url(#lv-halo)" style={`--d:${f(.7 + n * .08)}s`} />)}</>}
-        {i === 1 && <><defs><radialGradient id="lv-vol"><stop offset="0" stop-color="#fffaf0" stop-opacity=".76" /><stop offset=".55" stop-color="#ffe6b4" stop-opacity=".4" /><stop offset="1" stop-color="#ffd998" stop-opacity="0" /></radialGradient><filter id="lv-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter><filter id="lv-aura" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" /></filter></defs>
-          {areas.map((rings, n) => <g class="gl swell" style={`--d:${f(n * .16)}s`}><path class="aura" d={rings[0]} filter="url(#lv-aura)" /><path d={rings[0]} fill="url(#lv-vol)" filter="url(#lv-soft)" /></g>)}</>}
-        {i === 2 && <><defs><filter id="lv-trail" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>{arrows.map((a, n) => <linearGradient id={`lv-run${n}`} gradientUnits="userSpaceOnUse" x1={a.x0} y1={a.y0} x2={a.x1} y2={a.y1}><stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset=".4" stop-color="#fff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" /></linearGradient>)}</defs>
-          {arrows.map((a, n) => <path class="gl trail" d={a.run[0]} stroke={`url(#lv-run${n})`} filter="url(#lv-trail)" style={`--d:${f(.9 + n * .16)}s`} />)}</>}
-      </svg>
-      <svg class="plate" viewBox="0 0 740 925" aria-hidden="true"><defs><filter id={`lv-edge${i}`} filterUnits="userSpaceOnUse" x="0" y="0" width="740" height="925" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b" /><feFlood flood-color="#4a2408" flood-opacity={i === 2 ? '.7' : '.5'} /><feComposite in2="b" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter>{i === 1 && <linearGradient id="lv-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset=".55" stop-color="#fff3dc" stop-opacity=".72" /><stop offset="1" stop-color="#fff3dc" stop-opacity=".26" /></linearGradient>}</defs><text x="26" y="800">{l.letter}</text><g class="fx" filter={`url(#lv-edge${i})`}>
-        {i === 0 && <>{ties.map((strands, n) => strands.map((d, k) => <path class={`ln dr${k ? ' fine' : ''}`} pathLength="1" d={d} style={`--d:${f(n * .09 + (k ? .12 : 0))}s`} />))}
-          {pegs.map(([x, y], n) => <circle class="pt peg" cx={x} cy={y} r="5.4" style={`--d:${f(.55 + n * .08)}s`} />)}</>}
-        {i === 1 && areas.map((rings, n) => rings.map((d, k) => <path class="ln dr area" pathLength="1" d={d} stroke="url(#lv-rim)" style={`--d:${f(n * .14 + (rings.length - 1 - k) * .18)}s;--o:${f(.5 + .45 * k / (rings.length - 1))}`} />))}
-        {i === 2 && arrows.map((a, n) => <g class="arrow"><path class="ln was" d={a.run[2]} style={`--d:${f(n * .12)}s`} /><path class="ln dr fine" pathLength="1" d={a.run[1]} stroke={`url(#lv-run${n})`} style={`--d:${f(.4 + n * .16)}s`} /><path class="ln dr" pathLength="1" d={a.run[0]} stroke={`url(#lv-run${n})`} style={`--d:${f(.5 + n * .16)}s`} /><path class="pt" d={a.head} style={`--d:${f(1.2 + n * .16)}s`} /></g>)}
-        {tags[i].map((t, n) => <g class={`ldr ${t.cls}`}><path class="ln dr" pathLength="1" d={t.d} style={`--d:${f(1.2 + n * .14)}s`} /><circle class="pt" cx={t.x} cy={t.y} r="3.6" style={`--d:${f(1.6 + n * .14)}s`} /></g>)}
-      </g></svg>
-      {tags[i].map((t, n) => <span class={`cap ${t.cls}`} style={`${at(t.x, t.y)};--d:${f(1.6 + n * .14)}s`} aria-hidden="true">{t.words.map((w) => <span>{w}</span>)}</span>)}</div>
+    <LvlCard i={i} />
     <p class="step">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p>
     <h3>{l.question}</h3><p class="soft">{l.id === 'ligaments' ? 'If support has gone, anything added on top has less to rest on.' : l.id === 'volume' ? 'If nothing is missing, nothing is added.' : 'If it needs moving, filling it will not help.'}</p></li>))}</ol>
 <p class="small soft order-note">The marks show the idea, not exact positions.</p>
@@ -61,21 +17,8 @@ const tags = [
 </div>
 <style is:global>
   .order { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2vw, 34px); margin-top: clamp(36px, 4.4vw, 76px); }
-  .card { position: relative; border-radius: 4px; overflow: hidden; background: #e9dccd; container-type: inline-size; } .card img, .card svg { display: block; width: 100%; height: auto; } .card svg { position: absolute; inset: 0; }
-  .card text { font-family: var(--serif); font-size: 230px; fill: currentColor; } .order .blue { --c: #416372; } .order .gold { --c: var(--gold); } .order .ink { --c: var(--fg); } .card, .step { color: var(--c); } .order .gold .step { color: #7d5c38; }
+  .order .blue { --c: #416372; } .order .gold { --c: var(--gold); } .order .ink { --c: var(--fg); } .step { color: var(--c); } .order .gold .step { color: #7d5c38; }
   .step { font-weight: 600; margin-top: 20px; } .order h3 { margin-top: 4px; max-width: 18em; } .order li > .soft { margin-top: 8px; } .order-note { margin-top: 26px; }
-  /* The marks on the cards. One drawing language for all three: light for the thing itself, hairlines for its shape, small capitals for its name. Each piece waits its turn with --d. */
-  .lum { mix-blend-mode: screen; } .card .ln, .card .pt, .card .gl, .cap { --t: calc(.25s + var(--i) * .1s + var(--d, 0s)); }
-  .ln { fill: none; stroke-width: 2.2; } .ln:not([stroke]) { stroke: #fff; } .ln.fine { stroke-width: 1.4; stroke-opacity: .62; } .ln.dr { stroke-dasharray: 1; transition: stroke-dashoffset 1.5s var(--ease) var(--t), opacity .3s linear var(--t); }
-  .pt { fill: #fff; transform-box: fill-box; transform-origin: center; transition: opacity .5s linear var(--t), scale .9s var(--ease) var(--t); } .gl { transform-box: fill-box; transform-origin: center; transition: opacity 1.4s linear var(--t), scale 1.8s var(--ease) var(--t); }
-  .peg { stroke: var(--c); stroke-width: 1.8; paint-order: stroke; } .blue .ln.fine { stroke: #d5eef1; } .area { stroke-width: 1.8; stroke-opacity: var(--o); } .aura { fill: #ffeccb; opacity: .7; }
-  .trail { fill: none; stroke-width: 18; stroke-linecap: round; opacity: .8; } .arrow .ln:not(.fine, .was) { stroke-width: 2.4; } .arrow .fine { stroke-opacity: .75; } .arrow .was { stroke-dasharray: .1 7; stroke-linecap: round; stroke-opacity: .8; transition: opacity 1s linear var(--t); }
-  .ldr .dr { transition-duration: .9s, .3s; } .ldr.dk .ln { stroke: #21160d; stroke-width: 1.9; } .ldr.dk .pt { fill: #21160d; }
-  .cap { position: absolute; z-index: 1; display: grid; translate: 0 -50%; padding-left: .75em; font-size: 11px; font-size: clamp(10.5px, 3.25cqw, 13.5px); font-weight: 620; font-stretch: 96%; line-height: 1.24; letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 0 2px rgb(60 28 6 / .5), 0 1px 9px rgb(60 28 6 / .6); pointer-events: none; transition: opacity .9s linear var(--t); }
-  .cap.dk { color: #21160d; text-shadow: 0 0 8px rgb(249 242 233 / .6); }
-  .js .order li:not(.in) :is(.dr, .pt, .gl, .was, .cap) { opacity: 0; } .js .order li:not(.in) .dr { stroke-dashoffset: 1; } .js .order li:not(.in) .pt { scale: .2; } .js .order li:not(.in) .swell { scale: .72; }
-  @media (max-width: 700px) { .card .ln, .card .pt, .card .gl, .cap { --t: calc(.2s + var(--d, 0s)); } } /* in the swipe row a card starts as soon as it arrives */
-  @media (prefers-reduced-motion: no-preference) { .lum { animation: lum 7s ease-in-out calc(var(--i) * -2.3s) infinite alternate; } @keyframes lum { to { opacity: .8; } } }
   /* The way in to the self-check (/lvl/self-check/). The three small meters are the form its result takes, not anyone's result. */
   .check-in { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 24px clamp(28px, 4.4vw, 80px); margin-top: clamp(48px, 6vw, 96px); padding-top: clamp(24px, 2.8vw, 40px); border-top: 2px solid var(--fg); }
   .ci-say { display: grid; gap: 10px; } .check-in h3 { font-family: var(--serif); font-weight: 400; font-stretch: 100%; font-size: clamp(1.9rem, 3.1vw, 3.1rem); line-height: 1.04; letter-spacing: -.012em; } .ci-say p { max-width: 33em; color: var(--fg-2); }
