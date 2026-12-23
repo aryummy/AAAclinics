@@ -20,7 +20,7 @@ const p = team.find((x) => x.id === c.who), other = clinics.find((x) => x.id !==
     <div class="side"><h2 class="t3">Choose a time with {c.first}</h2>
       <p><strong>{`A $${deposit} deposit books your time.`}</strong> {c.paysOnline && 'You pay it by card in the calendar. '}It comes off your treatment if you book one at the consultation. If you do not, it is not refunded, unless we cancel. <a class="mark set" href="/refunds/">Refund Policy</a></p>
       <p>The clinic usually confirms within a few hours.</p>
-      <p class="soft small">To move or cancel, please give 24 hours of notice. The calendar is run for us by an outside booking service.</p>
+      <p class="soft small">To move or cancel, please give 72 hours of notice. The calendar is run for us by an outside booking service.</p>
       <div class="alt"><strong>No time that suits you?</strong><p>Call or message us and we will find one.</p><div class="row"><a class="btn" href={`tel:${c.tel}`}><span>Call {c.phone}</span></a><a class="btn line" href={c.whatsapp}><span>WhatsApp</span></a></div></div>
     </div>
     <div class="cal">
