@@ -24,10 +24,10 @@ export const VIEWS = [
 ];
 const viewIds = VIEWS.map((v) => v.id);
 // The age groups on the clinic's plan.
-// The app's own privacy policy (pages/privacy/app.astro), linked from the app (Apple asks for one inside the app). It is on the website; move it to aaaclinics.com once the
-// clinic's domain points at the new site.
-export const PRIVACY_URL = 'https://aaaclinics.vercel.app/privacy/app/';
-export const REFUNDS_URL = 'https://aaaclinics.vercel.app/refunds/';
+// The app's own privacy policy (pages/privacy/app.astro), linked from the app (Apple asks for one inside the app). It is on the website, on the clinic's own domain since
+// 2026-12-23. Builds 4 to 7 link to the same pages on aaaclinics.vercel.app, so that address has to keep working.
+export const PRIVACY_URL = 'https://www.aaaclinics.com/privacy/app/';
+export const REFUNDS_URL = 'https://www.aaaclinics.com/refunds/';
 export const AGES = ['Under 35', '35 to 44', '45 to 54', '55 to 64', '65 and over'];
 
 // THE LIKELY LEVEL is worked out in lvl-check.js (estimate), from the patient's own answers.
