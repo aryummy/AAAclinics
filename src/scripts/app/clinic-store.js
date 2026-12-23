@@ -5,7 +5,7 @@ import { checkContact, checkPassword, emailKey } from '../../data/app.js';
 import { LIVE } from '../../data/live.js';
 import { ask, connect, fail, photoPath, safeStorage, toRecord, viewIds, watcher } from './live.js';
 
-const ROW = '*, profiles(name, email, phone), reviews(*)', NEWEST = 500;
+const ROW = '*, profiles(name, email, phone), reviews(*), visit_calendar(event_id, clinic, day, at, online)', NEWEST = 500;
 let made = null, leaving = false, signedIn = false;
 function db() {
   if (made) return made;
@@ -134,6 +134,11 @@ export async function saveBooking(id, b) {
   try { await ask(db().rpc('save_booking', { p_id: id, p_clinic: b?.clinic ?? null, p_date: b?.date ?? null, p_time: b?.time ?? null })); }
   catch (e) { if (e?.cause?.code !== 'LV002') throw e; const no = new Error('Another patient already has that time. Please choose another.'); no.code = 'storage'; no.kind = 'slot'; throw no; }
   return fresh(id);
+}
+// Makes the clinic's HighLevel calendar match the booking just saved (supabase/functions/calendar-visit). Resolves to one word, listed in that
+// function's highlevel.js ('added', 'moved', 'cancelled', 'taken', 'not-set-up', ...). Never rejects, and can be run again.
+export async function matchCalendar(id) {
+  try { const { data, error } = await db().functions.invoke('calendar-visit', { body: { id } }); return (!error && typeof data?.state === 'string' && data.state) || 'failed'; } catch { return 'failed'; }
 }
 // Tells the patient's iPhone that the visit was 'booked', 'changed' or 'cancelled' (supabase/functions/notify-visit, which adds the time). Never rejects: the visit is already saved.
 // { sent: true }, or { sent: false, reason: 'no-device' | 'not-set-up' | 'failed' }.

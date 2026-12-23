@@ -75,6 +75,7 @@ html[data-lvl] .cl .app-tabs { position: sticky; top: calc(var(--safe-t) + var(-
 
 /* Book */
 .cl .cl-err { padding-inline: 0; }
+.cl .cl-cal[hidden] { display: none; } .cl .cl-cal > span { display: block; } .cl .cl-cal > .app-btn { margin-top: 12px; }
 
 /* The level and Save, on the Grade tab only: flush to the bottom edge, the page's own cream behind it, and a short fade above so what scrolls under it
    never sits against the button. The tab's content ends above it. */

@@ -56,9 +56,11 @@ export function toRecord(row) {
     v: 1, id: row.id, accountId: row.patient_id, created: row.created_at, updated: row.updated_at, status: row.status, clinic: row.clinic || '', concern: row.concern || '',
     contact: { name: who.name || '', email: who.email || '', phone: who.phone || '' }, answers: row.answers || {}, likely: row.likely ?? null, code: row.code || '', safety: list(row.safety),
     photos: viewIds.filter((v) => list(row.photos).includes(v)), review, booking: row.booking_date ? { clinic: row.booking_clinic, date: row.booking_date, time: row.booking_time, by: row.booking_by || '' } : null,
+    held: heldOf(row.visit_calendar), // staff only: what the clinic's HighLevel calendar holds for this check-in
     plan: row.shared_plan && typeof row.shared_plan === 'object' ? row.shared_plan : null, // the plan document, when the clinic has shared it
   };
 }
+const heldOf = (h) => (h?.day ? { clinic: h.clinic, date: h.day, time: h.at, known: !!h.event_id || h.online === true, online: h.online === true } : null);
 export const photoPath = (patientId, id, view) => `${patientId}/${id}/${view}.jpg`;
 
 // WATCHING FOR CHANGES. Every few seconds while the page is being looked at, and at once when it comes back, asks for the ids and times of change

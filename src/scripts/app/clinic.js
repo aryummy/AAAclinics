@@ -209,7 +209,7 @@ async function openPatient(id, keep = false) {
   if (!rec) { goInbox('That check-in is no longer there.'); return; }
   try { photos = Object.fromEntries(await Promise.all(VIEWS.map(async (v) => [v.id, await store.photoUrl(rec, v.id)]))); } catch (e) { oops(e); photos = {}; }
   const same = keep && cur?.id === rec.id, swap = !same && screen === 'desk' && wideMq.matches;
-  cur = rec; stale.hidden = true; if (!same) told = null;
+  cur = rec; stale.hidden = true; if (!same) told = calSaid = null;
   drawHead(); drawSaid(!same);
   if (!same || !photos[viewAt]) viewAt = VIEWS.find((v) => photos[v.id])?.id || 'front';
   drawViewer();
@@ -529,9 +529,9 @@ function drawBooking(fresh) {
   $('[data-b="done"]').hidden = !b; bform.hidden = !!b && !changing; $('[data-b="keep"]').hidden = !b;
   $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
   $('[data-s="booked"]').hidden = !b;
-  for (const n of document.querySelectorAll('[data-b="deposit"], [data-l="deposit"]')) n.hidden = b?.by !== 'patient'; // the patient paid it on the HighLevel page; only HighLevel knows for sure
+  for (const n of document.querySelectorAll('[data-b="deposit"], [data-l="deposit"]')) n.hidden = !b || !paidOnline(); // the patient paid it on the HighLevel page, even if staff moved the visit since; only HighLevel knows for sure
   const over = visitOver(b); $('[data-b="eyebrow"]').textContent = over ? 'Visit date passed' : 'Consultation booked'; $('[data-b="change"]').textContent = over ? 'Book another visit' : 'Change'; $('[data-b="cancel"]').hidden = over;
-  drawOther(); drawTold();
+  drawOther(); drawTold(); drawCal();
   if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''; }
   if (fresh || !bClinic()) {
     const clinic = clinicOf(b?.clinic || cur.clinic)?.id || clinics[0].id;
@@ -558,10 +558,41 @@ async function tell(id, what) {
   const r = await store.tellPatient(id, what); if (told !== mineNow) return; // a later change has its own answer
   told.word = r.sent ? 'sent' : r.reason; drawTold();
 }
+// WHETHER HIGHLEVEL MATCHES. Just after a change: what HighLevel answered. Any other time: what the app knows it holds. Trying again is always safe.
+const paidOnline = () => cur?.booking?.by === 'patient' || cur?.held?.online === true;
+const CAL = { wait: 'Updating the HighLevel calendar.', added: 'Added to the HighLevel calendar.', moved: 'Moved in the HighLevel calendar.', cancelled: 'Cancelled in the HighLevel calendar.', same: 'The HighLevel calendar matches.',
+  'added-old-left': 'The new time is in HighLevel, but the earlier appointment was not found there or could not be cancelled. Please cancel it in HighLevel.',
+  'not-found': 'The appointment was not found in HighLevel under this patient\u2019s email or phone. Please cancel it there yourself.',
+  'not-set-up': 'HighLevel is not connected yet. Please make this change in HighLevel yourself.', refused: 'HighLevel did not accept the clinic\u2019s key. Please make this change in HighLevel yourself, and have the key checked.',
+  'no-contact': 'This patient has no email or phone number, so HighLevel cannot take the booking. Please add it there yourself.', taken: 'HighLevel says this time is not free. Please choose another time.',
+  failed: 'HighLevel did not confirm this change, so its calendar may not match. Try again, or check it in HighLevel.' };
+const CAL_GOOD = ['added', 'moved', 'cancelled', 'same'], CAL_AGAIN = ['failed', 'refused', 'not-set-up', 'taken', 'lost', 'left'];
+let calSaid = null;
+function drawCal() {
+  const box = $('[data-b="cal"]'), b = cur?.booking, h = cur?.held, over = visitOver(b), match = b && (b.by === 'patient' || (h?.known && ['clinic', 'date', 'time'].every((x) => h[x] === b[x])));
+  let word = calSaid && calSaid.id === cur?.id ? calSaid.word : '', text = CAL[word] || '';
+  if (!word && b && !over && !match) { word = 'lost'; text = h ? `HighLevel still has this visit on ${bookingText(h)}, ${cityOf(h.clinic)}.` : 'This visit has not been added to HighLevel from here.'; }
+  if (!word && !b && h && !visitOver(h)) { word = 'left'; text = `This visit was cancelled here, but HighLevel may still have it on ${bookingText(h)}, ${cityOf(h.clinic)}.`; }
+  box.hidden = !word; box.classList.toggle('good', CAL_GOOD.includes(word)); $('[data-b="cal-say"]').textContent = text;
+  const again = $('[data-b="cal-again"]'); again.hidden = !CAL_AGAIN.includes(word); again.textContent = word === 'lost' && !h ? 'Add it to HighLevel' : word === 'lost' || word === 'left' ? 'Update HighLevel' : 'Try again';
+}
+// Asks HighLevel to match the booking as saved, then reads back what it holds.
+async function matchCalendar() {
+  const id = cur.id, said = calSaid = { id, word: 'wait' }; drawCal();
+  const word = await store.matchCalendar(id); if (calSaid !== said) return word;
+  said.word = word; if (word === 'taken') return word;
+  const now = await store.get(id).catch(() => null); if (now && cur?.id === id) { cur = now; drawHead(); drawBooking(false); sync(); }
+  drawCal(); return word;
+}
 async function writeBooking(booking) {
   mine = true; const had = cur.booking, same = had && booking && ['clinic', 'date', 'time'].every((x) => had[x] === booking[x]);
   try {
-    cur = await store.saveBooking(cur.id, booking);
+    cur = await store.saveBooking(cur.id, booking); const id = cur.id;
+    if (await matchCalendar() === 'taken') { // someone took it in HighLevel since the times were loaded: put back what was there
+      calSaid = null; const back = await store.saveBooking(id, had ? { clinic: had.clinic, date: had.date, time: had.time } : null); if (cur?.id !== id) { toast('That time was not free in HighLevel, so the visit was not booked.'); return false; }
+      cur = back; drawCal(); throw Object.assign(new Error('HighLevel says that time is no longer free. Please choose another.'), { kind: 'slot' });
+    }
+    if (cur?.id !== id) { tell(id, !booking ? 'cancelled' : had && !same ? 'changed' : 'booked'); return false; } // another check-in was opened meanwhile
     changing = false; realCache.clear(); clearOops(); drawHead(); drawBooking(true); sync(); drawInbox(); tell(cur.id, !booking ? 'cancelled' : had && !same ? 'changed' : 'booked'); return true;
   } catch (e) {
     if (e?.kind !== 'slot') { oops(e); return false; }
@@ -572,16 +603,20 @@ function wireBooking() {
   clinicSeg = bindIndicator($('[data-b="clinics"]'));
   bform.addEventListener('change', (e) => { if (e.target.name === 'b-clinic') { real = cached(bClinic()); drawDays(''); refreshTimes(); } else if (e.target.name === 'b-day') drawTimes(bTime(), true); else $('[data-b="err"]').textContent = ''; });
   bform.addEventListener('submit', async (e) => {
-    e.preventDefault(); if (!cur) return;
+    e.preventDefault(); const btn = $('[type="submit"]', bform); if (!cur || btn.hasAttribute('aria-busy')) return;
     const booking = { clinic: bClinic(), date: bDay(), time: bTime() };
     if (!booking.date || !slotsAt(booking.clinic, booking.date).includes(booking.time)) { $('[data-b="err"]').textContent = booking.date ? 'Choose a time.' : 'Choose a day, then a time.'; shake($(booking.date ? '[data-b="times"]' : '[data-b="days"]')); return; }
-    if (await writeBooking(booking)) { const done = $('[data-b="done"]'); rise(done, 0, 18); toTabs(); focusOn(done); } // the card that takes the form's place says it is booked
+    btn.setAttribute('aria-busy', 'true'); let ok; try { ok = await writeBooking(booking); } finally { btn.removeAttribute('aria-busy'); }
+    if (ok) { const done = $('[data-b="done"]'); rise(done, 0, 18); toTabs(); focusOn(done); } // the card that takes the form's place says it is booked
   });
   $('[data-b="change"]').addEventListener('click', () => { changing = true; drawBooking(false); rise(bform); focusOn($('[data-b="h"]')); });
   $('[data-b="keep"]').addEventListener('click', () => { changing = false; drawBooking(true); focusOn($('[data-b="change"]')); });
+  $('[data-b="cal-again"]').addEventListener('click', async (e) => { const btn = e.currentTarget; if (!cur || btn.hasAttribute('aria-busy')) return; btn.setAttribute('aria-busy', 'true'); try { await matchCalendar(); drawCal(); } finally { btn.removeAttribute('aria-busy'); } });
   $('[data-b="cancel"]').addEventListener('click', async (e) => {
-    if (!(await ask({ title: 'Cancel this consultation?', text: cur?.booking ? bookingText(cur.booking) : '', yes: 'Cancel the booking', no: 'Keep it', danger: true, opener: e.currentTarget }))) return;
-    if (cur && await writeBooking(null)) { rise(bform); focusOn($('[data-b="h"]')); toast('Booking cancelled.'); }
+    const btn = e.currentTarget; if (btn.hasAttribute('aria-busy')) return;
+    if (!(await ask({ title: 'Cancel this consultation?', text: `${cur?.booking ? bookingText(cur.booking) : ''}${paidOnline() ? '. This patient booked online with a deposit. If the clinic is the one cancelling, refund it in HighLevel.' : ''}`, yes: 'Cancel the booking', no: 'Keep it', danger: true, opener: btn }))) return;
+    btn.setAttribute('aria-busy', 'true'); let ok; try { ok = cur && await writeBooking(null); } finally { btn.removeAttribute('aria-busy'); }
+    if (ok) { rise(bform); focusOn($('[data-b="h"]')); toast('Booking cancelled.'); }
   });
 }
 
@@ -593,7 +628,7 @@ async function closeSide(opener) {
   route();
 }
 async function removeThis(opener) {
-  if (!cur || !(await ask({ title: 'Remove this check-in?', text: 'It and its photos are deleted, for the patient too. This cannot be undone.', yes: 'Remove', danger: true, opener }))) return;
+  if (!cur || !(await ask({ title: 'Remove this check-in?', text: `It and its photos are deleted, for the patient too. This cannot be undone.${cur.booking && !visitOver(cur.booking) ? ' Its visit stays in HighLevel. If the visit is off, cancel the booking first.' : ''}`, yes: 'Remove', danger: true, opener }))) return;
   mine = true;
   try { await store.remove(cur); } catch (e) { oops(e); return; } finally { mine = false; }
   goInbox('The check-in was deleted.');

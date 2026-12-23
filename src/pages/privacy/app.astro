@@ -25,6 +25,7 @@ const short = [
   </tbody></table></div>
     <p>The app uses the camera only while you take check-in photos. The photos are not saved to your photo library. Your photos and answers stay in the app until you book your consultation. Booking sends them to the clinic, and the photos are then kept only in our online storage.</p>
     <p>To show free consultation times, the app asks the clinic’s booking calendar (HighLevel) which times are free. That sends nothing about you. You then book and pay the deposit on HighLevel’s own page, which opens inside the app. HighLevel gets what you type there and your IP address, and sets its own cookies. Stripe takes the card payment, and the app never sees your card number. When the page says you have booked, the app sends the time to the clinic with your check-in.</p>
+    <p>If the clinic books, moves or cancels a visit for you, we send HighLevel your name, email, phone number and the visit’s time, so it is in the clinic’s calendar and you can get messages about it. We do not send your photos, answers, level or plan.</p>
     <p>Notifications are your choice. The app asks first, and you can turn them off at any time in <strong>Account</strong>. They say that your appointment was booked, changed or cancelled, with its day, time and city, and can show on a locked screen. They never say what the visit is for. When you turn them off, sign out or delete your account, we delete that address.</p>
     <p>The app has no ads, no analytics and no tracking, and it does not use your location or contacts.</p></div></section>
 
@@ -37,13 +38,14 @@ const short = [
     <li><strong>Supabase</strong> stores the app’s data for us, on servers in Canada (Montréal). It keeps it for us and does not use it for anything else. <a class="mark set" href="https://supabase.com/privacy">Its privacy policy</a></li>
     <li><strong>Apple</strong>, if you use Sign in with Apple, confirms who you are. We never get your Apple password. <a class="mark set" href="https://www.apple.com/legal/privacy/">Its privacy policy</a></li>
     <li><strong>Apple</strong> also delivers notifications, if you turn them on. It gets the message (with the day, time and city of your visit), your device’s address and a random visit code, not your name or what the visit is for.</li>
-    <li><strong>HighLevel (LeadConnector)</strong> runs our booking page and <strong>Stripe</strong> takes the deposit there. They may handle your details outside Canada, including in the United States. <a class="mark set" href="https://www.gohighlevel.com/privacy-policy">HighLevel’s privacy policy</a>, <a class="mark set" href="https://stripe.com/privacy">Stripe’s privacy policy</a></li>
+    <li><strong>HighLevel (LeadConnector)</strong> runs our booking page and the clinic’s calendar, and <strong>Stripe</strong> takes the deposit there. They may handle your details outside Canada, including in the United States. <a class="mark set" href="https://www.gohighlevel.com/privacy-policy">HighLevel’s privacy policy</a>, <a class="mark set" href="https://stripe.com/privacy">Stripe’s privacy policy</a></li>
     <li><strong>An email service</strong> sends you codes to confirm your account or reset your password. It gets your email address and the code only.</li>
   </ul><p>We do not sell your information or share it with anyone else, unless you agree or the law requires it.</p></div></section>
 
   <section><h2>How long we keep it</h2><div><p>We keep your account and check-ins until you delete them. If a clinician uses your check-in when treating you, it becomes part of your treatment record, which we keep for as long as the law and professional rules require.</p></div></section>
 
   <section><h2>Deleting your account</h2><div><p>In the app, open <strong>Account</strong> (top right) and choose <strong>Delete my account and data</strong>. This deletes your account, photos, answers and bookings right away. If you signed in with Apple, it also removes AAA Clinics from your Apple ID.</p>
+    <p>It does not cancel a visit or delete what is in our booking service (HighLevel). To cancel a visit, call the clinic. To have your details there deleted, write to us.</p>
     <p>Deleted information may stay in our storage provider’s backups for a short time until they are replaced. You can also ask us by email to delete it.</p></div></section>
 
   <section><h2>Keeping it safe</h2><div><p>Information travels between the app and our storage encrypted. Each person can open only their own check-ins. Staff need their password and a second code to sign in. No system is perfect, so if we ever learn that your information was seen by someone who should not have seen it, we will tell you and the privacy commissioner as the law requires.</p></div></section>

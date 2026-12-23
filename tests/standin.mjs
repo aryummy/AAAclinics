@@ -7,11 +7,14 @@
 // accounts. GET /test/codes shows the codes that would have been sent, by email or number, so a test can type them.
 // POST /test/staff {email} or {phone} puts an account on the staff list (staff powers still need the app code: aal2), /test/fail {on:true} refuses every request as if the connection were down, /test/state shows what is held.
 import { words } from '../supabase/functions/notify-visit/push.js';
+import { matchVisit } from '../supabase/functions/calendar-visit/highlevel.js';
+import { fakeHighLevel } from './fake-highlevel.mjs';
 import { createServer } from 'node:http';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { clinicNow } from '../src/scripts/app/patient-flow.js';
 const CODES = process.env.CODES === '1', PHONE = process.env.PHONE === '1', sent = new Map(); // to -> the latest code
-const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(), devices = new Map(), notices = []; let down = false, pushSays = '';
+const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(), devices = new Map(), notices = []; let down = false, pushSays = '', hlSays = '';
+const hl = fakeHighLevel(), held = new Map(); // a made-up HighLevel account; /test/highlevel {answer} makes the calendar function say something else, {close: 'YYYY-MM-DDTHH:MM', clinic} takes a time there
 // The packages are made up here: the real ones, with the clinic's prices, are only in the database.
 const PACKAGES = [1, 2, 3, 4].map((level) => ({ level, pkg: ['', 'Essence', 'Signature', 'Couture', 'Bespoke'][level], name: 'Test package', sessions: 'Over a few months', price: level < 4 ? `$${level},000` : '', value: level < 4 ? `$${level + 1},000` : '', includes: level < 4 ? ['Test item one', 'Test item two'] : [] }));
 const now = () => new Date().toISOString(), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -24,7 +27,7 @@ const grant = (u, aal = 'aal1') => { const exp = Math.floor(Date.now() / 1000) +
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const fromB32 = (s) => { let bits = ''; for (const c of s.replace(/=+$/, '').toUpperCase()) bits += B32.indexOf(c).toString(2).padStart(5, '0'); return Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2))); };
 const totp = (secret, at = Date.now()) => { const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(Math.floor(at / 30000))); const h = createHmac('sha1', fromB32(secret)).update(msg).digest(), o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
-const rowOf = (c, wide) => ({ ...c, status: c.booking_date ? 'booked' : c.reviewed_at ? 'reviewed' : 'new', ...(wide ? { profiles: users.get(c.patient_id)?.profile, reviews: reviews.get(c.id) || null } : {}) });
+const rowOf = (c, wide) => ({ ...c, status: c.booking_date ? 'booked' : c.reviewed_at ? 'reviewed' : 'new', ...(wide ? { profiles: users.get(c.patient_id)?.profile, reviews: reviews.get(c.id) || null, visit_calendar: held.get(c.id) || null } : {}) });
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = url.pathname, q = url.searchParams, raw = await body(req);
   const send = (code, data) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(data === undefined ? '' : JSON.stringify(data)); };
@@ -34,6 +37,7 @@ createServer(async (req, res) => {
   if (p === '/test/staff') { const u = [...users.values()].find((x) => (j.email && x.email === j.email) || (j.phone && x.phone === j.phone)); if (u) staff.add(u.id); return send(u ? 200 : 404, {}); }
   if (p === '/test/fail') { down = !!j.on; return send(200, {}); }
   if (p === '/test/push') { pushSays = j.answer || ''; return send(200, {}); }
+  if (p === '/test/highlevel') { if ('answer' in j) hlSays = j.answer; if (j.close) hl.closed.add(`${j.calendar} ${j.close}`); return send(200, { events: hl.events, contacts: hl.contacts }); }
   if (p === '/test/codes') return send(200, Object.fromEntries(sent));
   if (p === '/auth/v1/settings') return send(200, { external: { email: true, phone: PHONE }, disable_signup: false, mailer_autoconfirm: !CODES, phone_autoconfirm: !CODES });
   if (p === '/test/state') return send(200, { users: users.size, checkins: [...checkins.values()].map((c) => rowOf(c)), reviews: [...reviews.values()], files: [...files].map(([k, v]) => [k, v.length]), devices: [...devices].map(([token, d]) => ({ token, ...d })), notices });
@@ -112,6 +116,13 @@ createServer(async (req, res) => {
     if (req.method === 'DELETE') { if (isStaff) checkins.delete(eq('id')); return send(204); }
     return out([...checkins.values()].filter((c) => (c.patient_id === uid || isStaff) && (!q.has('id') || c.id === eq('id')) && (!q.has('patient_id') || c.patient_id === eq('patient_id'))).reverse().map((c) => rowOf(c, /profiles/.test(q.get('select')))));
   }
+  // The real function's own steps, on the made-up HighLevel account.
+  if (p === '/functions/v1/calendar-visit') {
+    const c = checkins.get(j.id); if (!isStaff || !c) return send(403, { state: 'not-staff' }); if (hlSays) return send(200, { state: hlSays });
+    const h = held.get(c.id), who = users.get(c.patient_id).profile, r = await matchVisit({ visit: c.booking_date ? { clinic: c.booking_clinic, date: c.booking_date, time: c.booking_time, by: c.booking_by } : null, held: h ? { event: h.event_id, clinic: h.clinic, date: h.day, time: h.at } : null, patient: who, env: hl.env, fetcher: hl.fetch, log: (...a) => console.error('highlevel', ...a) });
+    if (r.held === null) held.delete(c.id); else if (r.held) held.set(c.id, { online: h?.online || false, event_id: r.held.event, clinic: r.held.clinic, day: r.held.date, at: r.held.time });
+    return send(200, { state: r.state });
+  }
   // The real one asks Apple (supabase/functions/notify-visit). Here it only notes who would have been told; /test/push {answer} makes it say something else.
   if (p === '/functions/v1/notify-visit') {
     const c = checkins.get(j.id); if (!isStaff || !c) return send(403, { sent: false, reason: 'not-staff' });
@@ -140,7 +151,8 @@ createServer(async (req, res) => {
     if (!isStaff || !c) return send(403, { code: '42501', message: 'row-level security' });
     if (fn === 'save_review') { reviews.set(c.id, { checkin_id: c.id, grades: j.p_grades, flags: j.p_flags, level: j.p_level, notes: j.p_notes, assessed_by: j.p_by, share: j.p_share, plan: j.p_plan || {} }); Object.assign(c, { reviewed_at: now(), shared_level: j.p_share ? j.p_level : null, shared_plan: j.p_share ? j.p_doc : null }); }
     else if (j.p_date && [...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
-    else Object.assign(c, { booking_clinic: j.p_clinic, booking_date: j.p_date, booking_time: j.p_time, booking_by: j.p_date ? 'clinic' : null });
+    else { if (c.booking_by === 'patient' && c.booking_date) held.set(c.id, { event_id: null, clinic: c.booking_clinic, day: c.booking_date, at: c.booking_time, online: true });
+      Object.assign(c, { booking_clinic: j.p_clinic, booking_date: j.p_date, booking_time: j.p_time, booking_by: j.p_date ? 'clinic' : null }); }
     c.updated_at = now(); return send(204);
   }
   const may = (k) => isStaff || k.startsWith(`${uid}/`);
