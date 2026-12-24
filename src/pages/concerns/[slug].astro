@@ -13,7 +13,6 @@ const LAYERS = [['l', 'L', 'Ligaments', 'What holds it up', 'blue'], ['v', 'V', 
 const read = LAYERS.filter(([k]) => a.layers.includes(k) && a[k]);
 const skipped = LAYERS.filter(([k]) => k !== 'skin' && !a.layers.includes(k)).map(([, , n]) => n.toLowerCase());
 const may = a.may.map((s) => bySlug[s]).filter(Boolean);
-const layerName = { v: 'Volume', i: 'Lift', skin: 'Skin' };
 const pics = new Set(['aptos-threads', 'chemical-peel', 'dermal-fillers', 'exosomes', 'iv-therapy', 'medical-skincare', 'mesotherapy', 'microneedling', 'nctf', 'pdo-threads', 'pdrn', 'prp', 'radiesse', 'sculptra', 'silhouette-soft', 'skin-boosters']);
 const others = concernPages.filter((x) => x.slug !== c.slug);
 const [first, ...rest] = c.name.split(' ');
@@ -48,7 +47,7 @@ const [first, ...rest] = c.name.split(' ');
       <div><h2 data-in>How we read it, layer by layer</h2><p class="t4 soft" data-in>Before anything is chosen, we look at what holds it up, what it has lost and where it has dropped to. For {c.name.toLowerCase()}, these are the questions.</p></div></div>
     <ol class="lv-rows">{read.map(([k, letter, name, what, col]) => <li data-in class={col}><b>{letter}</b><div><p class="lv-n">{name} <span class="soft">· {what}</span></p><p class="t4">{a[k]}</p></div></li>)}</ol>
     {skipped.length > 0 && <p class="soft lv-skip" data-in>We still check {skipped.join(' and ')}, but for this concern they are rarely the cause.</p>}
-    <div class="lv-ask" data-in><p class="soft">The question to bring</p><p class="t3">“{a.ask}”</p>
+    <div class="lv-ask" data-in><p class="t3">Bring this question: “{a.ask}”</p>
       <div class="row"><a class="btn" href="/lvl/"><span>See the LVL method</span></a><a class="btn line" href="/lvl/self-check/"><span>Find your LVL level</span></a></div></div>
   </div></section>
 
@@ -56,7 +55,7 @@ const [first, ...rest] = c.name.split(' ');
     <div class="tr-head"><h2 data-in>Treatments that may help</h2><p class="soft" data-in>Only once an assessment shows they suit you. Often one is enough.</p></div>
     <ul class="tr">{may.map((t) => <li data-in><a href={`/treatments/${t.slug}/`}>
       <div class:list={['tr-pic', { none: !pics.has(t.slug) }]}>{pics.has(t.slug) ? <img src={`/img/products/${t.slug}.webp`} alt="" loading="lazy" /> : <span class="t3">{t.name}</span>}</div>
-      <p class="tr-k">{t.rx ? 'Prescription' : layerName[t.layer]}</p><h3 class="t3">{t.name}</h3><p class="soft">{t.line}</p><span class="mark set">Explore treatment</span></a></li>)}</ul>
+      <h3 class="t3">{t.name}</h3><p class="soft">{t.line}</p><span class="mark set">Explore treatment</span></a></li>)}</ul>
   </div></section>}
   {may.length === 0 && <span id="treat"></span>}
 
@@ -72,6 +71,7 @@ const [first, ...rest] = c.name.split(' ');
   addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true }); addEventListener('resize', paint); paint();
 </script>
 <style>
+  @media (prefers-reduced-motion: no-preference) { :global(html) { scroll-behavior: smooth; } } /* the floating tabs glide to their part */
   .ch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
   .ch-say { display: grid; align-content: center; justify-items: start; gap: 22px; padding: clamp(130px, 18vh, 200px) clamp(28px, 4vw, 72px) clamp(48px, 8vh, 96px) var(--pad); }
   .crumb { font-weight: 600; }
@@ -108,7 +108,7 @@ const [first, ...rest] = c.name.split(' ');
   .tr-pic { aspect-ratio: 4 / 3.4; border-radius: 6px; background: #ece0d2; display: grid; place-items: center; overflow: hidden; margin-bottom: 10px; }
   .tr-pic img { width: 78%; height: 78%; object-fit: contain; transition: scale .8s var(--ease); } .tr a:hover .tr-pic img { scale: 1.05; }
   .tr-pic.none { background: #21160d; color: #f0dcbf; padding: 24px; text-align: center; }
-  .tr-k { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); } .tr .mark { width: fit-content; margin-top: 6px; }
+  .tr .mark { width: fit-content; margin-top: 6px; }
   .more { padding-block: clamp(48px, 6vw, 96px); } .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
   .chips a { display: block; padding: 10px 18px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; transition: box-shadow .3s, background-color .3s; } .chips a:hover { box-shadow: inset 0 0 0 1.5px var(--fg); background: #fbf5ee; }
   @media (max-width: 900px) {

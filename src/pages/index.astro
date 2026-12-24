@@ -18,7 +18,7 @@ const trust = [
 ];
 ---
 <Base title="AAA Clinics | Academic Anti Aging in Toronto and Vancouver" desc="Modern beauty treatments designed to enhance your natural beauty, with elegant and refined results. AAA Clinics in Toronto and North Vancouver.">
-  <section id="hero" class="cover" data-tone="day" data-sp>
+  <section id="hero" class="cover" data-tone="day" data-sp=".shot, .glow">
     <picture><source media="(max-width: 900px) and (min-height: 521px), (max-width: 559px)" srcset="/img/model/hero-tall.webp" width="1290" height="1850" /><img class="shot" src="/img/model/hero.webp" alt="A woman with her eyes closed and her chin lifted, with fine lines of light along her jaw and neck" width="2280" height="1282" fetchpriority="high" /></picture>
     <svg class="glow wide" viewBox="0 0 2280 1282" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g transform="translate(550 130)"><path pathLength="1" d="M962 597 C1055 613 1150 607 1205 578 C1240 556 1256 520 1268 487" /><path pathLength="1" d="M1112 628 C1158 700 1172 800 1140 905" /><path pathLength="1" d="M1226 596 C1262 690 1236 805 1172 912" /></g></svg>
     <svg class="glow tall" viewBox="0 0 1290 1850" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(-535 698)"><path pathLength="1" d="M962 597 C1055 613 1150 607 1205 578 C1240 556 1256 520 1268 487" /><path pathLength="1" d="M1112 628 C1158 700 1172 800 1140 905" /><path pathLength="1" d="M1226 596 C1262 690 1236 805 1172 912" /></g></svg>
@@ -34,16 +34,15 @@ const trust = [
   <!-- The signature moment. While the page scrolls the stage stays put: three bronze letters stand in a row, each grows in turn and its woman steps in front of it with the marks drawn on her skin, then all three stand together. The women are cut-outs, so there is no picture frame anywhere. Without motion, or on short screens, the same three stand side by side as one still panel. -->
   <section id="lvl-sig" class="cover day" data-tone="day" aria-labelledby="lvl-sig-h">
     <div class="sig-stage">
-      <p class="sig-eyebrow">Our signature method</p>
-      <h2 id="lvl-sig-h" class="sr">The LVL method: ligaments, volume, lift</h2>
+      <h2 id="lvl-sig-h" class="sr">LVL, our signature method: ligaments, volume, lift</h2>
       <div class="sig-set">{layers.map((l, i) => <div class={`sig-sc k${i}`}>
         <LvlLetter letter={l.letter} id={`sig-${i}`} class="sig-l" />
         <div class="sig-pic" style="--i:0" aria-hidden="true"><LvlCard i={i} id="sg" /></div>
         <p class="sig-name" aria-hidden="true">{l.name}</p>
-        <div class="sig-lead"><p class="sig-n">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p><p class="sig-big">{l.lead}</p><p class="sig-q">{l.question} {l.why}</p></div>
+        <div class="sig-lead"><p class="sig-big">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p><p class="sig-q">{l.lead} {l.question} {l.why}</p></div>
       </div>)}</div>
       <i class="sig-ledge" aria-hidden="true"></i>
-      <p class="sig-hint">How we read a face before any treatment is chosen.<span aria-hidden="true"></span></p>
+      <p class="sig-hint">LVL is our signature method: how we read a face before any treatment is chosen.<span aria-hidden="true"></span></p>
       <div class="sig-end"><p class="t3">Read in that order, before anyone picks a treatment.</p>
         <div class="row"><a class="btn" href="/lvl/"><span>See how LVL works</span></a><a class="btn line" href="/book/"><span>Book an LVL assessment</span></a></div>
         <p class="small soft">The marks show the idea, not exact positions.</p></div>
@@ -52,7 +51,7 @@ const trust = [
 
   <section id="lvl" class="cover paper day sec" data-tone="day"><div class="wrap"><LvlCheck /></div></section>
 
-  <section id="signature" class="cover night" data-tone="night" data-sp>
+  <section id="signature" class="cover night" data-tone="night" data-sp=".ring">
     <div class="shots" aria-hidden="true"><div class="ring">{signature.map(([slug], i) => <img src={`/img/products/${slug}.webp`} alt="" width={packs[slug][0]} height={packs[slug][1]} data-c={slug} class={`${packs[slug][1] > packs[slug][0] ? 'tall' : ''} ${i === 0 ? 'on' : ''}`} loading="lazy" />)}</div></div>
     <div class="over wrap">
       <h2 class="t4">Explore our signature treatments</h2>
@@ -113,52 +112,50 @@ const trust = [
   /* the signature stage: cream to sand, bronze letters, cut-out women. Still by default: three across, each woman in front of her letter, standing on one line. */
   #lvl-sig { --bronze: #6d4c2a; background: radial-gradient(90% 80% at 68% 34%, #f7ecdd, transparent 70%), linear-gradient(170deg, #f0e6da, #e6d1b3 62%, #dbbf9d); }
   .sig-stage { position: relative; display: grid; justify-items: center; gap: clamp(26px, 5vh, 54px); padding: clamp(96px, 14vh, 150px) var(--pad) clamp(64px, 10vh, 120px); overflow: hidden; }
-  .sig-eyebrow { position: relative; display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--bronze); }
-  .sig-eyebrow::before, .sig-eyebrow::after { content: ''; width: clamp(28px, 5vw, 72px); height: 1px; background: currentColor; opacity: .55; }
   .sig-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 48px); width: min(100%, 1240px); }
   .sig-sc { display: grid; grid-template-rows: auto auto; align-content: start; } .sig-l, .sig-pic { grid-area: 1 / 1; align-self: end; } .sig-l { display: block; justify-self: start; height: auto; width: 52%; } .k1 .sig-l { width: 83%; justify-self: center; } .sig-l { overflow: visible; }
   .sig-pic { position: relative; width: 88%; justify-self: end; margin-top: 16%; }
   .sig-lead { border-top: 1px solid rgb(109 76 42 / .5); padding-top: 18px; } .sig-name, .sig-hint, .sig-ledge { display: none; }
-  .sig-n { font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--bronze); } .sig-big { margin-top: 10px; font-family: var(--serif); font-size: var(--t3); line-height: 1.06; } .sig-q { margin-top: 12px; max-width: 31em; color: #574534; }
+  .sig-big { font-family: var(--serif); font-size: var(--t3); line-height: 1.06; } .sig-q { margin-top: 12px; max-width: 31em; color: #574534; }
   .sig-end { display: grid; justify-items: center; gap: clamp(14px, 2.4vh, 24px); text-align: center; } .sig-end .t3 { max-width: 15em; } .sig-end .row { justify-content: center; } .sig-end .small { color: #574534; }
+  .sig-pic:not(.in) .lum { animation: none; } .js [data-step]:not([data-step='0']) .sig-hint span { animation: none; } /* nothing moves while it cannot be seen */
   @media (max-height: 520px) { .sig-pic :is(.cap, .ldr) { display: none; } }
   @media (max-width: 699px) { .sig-set { grid-template-columns: minmax(0, 1fr); gap: 44px; } }
 
   /* with motion the stage pins and the scroll moves it on: data-step 0 the row, 1 to 3 one letter and her, 4 all three together. Letters and women keep one size and only move, scale and fade. */
   @media (prefers-reduced-motion: no-preference) and (min-height: 521px) {
-    .js #lvl-sig { height: 480svh;
+    .js #lvl-sig { height: 380svh;
       --bw: min((100cqh - 56px) * 1.019, 62cqw); --br: 3cqw; /* the woman: width, distance from the right edge */
       --lh: calc(100cqh - 108px - var(--tb)); --tb: max(236px, 27cqh); /* the letter: height, distance from the bottom */
       --led: 37cqh; --cw: min(30cqw, 47cqh); --rs: .7; --ws: .43; } /* the row: line height, column width, scale of letters and women */
     .js .sig-stage { position: sticky; top: 0; height: 100svh; padding: 0; display: block; container-type: size; }
     .js .sig-set { display: contents; } .js .sig-sc { position: static; display: contents; }
-    .js .sig-l, .js .sig-pic, .js .sig-name, .js .sig-lead, .js .sig-hint, .js .sig-end, .js .sig-ledge, .js .sig-eyebrow { position: absolute; margin: 0; }
-    .js .sig-eyebrow { top: clamp(92px, 12.5cqh, 128px); left: 50%; translate: -50% 0; transition: left 1.2s var(--ease), translate 1.2s var(--ease); white-space: nowrap; z-index: 3; } .js .sig-eyebrow::before { transition: width 1.2s var(--ease), margin 1.2s var(--ease); }
+    .js .sig-l, .js .sig-pic, .js .sig-name, .js .sig-lead, .js .sig-hint, .js .sig-end, .js .sig-ledge { position: absolute; margin: 0; }
     .js #lvl-sig .k0 { --n: -1; --r: .5858; --in: .67; --bs: 1; } .js #lvl-sig .k1 { --n: 0; --r: .941; --in: .645; --bs: .88; } .js #lvl-sig .k2 { --n: 1; --r: .5858; --in: .67; --bs: 1; }
-    .js .sig-l { --w: calc(var(--lh) * var(--r)); left: 50%; bottom: 0; width: var(--w); height: var(--lh); margin-left: calc(var(--w) / -2); transform-origin: 50% 100%; transition: translate 1.3s var(--ease), scale 1.3s var(--ease), opacity .5s; translate: calc(var(--n) * var(--cw)) calc(var(--led) * -1); scale: var(--rs); z-index: 1; }
-    .js .sig-pic { left: 50%; bottom: 0; width: var(--bw); margin-left: calc(var(--bw) / -2); transform-origin: 50% 100%; translate: calc(50cqw - var(--br) - var(--bw) / 2) 16%; opacity: 0; transition: translate 1.3s var(--ease), scale 1.3s var(--ease), opacity .45s; z-index: 2; pointer-events: none; will-change: translate, opacity; }
-    .js .sig-name { display: block; left: calc(50% + var(--n) * var(--cw)); bottom: calc(var(--led) - 40px); translate: -50% 0; font-size: 13px; font-weight: 600; letter-spacing: .22em; text-indent: .22em; text-transform: uppercase; color: var(--bronze); transition: opacity .5s; z-index: 3; }
-    .js .sig-ledge { display: block; left: 50%; bottom: var(--led); width: calc(var(--cw) * 3); height: 1px; margin-left: calc(var(--cw) * -1.5); background: rgb(109 76 42 / .55); transition: scale 1.2s var(--ease), opacity .5s; z-index: 3; }
+    .js .sig-l { --w: calc(var(--lh) * var(--r)); left: 50%; bottom: 0; width: var(--w); height: var(--lh); margin-left: calc(var(--w) / -2); transform-origin: 50% 100%; transition: translate 1s var(--ease), scale 1s var(--ease), opacity .5s; translate: calc(var(--n) * var(--cw)) calc(var(--led) * -1); scale: var(--rs); z-index: 1; }
+    .js .sig-pic { left: 50%; bottom: 0; width: var(--bw); margin-left: calc(var(--bw) / -2); transform-origin: 50% 100%; translate: calc(50cqw - var(--br) - var(--bw) / 2) 16%; opacity: 0; transition: translate 1s var(--ease), scale 1s var(--ease), opacity .45s; z-index: 2; pointer-events: none; will-change: translate, opacity; }
+    .js .sig-name { display: block; left: calc(50% + var(--n) * var(--cw)); bottom: calc(var(--led) - 40px); translate: -50% 0; font-family: var(--serif); font-size: clamp(1.25rem, 2.1cqw, 1.8rem); line-height: 1; color: var(--bronze); transition: opacity .4s; z-index: 3; }
+    .js .sig-ledge { display: block; left: 50%; bottom: var(--led); width: calc(var(--cw) * 3); height: 1px; margin-left: calc(var(--cw) * -1.5); background: rgb(109 76 42 / .55); transition: scale 1s var(--ease), opacity .5s; z-index: 3; }
     .js .sig-lead { left: var(--pad); bottom: clamp(30px, 5.4cqh, 58px); width: calc(100cqw - var(--br) - var(--bw) * .66 - var(--pad)); border: 0; padding: 0; z-index: 3; } .js .sig-big { font-size: clamp(1.9rem, 3.4cqw, 3.5rem); } .js .sig-q { max-width: 27em; }
-    .js :is(.sig-lead, .sig-hint, .sig-end) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s, translate .9s var(--ease), visibility .5s; translate: 0 22px; }
+    .js :is(.sig-lead, .sig-hint, .sig-end) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s, translate .7s var(--ease), visibility .5s; translate: 0 22px; }
     .js .sig-hint { display: grid; justify-items: center; gap: 16px; inset-inline: var(--pad); max-width: none; top: calc(100cqh - var(--led) + 76px); font-size: var(--t4); text-align: center; color: #574534; } .js .sig-hint span { width: 1px; height: 44px; background: linear-gradient(var(--bronze), transparent); transform-origin: 50% 0; animation: drip 1.8s var(--ease) infinite; } @keyframes drip { 0% { scale: 1 0; } 60%, 100% { scale: 1 1; opacity: 0; } }
     .js .sig-end { inset-inline: var(--pad); top: calc(100cqh - var(--led) + 58px); z-index: 3; } .js .sig-end .t3 { max-width: none; font-size: clamp(1.7rem, min(2.9vw, 4.6svh), 2.8rem); }
     .js #lvl-sig:not([data-step]) .sig-hint, .js [data-step='0'] .sig-hint, .js [data-step='1'] .k0 .sig-lead, .js [data-step='2'] .k1 .sig-lead, .js [data-step='3'] .k2 .sig-lead, .js [data-step='4'] .sig-end { opacity: 1; visibility: visible; translate: none; pointer-events: auto; transition-delay: .18s; }
     /* one letter and her */
-    .js #lvl-sig:is([data-step='1'], [data-step='2'], [data-step='3']) { & .sig-eyebrow { left: var(--pad); translate: 0 0; } & .sig-eyebrow::before { width: 0; margin-right: -16px; } & .sig-l, & .sig-name, & .sig-ledge { opacity: 0; } & .sig-ledge { scale: 0 1; } }
+    .js #lvl-sig:is([data-step='1'], [data-step='2'], [data-step='3']) { & .sig-l, & .sig-name, & .sig-ledge { opacity: 0; } & .sig-ledge { scale: 0 1; } }
     .js #lvl-sig[data-step='1'] .k0 .sig-l, .js #lvl-sig[data-step='2'] .k1 .sig-l, .js #lvl-sig[data-step='3'] .k2 .sig-l { opacity: 1; scale: var(--bs); translate: calc(50cqw - var(--br) - var(--bw) * var(--in) - var(--w) / 2) calc(var(--tb) * -1); }
-    .js #lvl-sig[data-step='1'] .k0 .sig-pic, .js #lvl-sig[data-step='2'] .k1 .sig-pic, .js #lvl-sig[data-step='3'] .k2 .sig-pic { opacity: 1; translate: calc(50cqw - var(--br) - var(--bw) / 2) 0; transition-duration: 1.4s, 1.3s, .7s; transition-delay: .12s; }
+    .js #lvl-sig[data-step='1'] .k0 .sig-pic, .js #lvl-sig[data-step='2'] .k1 .sig-pic, .js #lvl-sig[data-step='3'] .k2 .sig-pic { opacity: 1; translate: calc(50cqw - var(--br) - var(--bw) / 2) 0; transition-duration: 1s, 1s, .7s; transition-delay: .12s; }
     /* all three together */
-    .js #lvl-sig[data-step='4'] { & .sig-pic { opacity: 1; scale: var(--ws); translate: calc((var(--n) + .1) * var(--cw)) calc(var(--led) * -1); transition-duration: 1.3s, 1.3s, .7s; } & .sig-l { translate: calc((var(--n) - .14) * var(--cw)) calc(var(--led) * -1); } & .k1 .sig-l { translate: calc(var(--cw) * -.04) calc(var(--led) * -1); } & :is(.cap, .ldr) { opacity: 0; transition: none; } & .shade { opacity: 0; } }
+    .js #lvl-sig[data-step='4'] { & .sig-pic { opacity: 1; scale: var(--ws); translate: calc((var(--n) + .1) * var(--cw)) calc(var(--led) * -1); transition-duration: 1s, 1s, .7s; } & .sig-l { translate: calc((var(--n) - .14) * var(--cw)) calc(var(--led) * -1); } & .k1 .sig-l { translate: calc(var(--cw) * -.04) calc(var(--led) * -1); } & :is(.cap, .ldr) { opacity: 0; transition: none; } & .shade { opacity: 0; } }
   }
   /* upright screens: the words go on top, she fills the bottom and the letter stands behind her */
   @media (prefers-reduced-motion: no-preference) and (min-height: 521px) and (max-aspect-ratio: 1/1) {
     .js #lvl-sig { --bw: min(112cqw, 60cqh, (100cqh - 306px) * 1.019); --br: calc((100cqw - var(--bw)) * .5); --tb: 8cqh; --lh: min(54cqh, 100cqh - var(--tb) - 316px); --led: 40cqh; --cw: 31cqw; --rs: .45; --ws: .35; }
     .js #lvl-sig[data-step='1'] .k0 .sig-l, .js #lvl-sig[data-step='3'] .k2 .sig-l { translate: calc(var(--w) / 2 - 50cqw + var(--pad) * .4) calc(var(--tb) * -1); } .js #lvl-sig[data-step='2'] .k1 .sig-l { scale: .82; translate: calc(var(--w) * .41 - 50cqw + var(--pad) * .4) calc(var(--tb) * -1 - var(--lh) * .18); }
-    .js .sig-lead { bottom: auto; top: calc(clamp(92px, 12.5cqh, 128px) + 40px); width: auto; right: var(--pad); } .js .sig-big { font-size: clamp(1.85rem, 6.4cqw, 3.4rem); }
+    .js .sig-lead { bottom: auto; top: calc(clamp(92px, 12.5cqh, 128px) + 4px); width: auto; right: var(--pad); } .js .sig-big { font-size: clamp(1.85rem, 6.4cqw, 3.4rem); }
   }
   @media (prefers-reduced-motion: no-preference) and (min-height: 521px) and (max-width: 559px) {
-    .js #lvl-sig { --br: min(-6cqw, 95cqw - var(--bw)); --rs: .3; --ws: .245; --led: 45cqh; } .js .sig-name { font-size: 10.5px; letter-spacing: .14em; } .js .sig-end .row { width: 100%; } .js .sig-end .t3 { font-size: 1.7rem; } .js .sig-q { font-size: 1rem; }
+    .js #lvl-sig { --br: min(-6cqw, 95cqw - var(--bw)); --rs: .3; --ws: .245; --led: 45cqh; } .js .sig-name { font-size: 1.1rem; } .js .sig-end .row { width: 100%; } .js .sig-end .t3 { font-size: 1.7rem; } .js .sig-q { font-size: 1rem; }
   }
   #signature { padding-block: clamp(120px, 18vh, 200px) clamp(90px, 14vh, 160px); min-height: 115svh; display: grid; align-items: center; }
   #signature h2 { margin-bottom: clamp(22px, 4vh, 44px); color: var(--fg-2); letter-spacing: -.01em; }

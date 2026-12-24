@@ -35,7 +35,7 @@ const faq = [
         </section>
 
         <section class="sc-step sc-about" data-step="about" aria-labelledby="sc-h-about">
-          <div class="sc-say"><p class="sc-kick">About you</p><h2 id="sc-h-about" tabindex="-1">First, three things about you.</h2>
+          <div class="sc-say"><h2 id="sc-h-about" tabindex="-1">First, three things about you.</h2>
             <p class="t4">None of them adds to your level. They change how the result should be read.</p>
             <p class="small soft">{caution}</p></div>
           <div class="sc-sets">{about.map((g) => <fieldset><legend>{g.q}{g.kind === 'many' && <span class="soft"> Choose any.</span>}</legend>
@@ -44,9 +44,9 @@ const faq = [
 
         {checks.map((c, n) => { const l = of(c); return (
           <section class={`sc-step sc-q ${l.colour}`} data-step={c.id} aria-labelledby={`sc-h-${c.id}`}>
-            <div class="sc-say"><p class="sc-kick"><b>{l.name}</b><span>{l.verb.toLowerCase()}</span><span>check {nth(c)} of 3</span></p>
-              <h2 id={`sc-h-${c.id}`} tabindex="-1">{c.q}</h2>
-              <div class="sc-how"><div id={`sc-how-${c.id}`}><p class="sc-label">How to check</p><p>{c.how}</p>{c.touch && <p class="small soft">{care}</p>}</div><CheckFace show={c.id} /></div></div>
+            <div class="sc-say"><h2 id={`sc-h-${c.id}`} tabindex="-1">{c.q}</h2>
+              <p class="small soft">{l.name}, check {nth(c)} of 3.</p>
+              <div class="sc-how"><div id={`sc-how-${c.id}`}><p><strong>How to check:</strong> {c.how}</p>{c.touch && <p class="small soft">{care}</p>}</div><CheckFace show={c.id} /></div></div>
             <fieldset class="sc-opts" aria-describedby={`sc-how-${c.id}`}><legend class="sr">{c.q}</legend>
               {steps.map((s, v) => <label class="sc-opt"><input type="radio" name={c.id} value={v} /><span><strong>{s}</strong>{c.opts[v]}<i class={`sc-pts p${v}`} aria-hidden="true"></i></span></label>)}
               <label class="sc-opt quiet"><input type="radio" name={c.id} value="unsure" /><span><strong>{unsure.label}</strong>{unsure.text}</span></label>
@@ -58,10 +58,10 @@ const faq = [
 
     <article id="sc-result" class="sr-out" aria-labelledby="sr-h" hidden>
       <p class="sr-print">AAA Clinics, LVL self-check. {clinics.map((c) => `${c.city} ${c.phone}`).join('. ')}. aaaclinics.com</p>
-      <header class="sr-head"><div><p class="sc-kick"><b>Your result</b><span data-r="date"></span><span data-r="code"></span></p><h2 id="sr-h" tabindex="-1">Your LVL level</h2></div>
+      <header class="sr-head"><div><h2 id="sr-h" tabindex="-1">Your LVL level</h2><p class="small soft sr-when"><span data-r="code"></span>, <span data-r="date"></span></p></div>
         <div class="row sr-top"><button class="mark set" type="button" data-change>Change an answer</button><button class="mark set" type="button" data-again>Start again</button></div></header>
       <ol class="sr-layers" data-r="layers"></ol>
-      <div class="sr-start"><div><p class="sc-kick"><b>Where the method would start</b></p><div data-r="start"></div><div class="sr-notes" data-r="notes"></div></div>
+      <div class="sr-start"><div><div data-r="start"></div><div class="sr-notes" data-r="notes"></div></div>
         <figure><CheckFace map label="A face drawing with the areas you flagged marked on it" /><figcaption class="small soft" data-r="cap"></figcaption></figure></div>
       <div class="sr-two"><section><h3>Ask at your assessment</h3><ol data-r="ask"></ol></section><section><h3>Tell us when you come</h3><ul data-r="tell"></ul></section></div>
       <div class="sr-end"><div class="row sr-acts"><a class="btn" href="/book/"><span>Book a consultation</span></a><button class="btn line" type="button" data-print><span>Print or save as PDF</span></button><button class="btn line" type="button" data-copy><span>Copy the summary</span></button></div>
@@ -79,7 +79,7 @@ const faq = [
   .sc { --c: var(--blue); padding: clamp(96px, 12vh, 150px) 0 clamp(18px, 3vh, 72px); min-height: 100svh; display: grid; align-items: center; } .sc .blue { --c: #416372; } .sc .gold { --c: #7d5c38; } .sc .ink { --c: var(--fg); }
   .sc-form, .sr-out { width: 100%; max-width: 1320px; margin-inline: auto; }
   .sc-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 28px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-  .sc-name { font-size: 1.32rem; letter-spacing: .055em; text-transform: uppercase; color: var(--gold); line-height: 1; padding-bottom: 5px; }
+  .sc-name { font-size: 1.32rem; color: var(--gold); line-height: 1; padding-bottom: 5px; }
   .sc-rail { display: flex; gap: clamp(18px, 3vw, 44px); } .sc-rail li { display: flex; align-items: center; gap: 7px; color: var(--fg-2); transition: color .4s, opacity .4s; opacity: .55; } .sc-rail b { font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: .8; margin-right: 2px; } .sc-rail span { font-size: .875rem; font-weight: 560; margin-right: 4px; }
   .sc-rail i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; transition: box-shadow .35s var(--ease); } .sc-rail i.on { box-shadow: inset 0 0 0 5px currentColor; } .sc-rail i.at { outline: 1.5px solid currentColor; outline-offset: 2.5px; }
   .sc-rail li.live, .sc-rail li.done { color: var(--c); opacity: 1; }
@@ -88,11 +88,10 @@ const faq = [
   html:not(.js) .sc-step { padding-block: 34px; border-bottom: 1px solid var(--line); }
   .js .sc-stage { display: grid; } .js .sc-step { grid-area: 1 / 1; visibility: hidden; opacity: 0; translate: 18px 0; } .js .sc-step.on { visibility: visible; opacity: 1; translate: 0 0; transition: opacity .5s var(--ease), translate .6s var(--ease); } .js .sc-form.rev .sc-step:not(.on) { translate: -18px 0; }
   .sc-say { display: grid; gap: 18px; justify-items: start; } .sc-step h2 { font-size: clamp(2rem, 3.35vw, 3.5rem); line-height: 1.04; outline: 0; max-width: 15em; } .sc-start h2 { font-size: clamp(2.6rem, 5.4vw, 5.6rem); line-height: .98; max-width: 7.5em; }
-  .sc-kick { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: .925rem; font-weight: 560; color: var(--fg-2); } .sc-kick b { font-weight: 640; color: var(--c); } .sc-kick span::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 14px .28em 0; border-radius: 50%; background: currentColor; opacity: .7; }
   .sc-go { gap: 14px 20px; margin-top: 6px; } .sc-go p { max-width: 17em; }
   .sc-need h3, .sr-two h3, .sc-sets legend { font-size: 1.08rem; } .sc-need ol { margin: 12px 0 18px; counter-reset: n; } .sc-need li { display: grid; grid-template-columns: 2.2em 1fr; padding: 13px 0 14px; border-top: 1px solid var(--line); counter-increment: n; line-height: 1.4; } .sc-need li:last-child { border-bottom: 1px solid var(--line); }
   .sc-need li::before { content: counter(n); grid-row: span 2; font-family: var(--serif); font-size: 1.7rem; line-height: 1; color: var(--gold); } .sc-need strong { font-weight: 600; }
-  .sc-how { display: grid; grid-template-columns: minmax(0, 1fr) clamp(120px, 15.5vw, 210px); gap: clamp(16px, 2vw, 28px); align-items: start; width: 100%; padding-top: 16px; border-top: 1px solid var(--line); } .sc-how div { display: grid; gap: 6px; } .sc-label { font-size: .925rem; font-weight: 640; color: var(--c); }
+  .sc-how { display: grid; grid-template-columns: minmax(0, 1fr) clamp(120px, 15.5vw, 210px); gap: clamp(16px, 2vw, 28px); align-items: start; width: 100%; padding-top: 16px; border-top: 1px solid var(--line); } .sc-how div { display: grid; gap: 6px; }
   /* The face drawing: ink hairlines, marks in the colour of their layer. */
   .cface { width: 100%; height: auto; overflow: visible; } .cface .skin path { stroke: var(--fg); stroke-width: 1.25; opacity: .74; } .cface .skin .faint { opacity: .3; } .cface .mk { stroke: var(--k); color: var(--k); stroke-width: 1.7; } .cface .l { --k: #416372; } .cface .v { --k: #8f6c45; } .cface .i { --k: var(--fg); }
   .cface .dot { fill: currentColor; stroke: none; } .cface .ring { fill: var(--bg); stroke-width: 1.5; } .cface .wash { fill: currentColor; fill-opacity: .17; stroke-dasharray: 2.2 3.2; stroke-width: 1.3; } .cface .dots { stroke-dasharray: 1.5 4; } .cface .ghost { opacity: .5; stroke-dasharray: 2.5 3.5; } .cface .bold { stroke-width: 2.2; }
@@ -143,12 +142,12 @@ const faq = [
   @page { margin: 13mm 14mm; }
   @media print {
     .sc-form, .sc-faq, .cta, .sr-top, .sr-acts { display: none !important; } .sc { padding: 0; min-height: 0; display: block; } .sc .wrap { padding: 0; max-width: none; } .sr-out { max-width: none; padding: 0; font-size: 9pt; line-height: 1.32; animation: none !important; }
-    .sr-print { display: block; max-width: none; font-size: 8pt; padding-bottom: 5pt; } .sr-head { padding-bottom: 5pt; } .sr-head > div:first-child { gap: 3pt; } .sr-head h2 { font-size: 21pt; } .sr-head .sc-kick { font-size: 8.5pt; }
+    .sr-print { display: block; max-width: none; font-size: 8pt; padding-bottom: 5pt; } .sr-head { padding-bottom: 5pt; } .sr-head > div:first-child { gap: 3pt; } .sr-head h2 { font-size: 21pt; } .sr-when { font-size: 8.5pt; }
     .sr-layers { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 18pt !important; } .sr-layers > li { grid-row: span 6 !important; grid-template-rows: subgrid !important; grid-template-columns: none !important; padding: 9pt 0 0 !important; }
     .sr-layers > li > * { grid-column: auto !important; grid-row: auto !important; } .sr-layers > li > .sr-letter { font-size: 38pt !important; margin: 0 0 5pt !important; min-width: 0; } .sr-layers h3 { font-size: 10.5pt; } .sr-layers h3 span { font-size: 8.5pt; }
     .sr-level { margin-top: 5pt; gap: 8pt; } .sr-level strong { font-size: 15pt; } .sr-pegs i { width: 9pt; height: 9pt; } .sr-pegs i + i { margin-left: 8pt; } .sr-pegs i + i::before { width: 8pt; } .sr-pegs i.on { box-shadow: inset 0 0 0 5pt var(--c); } .sr-says { margin-top: 4pt; padding-bottom: 6pt !important; }
     .sr-rows button { min-height: 0; padding: 2.5pt 0; font-size: 8.5pt; } .sr-where { padding-top: 4pt; font-size: 8pt; }
-    .sr-start { grid-template-columns: minmax(0, 1fr) 104pt !important; gap: 0 24pt; margin-top: 8pt; padding: 8pt 0; break-inside: avoid; } .sr-start > div, .sr-start [data-r='start'] { gap: 5pt; } .sr-start .sc-kick { font-size: 8.5pt; } .sr-start h3 { font-size: 15pt; } .sr-start [data-r='start'] p { font-size: 9.5pt; max-width: none; } .sr-notes { gap: 4pt; } .sr-notes p { padding-left: 9pt; max-width: none; }
+    .sr-start { grid-template-columns: minmax(0, 1fr) 104pt !important; gap: 0 24pt; margin-top: 8pt; padding: 8pt 0; break-inside: avoid; } .sr-start > div, .sr-start [data-r='start'] { gap: 5pt; } .sr-start h3 { font-size: 15pt; } .sr-start [data-r='start'] p { font-size: 9.5pt; max-width: none; } .sr-notes { gap: 4pt; } .sr-notes p { padding-left: 9pt; max-width: none; }
     .sr-start figure { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 4pt !important; justify-items: center !important; text-align: center !important; } .sr-start figcaption { font-size: 7.5pt; max-width: none; }
     .sr-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 24pt; padding-block: 8pt; break-inside: avoid; } .sr-two h3 { font-size: 10pt; } .sr-two ol, .sr-two ul { margin-top: 4pt; } .sr-two li { padding: 3pt 0; } .sr-two ol li { font-size: 9.5pt; grid-template-columns: 1.6em 1fr; }
     .sr-end { padding-top: 6pt; gap: 3pt; break-inside: avoid; } .sr-end p { font-size: 7.5pt; max-width: none; }

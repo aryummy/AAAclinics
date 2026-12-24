@@ -15,7 +15,7 @@ if (form && out) {
 
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ v: 1, t: Date.now(), at, a })); } catch {} };
   const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 60); };
-  const toTop = () => { const y = Math.max(0, sc.getBoundingClientRect().top + scrollY); if (Math.abs(scrollY - y) < 4) return; if (window.__lenis) window.__lenis.scrollTo(y, { immediate: calm.matches }); else scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' }); };
+  const toTop = () => { const y = Math.max(0, sc.getBoundingClientRect().top + scrollY); if (Math.abs(scrollY - y) < 4) return; scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' }); };
   const answered = (id) => a.signs[id] === 0 || a.signs[id] === 1 || a.signs[id] === 2 || a.signs[id] === 'unsure';
 
   // read the form into the answers

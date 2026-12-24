@@ -28,7 +28,7 @@ const arc = ([cx, cy, rx, ry = rx], [k, mid, span]) => `M ${pt(cx, cy, rx * k, r
 const lines = (name) => { const w = name.split(' '); const last = w.pop(); return [w.join(' '), last]; };
 ---
 <Base title="Dr. Reza Akef and the team, Toronto and Vancouver | AAA Clinics" desc="Meet Dr. Reza Akef and the team who run your assessment and treatment at AAA Clinics in Toronto and North Vancouver." tone="night">
-  <section class="lead night" id="akef" data-tone="night" data-sp>
+  <section class="lead night" id="akef" data-tone="night" data-sp="img, h1">
     <img src="/img/akef.webp" alt="Dr. Reza Akef in a white coat at the clinic, the lit ring of the clinic sign behind him" width="1600" height="1600" />
     <div class="wrap"><h1 class="t1">{akef.name}</h1><p class="t4">{akef.role}. He trains other injectors and works from anatomy outward.</p></div>
   </section>
@@ -43,10 +43,9 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
             <g class="t">{a.tall.map((r) => <path pathLength="1" d={arc(a.sign, r)} />)}</g>
           </svg>}
         </figure>
-        <div class="tx" data-sp>
+        <div class="tx" data-sp="h2, .role">
           <h2><span>{first}</span> <span>{last}</span></h2>
-          <p class="role t4">{p.role}{p.cred && `, ${p.cred}`}</p>
-          <p class="where">{p.where}</p>
+          <p class="role t4">{p.role}{p.cred && `, ${p.cred}`}. {p.where}.</p>
           <div class="bio">{p.bio.map((b) => <p>{b}</p>)}</div>
           <blockquote data-sp>{p.quote}</blockquote>
         </div>
@@ -121,8 +120,6 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
   .p h2 { font-size: var(--name); line-height: .95; }
   .p h2 span { display: block; }
   .role { margin-top: 8px; max-width: 20em; }
-  .where { font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 14px; }
-  .where::before { content: ''; flex: none; width: 44px; height: 1px; background: currentColor; opacity: .7; }
   .bio { display: grid; gap: 14px; align-content: start; color: var(--fg-2); max-width: 34em; margin-top: 6px; }
   .p blockquote { font-family: var(--serif); font-size: clamp(1.5rem, 2.25vw, 2.5rem); line-height: 1.12; letter-spacing: -.01em; max-width: 15em; margin-top: 14px; text-wrap: balance; }
   .p blockquote::before { content: '\201C'; position: absolute; translate: -.5em 0; color: var(--gold); }
@@ -175,7 +172,6 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-nosrati h2 { grid-area: 2 / 1 / auto / -1; white-space: nowrap; }
     .p-nosrati h2 span { display: inline; }
     .p-nosrati .role { grid-column: 1; grid-row: 3; }
-    .p-nosrati .where { grid-column: 1; grid-row: 4; align-self: start; }
     .p-nosrati .bio { grid-column: 2; grid-row: 3 / span 2; margin-top: 10px; }
 
     /* Hailey: from the right edge. Her name is set along the top and runs toward the sign, over the dark wall above her.
@@ -199,18 +195,16 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-azita .pl { -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 68%, transparent 93%), linear-gradient(transparent, #000 10%, #000 64%, transparent 88%); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 68%, transparent 93%), linear-gradient(transparent, #000 10%, #000 64%, transparent 88%); -webkit-mask-composite: source-in; mask-composite: intersect; }
     .p-azita .tx { grid-column: 1 / -1; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(14px, 2vw, 34px); }
     .p-azita .role { grid-column: 9 / -1; grid-row: 1; margin-top: calc(var(--s) * .2); }
-    .p-azita .where { grid-column: 9 / -1; grid-row: 2; }
-    .p-azita .bio { grid-column: 9 / -1; grid-row: 3; }
+    .p-azita .bio { grid-column: 9 / -1; grid-row: 2; }
     .p-azita h2 { grid-column: 1 / 7; grid-row: 1 / span 4; margin-top: calc(var(--s) * .56); }
     .p-azita blockquote { grid-column: 1 / 5; grid-row: 5; }
 
-    /* Jaimie, the last of them: from the right edge, lit by the sign. Her label, name and role are set flush right against
+    /* Jaimie, the last of them: from the right edge, lit by the sign. Her name and role are set flush right against
        that light, the name reaching a little way into the dark where it begins. Her story sits under them in a column that
        always ends before the photo, and her line closes the page, set wide under the photo once it has gone dark. */
     .p-jaimie { --s: min(60vw, calc(var(--sv) * 90)); --h: 0px; --name: max(3.6rem, min(calc(var(--s) * .11), 8.4rem)); --q: max(1.7rem, min(2.9vw, 3.4rem)); --mr: calc(var(--s) * .87 + 20px - var(--pad)); --jut: calc(var(--s) * .82 - var(--pad)); }
     .p-jaimie .ph { right: calc(var(--s) * -.13); top: 0; }
     .p-jaimie .tx { grid-column: 1 / -1; grid-template-rows: auto auto auto 1fr auto; padding-top: calc(var(--s) * .29); min-height: calc(var(--s) * .955 + var(--q) * 2.3); }
-    .p-jaimie .where { grid-row: 1; justify-self: end; margin-right: var(--jut); flex-direction: row-reverse; }
     .p-jaimie h2 { grid-row: 2; justify-self: end; margin-right: var(--jut); white-space: nowrap; }
     .p-jaimie h2 span { display: inline; }
     .p-jaimie .role { grid-row: 3; justify-self: end; margin-right: var(--jut); margin-top: 2px; text-align: right; }
@@ -252,21 +246,18 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-azita { --k: 1.14; --x: -8vw; --f0: 58%; --f1: 81%; --lap: .25; }
     .p-azita .tx { justify-items: center; }
     .p-azita h2, .p-azita .role, .p-azita blockquote { text-align: center; }
-    .p-azita .where { text-align: center; }
-    .p-azita .where::before, .p-azita .where::after { content: ''; flex: 0 100 44px; min-width: 14px; height: 1px; background: currentColor; opacity: .7; }
     .p-azita blockquote { margin-inline: auto; }
 
     /* Jaimie: the largest crop, so the poster at the right of her photo is off the page; her name stands under her, right aligned */
     .p-jaimie { --k: 1.2; --x: -4vw; --f0: 72%; --f1: 91%; --lap: .095; }
     .p-jaimie h2 { justify-self: end; text-align: right; }
     .p-jaimie .role { justify-self: end; text-align: right; }
-    .p-jaimie .where { justify-self: end; flex-direction: row-reverse; }
   }
   @media (min-width: 640px) and (max-width: 980px) and (orientation: portrait) {
     .tx { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 5vw, 56px); grid-template-rows: auto auto auto 1fr; }
     .p h2 { grid-column: 1 / -1; }
     .p h2 span { display: inline; }
-    .role, .where, .p blockquote { grid-column: 1; }
+    .role, .p blockquote { grid-column: 1; }
     .bio { grid-column: 2; grid-row: 2 / span 3; margin-top: 10px; }
 
     .p-hoss h2 span { display: block; }
@@ -279,19 +270,19 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-hailey { --lap: .35; }
     .p-hailey h2 span { display: block; }
     .p-hailey .tx { grid-template-columns: minmax(0, 60%) minmax(0, 1fr); column-gap: 0; grid-template-rows: none; }
-    .p-hailey .role, .p-hailey .where, .p-hailey blockquote { grid-column: 2; }
+    .p-hailey .role, .p-hailey blockquote { grid-column: 2; }
     .p-hailey .bio { grid-column: 1 / -1; grid-row: 5; max-width: 36em; margin-top: clamp(24px, 5vw, 44px); }
 
     /* Azita's quote is set on the empty wall to her right; her two paragraphs sit side by side under her name */
     .p-azita .tx { position: static; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-    .p-azita .role, .p-azita .where, .p-azita .bio { grid-column: 1; grid-row: auto; }
+    .p-azita .role, .p-azita .bio { grid-column: 1; grid-row: auto; }
     .p-azita .role { max-width: none; }
     .p-azita .bio { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(24px, 5vw, 56px); max-width: 44em; margin-top: 14px; }
     .p-azita blockquote { position: absolute; right: var(--pad); top: calc(var(--ph) * .06); width: 33vw; max-width: none; margin: 0; text-align: left; font-size: clamp(1.35rem, 3.1vw, 1.8rem); }
 
     /* Jaimie: her story on the left, her role and quote under her name on the right */
     .p-jaimie .tx { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-    .p-jaimie .role, .p-jaimie .where, .p-jaimie blockquote { grid-column: 2; }
+    .p-jaimie .role, .p-jaimie blockquote { grid-column: 2; }
     .p-jaimie blockquote { justify-self: end; text-align: right; }
     .p-jaimie .bio { grid-column: 1; }
   }
@@ -350,11 +341,11 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .p-azita { --py: 14px; --ny: -16px; --qy: -6px; }
     .p-jaimie { --qy: -10px; }
   }
-  /* Jaimie on a wide screen: her label, name and role lean toward the light together, reach it when she is centred and
+  /* Jaimie on a wide screen: her name and role lean toward the light together, reach it when she is centred and
      draw back; her closing line slides a little way under her as it rises. */
   @media screen and (prefers-reduced-motion: no-preference) and (min-width: 981px) {
     .p-jaimie { --qy: 0px; --qx: -22px; }
-    .p-jaimie h2, .p-jaimie .role, .p-jaimie .where { transform: translate3d(calc(max(var(--sp, 0), var(--sp, 0) * -1) * -20px), 0, 0); }
+    .p-jaimie h2, .p-jaimie .role { transform: translate3d(calc(max(var(--sp, 0), var(--sp, 0) * -1) * -20px), 0, 0); }
   }
   @media screen and (prefers-reduced-motion: no-preference) and (max-width: 980px) { .lead, .people { --a: .55; } }
   @media screen and (prefers-reduced-motion: no-preference) and (orientation: portrait) { .lead { --hy: 0%; --hz: .035; } .lead img { transform-origin: 60% 18%; } }
@@ -366,6 +357,6 @@ const lines = (name) => { const w = name.split(' '); const last = w.pop(); retur
     .people { display: block; padding: 0; } .p { display: block; min-height: 0; padding: 0 var(--pad) 28px; break-inside: avoid; }
     .ph { position: static; width: 46%; height: auto; aspect-ratio: 1000 / 1013; margin: 0 0 12px; } .pl { position: static; -webkit-mask-image: none !important; mask-image: none !important; } .pl::after, .halo { display: none; }
     .tx { display: block; width: auto; margin: 0; padding: 0; justify-items: start !important; } .tx > * { position: static !important; width: auto !important; margin: 0 0 8px !important; text-align: left !important; justify-self: start !important; }
-    .p h2 { font-size: 2.4rem; white-space: normal; } .p h2 span { display: inline; } .bio { display: block; } .bio p { margin: 0 0 8px; } .where { flex-direction: row !important; } .where::after { display: none; }
+    .p h2 { font-size: 2.4rem; white-space: normal; } .p h2 span { display: inline; } .bio { display: block; } .bio p { margin: 0 0 8px; }
   }
 </style>

@@ -24,8 +24,9 @@
 .paper { --bg: var(--paper); }
 
 *, *::before, *::after { box-sizing: border-box; }
+body:has(#stage) { transition: color .7s var(--ease); } /* only where the 3D head shows through the page. Everywhere else each section has its own colours, and fading the colour every element inherits is slow */
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; background: var(--bg); transition: background-color .7s var(--ease); }
-body { margin: 0; font-family: 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif; font-size: var(--body); line-height: 1.55; color: var(--fg); transition: color .7s var(--ease); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip; }
+body { margin: 0; font-family: 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif; font-size: var(--body); line-height: 1.55; color: var(--fg); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip; }
 img, video, svg, canvas { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
@@ -191,7 +192,7 @@ button:disabled { color: inherit; cursor: default; }
   /* closing call to action: the heading rises a little ahead of the words under it */
   .cta[data-sp] h2 { transform: translate3d(0, calc(var(--sp, 0) * -14px), 0); }
   /* front page hero: as the page leaves it, the picture and its lines of light fall behind and grow a touch, together */
-  #hero[data-sp] .shot, #hero[data-sp] .glow { transform-origin: 100% 100%; transform: translate3d(0, calc(max(var(--sp, 0), 0) * 3.5%), 0) scale(calc(1 + max(var(--sp, 0), 0) * .045)); }
+  #hero[data-sp] .shot, #hero[data-sp] .glow { will-change: transform; transform-origin: 100% 100%; transform: translate3d(0, calc(max(var(--sp, 0), 0) * 3.5%), 0) scale(calc(1 + max(var(--sp, 0), 0) * .045)); }
   /* front page signature treatments: the lit ring hangs back and the product in it moves ahead */
   #signature[data-sp] .ring { transform: translate3d(0, calc(var(--sp, 0) * 28px), 0); }
   #signature[data-sp] .ring img { translate: 0 calc(var(--sp, 0) * -14px); }

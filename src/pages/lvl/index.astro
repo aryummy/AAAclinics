@@ -38,7 +38,6 @@ const faq = [
       {!i && <div class="tags" aria-hidden="true">{ligaments.map(([id, t], n) => <span data-id={id}><b>{n + 1}</b><em>{t}</em></span>)}</div>}
       <div class="back" aria-hidden="true"><b class="giant">{l.letter}</b></div>
       <div class="over wrap"><div class={`col ${l.colour}`}>
-        <p class="t4 verb">{l.verb}</p>
         <h2>{l.name}</h2>
         <p class="t4">{l.lead}</p>
         <p>{l.body}</p>
@@ -100,7 +99,7 @@ const mode = () => { pinned = !!head && getComputedStyle(cmp.querySelector('.ove
 // The pinned sections change the height of the page when they come on (the head arrives) and when the screen is turned or resized. mark() notes the section under the middle
 // of the screen and how many screens the reader is into it; back() puts them there again if the page has changed height since. It only ever runs on those two occasions, never on a scroll.
 const mark = () => { const s = secs.find((n) => n.getBoundingClientRect().bottom > innerHeight / 2); place = s ? [s, -s.getBoundingClientRect().top / innerHeight, root.scrollHeight, pinned ? progress(cmp) : -1, s.offsetHeight / innerHeight] : null; };
-const jump = (y) => { if (window.__lenis) { window.__lenis.resize(); window.__lenis.scrollTo(y, { immediate: true, force: true }); } else scrollTo(0, y); };
+const jump = (y) => { scrollTo({ top: y, behavior: 'instant' }); };
 const back = () => {
   if (!place || scrollY < 2 || Math.abs(root.scrollHeight - place[2]) < 2) return;
   const [s, off, , p, was] = place, r = s.getBoundingClientRect(), screens = r.height / innerHeight;
@@ -130,7 +129,7 @@ radios.forEach((r, i) => r.addEventListener('change', () => {
   if (pinned) {
     const y = cmp.getBoundingClientRect().top + scrollY + (cmp.offsetHeight - innerHeight) * (i + 0.5) / 3;
     goal = i; clearTimeout(timer); timer = setTimeout(drop, 2500);
-    if (window.__lenis) window.__lenis.scrollTo(y); else scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' });
+    scrollTo({ top: y, behavior: calm.matches ? 'auto' : 'smooth' });
   }
   sync();
 }));
@@ -164,7 +163,7 @@ if (head) { dispatchEvent(new Event('resize')); document.fonts?.ready.then(() =>
   #volume .giant { color: #c8a96e; background: none; font-size: min(92svh, 58vw); text-indent: -.01em; }
   @media (min-width: 901px) and (max-width: 1180px) { .layer .col { width: 420px; } .layer .pick { column-gap: 22px; } .giant { margin-left: calc(var(--pad) + 436px); font-size: min(112svh, 70vw); } }
   .no-gl .giant { display: none; }
-  .layer h2 { font-size: clamp(3rem, 7vw, 7rem); margin-top: -14px; } .verb { color: #7a5833; } .gold .verb { color: var(--gold); }
+  .layer h2 { font-size: clamp(3rem, 7vw, 7rem); }
   /* The areas, names only: two columns of hairline rows that read down, then across. Every name sits behind a small ring, which says it can be chosen and fills for the one in use. */
   .pick { width: 100%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: minmax(0, 1fr); column-gap: 32px; margin-top: 6px; } .pick li { border-top: 1px solid var(--line); } .pick .end { border-bottom: 1px solid var(--line); } .pick .wide { grid-area: calc(var(--rows) + 1) / 1 / auto / span 2; }
   .pick button { position: relative; width: 100%; min-height: 46px; display: flex; align-items: center; padding: 10px 0 11px 20px; font-weight: 600; line-height: 1.25; text-align: left; transition: color .3s; } .pick button::before { content: ''; position: absolute; left: 1px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--fg-2); transition: box-shadow .3s var(--ease); }
@@ -180,9 +179,9 @@ if (head) { dispatchEvent(new Event('resize')); document.fonts?.ready.then(() =>
     #compare, .layer { padding: 52svh 0 12vh; min-height: 0; align-items: flex-end; } #compare .over, .layer .over { background: linear-gradient(transparent, var(--bg) 44px); padding-top: 40px; padding-bottom: 28px; transition: background-color .7s; }
     #compare .over::after, .layer .over::after { content: ''; position: absolute; inset: 100% 0 auto; height: 44px; background: linear-gradient(var(--bg), transparent); pointer-events: none; } /* the block is as soft below as above when it rides up over the head */
     .giant, #lift .giant, #volume .giant { position: absolute; top: 0; } .giant, #lift .giant { height: 52svh; margin-left: 10px; font-size: min(58svh, 118vw); } #volume .giant { left: 0; right: 0; height: 52svh; margin-left: 0; justify-content: center; font-size: min(50svh, 104vw); text-indent: 0; }
-    .layer .col, .cmp { width: 100%; gap: 16px; } .layer h2 { font-size: 3.1rem; margin-top: -10px; } .cmp .switch { order: 1; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; } .cmp .t4 { order: 2; } .cmp .small { order: 3; } .cmp h2 { font-size: 2.2rem; }
+    .layer .col, .cmp { width: 100%; gap: 16px; } .layer h2 { font-size: 3.1rem; } .cmp .switch { order: 1; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; } .cmp .t4 { order: 2; } .cmp .small { order: 3; } .cmp h2 { font-size: 2.2rem; }
     .switch span { padding: 12px 10px 13px; font-size: 0; height: 100%; align-content: center; } .switch strong { font-size: .98rem; line-height: 1.2; } .switch span::before { display: none; } .switch span::after { height: 3px; }
-    .layer .pick { order: -1; } .layer .verb { order: -3; } .layer h2 { order: -2; } .pick { display: flex; overflow-x: auto; gap: 8px; border: 0; margin: 0 calc(var(--pad) * -1); width: 100vw; padding: 2px var(--pad) 8px; scroll-snap-type: x proximity; scroll-padding-inline: var(--pad); scrollbar-width: none; } .pick::-webkit-scrollbar { display: none; } .pick li, .pick .end { flex: none; border: 0; scroll-snap-align: start; } .pick button { padding: 11px 15px 12px; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 3px; } .pick button::before { display: none; } .pick .on { box-shadow: inset 0 0 0 2px var(--blue); } .gold .pick .on { box-shadow: inset 0 0 0 2px var(--gold); } }
+    .layer .pick { order: -1; } .layer h2 { order: -2; } .pick { display: flex; overflow-x: auto; gap: 8px; border: 0; margin: 0 calc(var(--pad) * -1); width: 100vw; padding: 2px var(--pad) 8px; scroll-snap-type: x proximity; scroll-padding-inline: var(--pad); scrollbar-width: none; } .pick::-webkit-scrollbar { display: none; } .pick li, .pick .end { flex: none; border: 0; scroll-snap-align: start; } .pick button { padding: 11px 15px 12px; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 3px; } .pick button::before { display: none; } .pick .on { box-shadow: inset 0 0 0 2px var(--blue); } .gold .pick .on { box-shadow: inset 0 0 0 2px var(--gold); } }
   /* With the 3D head up (html.head-on, set by the script; never with .no-gl), text is held on screen while the head changes, so nothing is read over a moving face.
      #compare is one screen plus 80svh for each of its three options and scrolling walks through them (the script reads the position). On phones and upright tablets each layer is 160svh.
      In a window too short to hold the text, without WebGL, without scripts or before the head has loaded, none of this applies: they are ordinary sections and the options are pressed. */

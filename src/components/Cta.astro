@@ -2,5 +2,5 @@
 import { depositLine } from '../data/site.js';
 const { title = 'Bring the question. We will look first.', text = `A 30-minute consultation in Toronto or North Vancouver. ${depositLine}` } = Astro.props;
 ---
-<section class="cta cover day sec" data-tone="day" data-sp={Astro.url.pathname.startsWith('/lvl') ? undefined : ''}><div class="wrap"><div class="say"><h2 data-in>{title}</h2><p class="t4" data-in>{text}</p><div class="row" data-in><a class="btn" href="/book/"><span>Book a consultation</span></a><a class="btn line" href="/assessment/"><span>Build your brief first</span></a></div></div></div></section>
+<section class="cta cover day sec" data-tone="day" data-sp={Astro.url.pathname.startsWith('/lvl') ? undefined : 'h2'}><div class="wrap"><div class="say"><h2 data-in>{title}</h2><p class="t4" data-in>{text}</p><div class="row" data-in><a class="btn" href="/book/"><span>Book a consultation</span></a><a class="btn line" href="/assessment/"><span>Build your brief first</span></a></div></div></div></section>
 <style>.cta .say { display: grid; gap: 28px; justify-items: start; } .cta h2 { max-width: 11em; } .cta p { max-width: 30em; }</style>
