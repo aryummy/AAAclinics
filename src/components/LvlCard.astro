@@ -2,9 +2,10 @@
 // One LVL picture with its marks drawn on the skin: i is 0 ligaments, 1 volume, 2 lift. Used by the three cards (LvlOrder) and by the signature stage on the front page.
 // The marks draw themselves when the wrapper (.order li or .sig-pic) gets the class "in". id keeps the gradients of two copies on one page apart.
 import { layers, ligaments, zones, lifts } from '../data/lvl.js';
-const { i, id = 'lv' } = Astro.props, l = layers[i];
+const { i, id = 'lv', cut = false } = Astro.props, l = layers[i]; // cut: the woman without her backdrop, on the same coordinates, framed by box
+const box = cut ? [-42, 10, 795, 780] : [0, 0, 740, 925], vb = box.join(' '), halo = cut ? ['#fff6e6', '#f3d9ae'] : ['#e6f6f7', '#cfeef2'];
 // marks on the three 740 x 925 card pictures, one woman per card, each set drawn to her own face
-const f = (n) => +n.toFixed(1), at = (x, y) => `left:${f(x / 7.4)}%;top:${f(y / 9.25)}%`;
+const f = (n) => +n.toFixed(1), at = (x, y) => `left:${f((x - box[0]) / box[2] * 100)}%;top:${f((y - box[1]) / box[3] * 100)}%`;
 const two = (s) => { const w = s.split(' '), h = Math.ceil(w.length / 2); return w.length > 1 ? [w.slice(0, h).join(' '), w.slice(h).join(' ')] : [s]; }; // long names sit on two lines
 // 1 ligaments: the eight anchors in the order of data/lvl.js, then the fibres strung between them (from, to, bow): one run around the cheek and a branch under the eye
 const pegs = [[340, 238], [356, 316], [258, 366], [222, 414], [345, 412], [270, 504], [268, 586], [440, 530]];
@@ -33,16 +34,16 @@ const tags = [
   [[lifts[2], 344, 172, 156, 398], [lifts[1], 388, 322, 260, 420], [lifts[0], 350, 628, 680, 392, 'dk']],
 ].map((c) => c.map(([name, x0, y0, y1, x2, cls = '']) => ({ words: two(name), d: `M${x0} ${y0}V${y1}H${x2}`, x: x2, y: y1, cls })));
 ---
-<div class="card"><img src={`/img/model/card-${l.id}.webp`} alt="" width="740" height="925" loading="lazy" />
-      <svg class="lum" viewBox="0 0 740 925" aria-hidden="true">
-        {i === 0 && <><defs><radialGradient id={`${id}-halo`}><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".3" stop-color="#e6f6f7" stop-opacity=".34" /><stop offset="1" stop-color="#cfeef2" stop-opacity="0" /></radialGradient></defs>
+<div class={cut ? 'card cut' : 'card'}>{cut ? <img src={`/img/model/cut-${l.id}.webp`} srcset={`/img/model/cut-${l.id}-s.webp 760w, /img/model/cut-${l.id}.webp 1400w`} sizes="(max-width: 699px) 120vw, 62vw" alt="" width="1400" height="1374" loading="lazy" /> : <img src={`/img/model/card-${l.id}.webp`} alt="" width="740" height="925" loading="lazy" />}
+      <svg class="lum" viewBox={vb} aria-hidden="true">
+        {i === 0 && <><defs><radialGradient id={`${id}-halo`}><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".3" stop-color={halo[0]} stop-opacity=".34" /><stop offset="1" stop-color={halo[1]} stop-opacity="0" /></radialGradient></defs>
           {pegs.map(([x, y], n) => <circle class="gl" cx={x} cy={y} r="31" fill={`url(#${id}-halo)`} style={`--d:${f(.7 + n * .08)}s`} />)}</>}
         {i === 1 && <><defs><radialGradient id={`${id}-vol`}><stop offset="0" stop-color="#fffaf0" stop-opacity=".76" /><stop offset=".55" stop-color="#ffe6b4" stop-opacity=".4" /><stop offset="1" stop-color="#ffd998" stop-opacity="0" /></radialGradient><filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter><filter id={`${id}-aura`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" /></filter></defs>
           {areas.map((rings, n) => <g class="gl swell" style={`--d:${f(n * .16)}s`}><path class="aura" d={rings[0]} filter={`url(#${id}-aura)`} /><path d={rings[0]} fill={`url(#${id}-vol)`} filter={`url(#${id}-soft)`} /></g>)}</>}
         {i === 2 && <><defs><filter id={`${id}-trail`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>{arrows.map((a, n) => <linearGradient id={`${id}-run${n}`} gradientUnits="userSpaceOnUse" x1={a.x0} y1={a.y0} x2={a.x1} y2={a.y1}><stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset=".4" stop-color="#fff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" /></linearGradient>)}</defs>
           {arrows.map((a, n) => <path class="gl trail" d={a.run[0]} stroke={`url(#${id}-run${n})`} filter={`url(#${id}-trail)`} style={`--d:${f(.9 + n * .16)}s`} />)}</>}
       </svg>
-      <svg class="plate" viewBox="0 0 740 925" aria-hidden="true"><defs><filter id={`${id}-edge${i}`} filterUnits="userSpaceOnUse" x="0" y="0" width="740" height="925" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b" /><feFlood flood-color="#4a2408" flood-opacity={i === 2 ? '.7' : '.5'} /><feComposite in2="b" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter>{i === 1 && <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset=".55" stop-color="#fff3dc" stop-opacity=".72" /><stop offset="1" stop-color="#fff3dc" stop-opacity=".26" /></linearGradient>}</defs><text x="26" y="800">{l.letter}</text><g class="fx" filter={`url(#${id}-edge${i})`}>
+      <svg class="plate" viewBox={vb} aria-hidden="true"><defs><filter id={`${id}-edge${i}`} filterUnits="userSpaceOnUse" x="0" y="0" width="740" height="925" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b" /><feFlood flood-color="#4a2408" flood-opacity={i === 2 ? '.7' : '.5'} /><feComposite in2="b" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter>{i === 1 && <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset=".55" stop-color="#fff3dc" stop-opacity=".72" /><stop offset="1" stop-color="#fff3dc" stop-opacity=".26" /></linearGradient>}</defs>{!cut && <text x="26" y="800">{l.letter}</text>}<g class="fx" filter={`url(#${id}-edge${i})`}>
         {i === 0 && <>{ties.map((strands, n) => strands.map((d, k) => <path class={`ln dr${k ? ' fine' : ''}`} pathLength="1" d={d} style={`--d:${f(n * .09 + (k ? .12 : 0))}s`} />))}
           {pegs.map(([x, y], n) => <circle class="pt peg" cx={x} cy={y} r="5.4" style={`--d:${f(.55 + n * .08)}s`} />)}</>}
         {i === 1 && areas.map((rings, n) => rings.map((d, k) => <path class="ln dr area" pathLength="1" d={d} stroke={`url(#${id}-rim)`} style={`--d:${f(n * .14 + (rings.length - 1 - k) * .18)}s;--o:${f(.5 + .45 * k / (rings.length - 1))}`} />))}
@@ -52,6 +53,7 @@ const tags = [
       {tags[i].map((t, n) => <span class={`cap ${t.cls}`} style={`${at(t.x, t.y)};--d:${f(1.6 + n * .14)}s`} aria-hidden="true">{t.words.map((w) => <span>{w}</span>)}</span>)}</div>
 <style is:global>
   .card { position: relative; border-radius: 4px; overflow: hidden; background: #e9dccd; container-type: inline-size; } .card img, .card svg { display: block; width: 100%; height: auto; } .card svg { position: absolute; inset: 0; }
+  .card.cut { border-radius: 0; overflow: visible; background: none; } .cut .cap { font-size: clamp(9.5px, 1.75cqw, 15px); } .cut .cap.dk { text-shadow: none; }
   .card text { font-family: var(--serif); font-size: 230px; fill: currentColor; } .card { color: var(--c); }
   /* The marks on the cards. One drawing language for all three: light for the thing itself, hairlines for its shape, small capitals for its name. Each piece waits its turn with --d. */
   .lum { mix-blend-mode: screen; } .card .ln, .card .pt, .card .gl, .cap { --t: calc(.25s + var(--i) * .1s + var(--d, 0s)); }

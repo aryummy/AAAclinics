@@ -21,9 +21,9 @@ if (!matchMedia('(hover: hover)').matches) addEventListener('scroll', () => { if
 // --- the LVL signature stage: how far the pinned section has scrolled sets which letter is lit (data-step) and how much of the line is drawn (--b)
 const lvl = $('#lvl-sig');
 if (lvl) {
-  const pics = $$('.sig-pic', lvl); // each marked picture opens with its letter
+  const stage = $('.sig-stage', lvl), pics = $$('.sig-pic', lvl); // each marked woman steps in with her letter
   const paint = () => {
-    const r = lvl.getBoundingClientRect(), run = r.height - innerHeight; if (run < 40) { lvl.removeAttribute('data-step'); lvl.style.removeProperty('--b'); return; }
+    const r = lvl.getBoundingClientRect(), run = r.height - innerHeight; if (run < 40 || getComputedStyle(stage).position !== 'sticky') { pics.forEach((n) => n.classList.add('in')); lvl.removeAttribute('data-step'); lvl.style.removeProperty('--b'); return; }
     const p = clamp(-r.top / run);
     const step = p < 0.1 ? 0 : p < 0.32 ? 1 : p < 0.54 ? 2 : p < 0.76 ? 3 : 4;
     if (lvl.dataset.step !== String(step)) { lvl.dataset.step = step; pics.forEach((n, i) => n.classList.toggle('in', step > i)); }

@@ -5,18 +5,21 @@ export const layers = [
     lead: 'What holds the face up.',
     body: 'Think of the face as a tent. Ligaments are the pegs, in eight areas.',
     question: 'Is the anchoring still doing its job?',
+    why: 'If support has gone, anything added on top has less to rest on.',
   },
   {
     id: 'volume', letter: 'V', name: 'Volume', verb: 'Restore', colour: 'gold',
     lead: 'What the face has lost, and only that.',
     body: 'The face loses deep volume with age. Not everyone loses it, and not every area needs treating.',
     question: 'Where has volume gone, and where is it still fine?',
+    why: 'If nothing is missing, nothing is added.',
   },
   {
     id: 'lift', letter: 'L', name: 'Lift', verb: 'Reposition', colour: 'ink',
     lead: 'Where the tissue has dropped to.',
     body: 'Filling a face that has dropped makes it bigger, not higher. The last step is moving tissue back toward where it sat.',
     question: 'Does this need filling, or does it need moving?',
+    why: 'If it needs moving, filling it will not help.',
   },
 ];
 // id, name, description. The LVL page shows the names only. It no longer shows the descriptions; they are kept here in case they are wanted again.
