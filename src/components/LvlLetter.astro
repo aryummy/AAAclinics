@@ -1,0 +1,9 @@
+---
+// the two letters as outlines of the site's own serif (Bellefair), so they can stand behind the women at any size. Bronze on every page. id keeps the gradients of two copies on one page apart
+const glyph = {
+  L: 'M128 93Q128 53 118.5 32.5Q109 12 97 5Q85 -2 85 0L244 0Q244 -2 232 5Q220 12 210 32.5Q200 53 200 93L200 648L364 648Q409 648 441.5 629.5Q474 611 488 582L470 688L85 688Q85 691 97 683.5Q109 676 118.5 653.5Q128 631 128 588Z',
+  V: 'M534 53Q534 33 523 18.5Q512 4 489 0L657 0Q644 2 622 23Q600 44 576 101L323 712L66 98Q44 45 22.5 24.5Q1 4 -13 0L154 0Q127 7 127 35Q127 50 134 67Q141 84 142 87L336 562L524 100Q534 77 534 53Z',
+};
+const { letter, id, class: cls } = Astro.props, v = letter === 'V';
+---
+<svg class={cls} viewBox={v ? '-13 0 670 712' : '85 0 403 688'} aria-hidden="true"><defs><linearGradient id={id} x1={v ? '1' : '.15'} y1="0" x2={v ? '.1' : '1'} y2="1"><stop offset="0" stop-color="#b98d58" /><stop offset=".5" stop-color="#8f6c45" /><stop offset="1" stop-color="#77552f" /></linearGradient></defs><path fill={`url(#${id})`} d={glyph[letter]} /></svg>

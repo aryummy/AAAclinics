@@ -5,12 +5,8 @@ import { front, results } from '../data/results.js';
 import { bySlug } from '../data/treatments.js';
 import LvlCheck from '../components/LvlCheck.astro';
 import LvlCard from '../components/LvlCard.astro';
+import LvlLetter from '../components/LvlLetter.astro';
 import { layers } from '../data/lvl.js';
-// the two letters as outlines of the site's own serif (Bellefair), so they can stand behind the women at any size
-const glyph = {
-  L: 'M128 93Q128 53 118.5 32.5Q109 12 97 5Q85 -2 85 0L244 0Q244 -2 232 5Q220 12 210 32.5Q200 53 200 93L200 648L364 648Q409 648 441.5 629.5Q474 611 488 582L470 688L85 688Q85 691 97 683.5Q109 676 118.5 653.5Q128 631 128 588Z',
-  V: 'M534 53Q534 33 523 18.5Q512 4 489 0L657 0Q644 2 622 23Q600 44 576 101L323 712L66 98Q44 45 22.5 24.5Q1 4 -13 0L154 0Q127 7 127 35Q127 50 134 67Q141 84 142 87L336 562L524 100Q534 77 534 53Z',
-};
 const photos = front.map(([id, text]) => ({ ...results.find((r) => r.id === id), text }));
 // product pictures for the signature treatments: width and height of each file in /img/products
 const packs = { sculptra: [900, 518], radiesse: [764, 900], 'aptos-threads': [900, 548], exosomes: [812, 741], pdrn: [324, 770], nctf: [900, 565] };
@@ -37,13 +33,12 @@ const trust = [
 
   <!-- The signature moment. While the page scrolls the stage stays put: three bronze letters stand in a row, each grows in turn and its woman steps in front of it with the marks drawn on her skin, then all three stand together. The women are cut-outs, so there is no picture frame anywhere. Without motion, or on short screens, the same three stand side by side as one still panel. -->
   <section id="lvl-sig" class="cover day" data-tone="day" aria-labelledby="lvl-sig-h">
-    <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>{[['a', '.15', '1'], ['b', '1', '.1']].map(([n, x1, x2]) => <linearGradient id={`sig-${n}`} x1={x1} y1="0" x2={x2} y2="1"><stop offset="0" stop-color="#b98d58" /><stop offset=".5" stop-color="#8f6c45" /><stop offset="1" stop-color="#77552f" /></linearGradient>)}</defs></svg>
     <div class="sig-stage">
       <p class="sig-eyebrow">Our signature method</p>
       <h2 id="lvl-sig-h" class="sr">The LVL method: ligaments, volume, lift</h2>
       <div class="sig-set">{layers.map((l, i) => <div class={`sig-sc k${i}`}>
-        <svg class="sig-l" viewBox={l.letter === 'L' ? '85 0 403 688' : '-13 0 670 712'} aria-hidden="true"><path fill={`url(#sig-${i === 1 ? 'b' : 'a'})`} d={glyph[l.letter]} /></svg>
-        <div class="sig-pic" style="--i:0" aria-hidden="true"><img class="sig-shade" src={`/img/model/cut-${l.id}-shade.webp`} alt="" width="240" height="236" loading="lazy" /><LvlCard i={i} id="sg" cut /></div>
+        <LvlLetter letter={l.letter} id={`sig-${i}`} class="sig-l" />
+        <div class="sig-pic" style="--i:0" aria-hidden="true"><LvlCard i={i} id="sg" /></div>
         <p class="sig-name" aria-hidden="true">{l.name}</p>
         <div class="sig-lead"><p class="sig-n">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p><p class="sig-big">{l.lead}</p><p class="sig-q">{l.question} {l.why}</p></div>
       </div>)}</div>
@@ -123,11 +118,9 @@ const trust = [
   .sig-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 48px); width: min(100%, 1240px); }
   .sig-sc { display: grid; grid-template-rows: auto auto; align-content: start; } .sig-l, .sig-pic { grid-area: 1 / 1; align-self: end; } .sig-l { display: block; justify-self: start; height: auto; width: 52%; } .k1 .sig-l { width: 83%; justify-self: center; } .sig-l { overflow: visible; }
   .sig-pic { position: relative; width: 88%; justify-self: end; margin-top: 16%; }
-  .sig-shade { transition: opacity .6s; position: absolute; left: -13%; top: -5%; width: 120%; height: auto; max-width: none; opacity: .4; mix-blend-mode: multiply; } #lvl-sig .card { --c: var(--bronze); position: relative; }
   .sig-lead { border-top: 1px solid rgb(109 76 42 / .5); padding-top: 18px; } .sig-name, .sig-hint, .sig-ledge { display: none; }
   .sig-n { font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--bronze); } .sig-big { margin-top: 10px; font-family: var(--serif); font-size: var(--t3); line-height: 1.06; } .sig-q { margin-top: 12px; max-width: 31em; color: #574534; }
   .sig-end { display: grid; justify-items: center; gap: clamp(14px, 2.4vh, 24px); text-align: center; } .sig-end .t3 { max-width: 15em; } .sig-end .row { justify-content: center; } .sig-end .small { color: #574534; }
-  #lvl .ci-lv li { --c: var(--gold); }
   @media (max-height: 520px) { .sig-pic :is(.cap, .ldr) { display: none; } }
   @media (max-width: 699px) { .sig-set { grid-template-columns: minmax(0, 1fr); gap: 44px; } }
 
@@ -156,7 +149,7 @@ const trust = [
     .js #lvl-sig[data-step='1'] .k0 .sig-l, .js #lvl-sig[data-step='2'] .k1 .sig-l, .js #lvl-sig[data-step='3'] .k2 .sig-l { opacity: 1; scale: var(--bs); translate: calc(50cqw - var(--br) - var(--bw) * var(--in) - var(--w) / 2) calc(var(--tb) * -1); }
     .js #lvl-sig[data-step='1'] .k0 .sig-pic, .js #lvl-sig[data-step='2'] .k1 .sig-pic, .js #lvl-sig[data-step='3'] .k2 .sig-pic { opacity: 1; translate: calc(50cqw - var(--br) - var(--bw) / 2) 0; transition-duration: 1.4s, 1.3s, .7s; transition-delay: .12s; }
     /* all three together */
-    .js #lvl-sig[data-step='4'] { & .sig-pic { opacity: 1; scale: var(--ws); translate: calc((var(--n) + .1) * var(--cw)) calc(var(--led) * -1); transition-duration: 1.3s, 1.3s, .7s; } & .sig-l { translate: calc((var(--n) - .14) * var(--cw)) calc(var(--led) * -1); } & .k1 .sig-l { translate: calc(var(--cw) * -.04) calc(var(--led) * -1); } & :is(.cap, .ldr) { opacity: 0; transition: none; } & .sig-shade { opacity: 0; } }
+    .js #lvl-sig[data-step='4'] { & .sig-pic { opacity: 1; scale: var(--ws); translate: calc((var(--n) + .1) * var(--cw)) calc(var(--led) * -1); transition-duration: 1.3s, 1.3s, .7s; } & .sig-l { translate: calc((var(--n) - .14) * var(--cw)) calc(var(--led) * -1); } & .k1 .sig-l { translate: calc(var(--cw) * -.04) calc(var(--led) * -1); } & :is(.cap, .ldr) { opacity: 0; transition: none; } & .shade { opacity: 0; } }
   }
   /* upright screens: the words go on top, she fills the bottom and the letter stands behind her */
   @media (prefers-reduced-motion: no-preference) and (min-height: 521px) and (max-aspect-ratio: 1/1) {

@@ -1,20 +1,22 @@
 ---
-// The three LVL questions on three model cards, and the way in to the self-check. Used on the LVL page. The front page shows the same three on its signature stage.
+// The three LVL questions, each with its woman cut out in front of her bronze letter, all on one line, and the way in to the self-check. Used on the LVL page. The front page shows the same three on its signature stage.
 import { layers } from '../data/lvl.js';
 import LvlCard from './LvlCard.astro';
+import LvlLetter from './LvlLetter.astro';
 import LvlCheck from './LvlCheck.astro';
 ---
 <slot><h2 data-in>Three questions, in this order.</h2></slot>
-<ol class="order" tabindex="0" aria-label="The three questions">{layers.map((l, i) => (
-  <li data-in class={l.colour} style={`--i:${i}`}>
-    <LvlCard i={i} />
+<ol class="order">{layers.map((l, i) => (
+  <li data-in style={`--i:${i}`}>
+    <div class="ord-pic" aria-hidden="true"><LvlLetter letter={l.letter} id={`ord-${i}`} class={`ord-l ${l.letter === 'V' ? 'v' : ''}`} /><LvlCard i={i} sizes="(max-width: 699px) 92vw, 34vw" /></div>
     <p class="step">{['First', 'Then', 'Last'][i]}, {l.name.toLowerCase()}</p>
     <h3>{l.question}</h3><p class="soft">{l.why}</p></li>))}</ol>
 <p class="small soft order-note">The marks show the idea, not exact positions.</p>
 <LvlCheck />
 <style is:global>
-  .order { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2vw, 34px); margin-top: clamp(36px, 4.4vw, 76px); }
-  .order .blue { --c: #416372; } .order .gold { --c: var(--gold); } .order .ink { --c: var(--fg); } .step { color: var(--c); } .order .gold .step { color: #7d5c38; }
-  .step { font-weight: 600; margin-top: 20px; } .order h3 { margin-top: 4px; max-width: 18em; } .order li > .soft { margin-top: 8px; } .order-note { margin-top: 26px; }
-  @media (max-width: 700px) { .order { display: flex; overflow-x: auto; gap: 14px; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; } .order::-webkit-scrollbar { display: none; } .order li { flex: none; width: min(78vw, 340px); scroll-snap-align: start; } }
+  .order { --gap: clamp(18px, 2.6vw, 44px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); overflow-x: clip; margin-top: clamp(30px, 4vw, 64px); }
+  .ord-pic { position: relative; padding: 15% 0 0 9%; } .ord-pic::after { content: ''; position: absolute; left: 0; right: calc(var(--gap) * -1); bottom: 0; height: 1px; background: rgb(109 76 42 / .5); } .order li:last-child .ord-pic::after { right: 0; } /* one line runs under all three */
+  .ord-l { position: absolute; left: 0; bottom: 0; width: 55%; height: auto; transition: translate 1.3s var(--ease) calc(var(--i) * .1s), opacity .8s calc(var(--i) * .1s); } .ord-l.v { left: 4%; width: 88%; } .js .order li:not(.in) .ord-l { translate: 0 9%; opacity: 0; }
+  .step { margin-top: 20px; font-weight: 600; color: #6d4c2a; } .order h3 { margin-top: 4px; max-width: 18em; } .order li > .soft { margin-top: 8px; } .order-note { margin-top: 26px; }
+  @media (max-width: 699px) { .order { grid-template-columns: minmax(0, 1fr); gap: 52px; } .ord-pic::after { right: 0; } }
 </style>

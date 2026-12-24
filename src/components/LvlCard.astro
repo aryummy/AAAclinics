@@ -1,10 +1,10 @@
 ---
-// One LVL picture with its marks drawn on the skin: i is 0 ligaments, 1 volume, 2 lift. Used by the three cards (LvlOrder) and by the signature stage on the front page.
+// One LVL picture with its marks drawn on the skin: i is 0 ligaments, 1 volume, 2 lift. Used by the three questions (LvlOrder) and by the signature stage on the front page.
 // The marks draw themselves when the wrapper (.order li or .sig-pic) gets the class "in". id keeps the gradients of two copies on one page apart.
 import { layers, ligaments, zones, lifts } from '../data/lvl.js';
-const { i, id = 'lv', cut = false } = Astro.props, l = layers[i]; // cut: the woman without her backdrop, on the same coordinates, framed by box
-const box = cut ? [-42, 10, 795, 780] : [0, 0, 740, 925], vb = box.join(' '), halo = cut ? ['#fff6e6', '#f3d9ae'] : ['#e6f6f7', '#cfeef2'];
-// marks on the three 740 x 925 card pictures, one woman per card, each set drawn to her own face
+const { i, id = 'lv', sizes = '(max-width: 699px) 120vw, 62vw' } = Astro.props, l = layers[i]; // the woman is cut out of her backdrop. box is the part of the 740 x 925 picture she fills, so the marks keep their coordinates
+const box = [-42, 10, 795, 780], vb = box.join(' ');
+// marks on the three 740 x 925 pictures, one woman per layer, each set drawn to her own face
 const f = (n) => +n.toFixed(1), at = (x, y) => `left:${f((x - box[0]) / box[2] * 100)}%;top:${f((y - box[1]) / box[3] * 100)}%`;
 const two = (s) => { const w = s.split(' '), h = Math.ceil(w.length / 2); return w.length > 1 ? [w.slice(0, h).join(' '), w.slice(h).join(' ')] : [s]; }; // long names sit on two lines
 // 1 ligaments: the eight anchors in the order of data/lvl.js, then the fibres strung between them (from, to, bow): one run around the cheek and a branch under the eye
@@ -34,16 +34,16 @@ const tags = [
   [[lifts[2], 344, 172, 156, 398], [lifts[1], 388, 322, 260, 420], [lifts[0], 350, 628, 680, 392, 'dk']],
 ].map((c) => c.map(([name, x0, y0, y1, x2, cls = '']) => ({ words: two(name), d: `M${x0} ${y0}V${y1}H${x2}`, x: x2, y: y1, cls })));
 ---
-<div class={cut ? 'card cut' : 'card'}>{cut ? <img src={`/img/model/cut-${l.id}.webp`} srcset={`/img/model/cut-${l.id}-s.webp 760w, /img/model/cut-${l.id}.webp 1400w`} sizes="(max-width: 699px) 120vw, 62vw" alt="" width="1400" height="1374" loading="lazy" /> : <img src={`/img/model/card-${l.id}.webp`} alt="" width="740" height="925" loading="lazy" />}
+<div class="card"><img class="shade" src={`/img/model/cut-${l.id}-shade.webp`} alt="" width="240" height="236" loading="lazy" /><img src={`/img/model/cut-${l.id}.webp`} srcset={`/img/model/cut-${l.id}-s.webp 760w, /img/model/cut-${l.id}.webp 1400w`} sizes={sizes} alt="" width="1400" height="1374" loading="lazy" />
       <svg class="lum" viewBox={vb} aria-hidden="true">
-        {i === 0 && <><defs><radialGradient id={`${id}-halo`}><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".3" stop-color={halo[0]} stop-opacity=".34" /><stop offset="1" stop-color={halo[1]} stop-opacity="0" /></radialGradient></defs>
+        {i === 0 && <><defs><radialGradient id={`${id}-halo`}><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset=".3" stop-color="#fff6e6" stop-opacity=".34" /><stop offset="1" stop-color="#f3d9ae" stop-opacity="0" /></radialGradient></defs>
           {pegs.map(([x, y], n) => <circle class="gl" cx={x} cy={y} r="31" fill={`url(#${id}-halo)`} style={`--d:${f(.7 + n * .08)}s`} />)}</>}
         {i === 1 && <><defs><radialGradient id={`${id}-vol`}><stop offset="0" stop-color="#fffaf0" stop-opacity=".76" /><stop offset=".55" stop-color="#ffe6b4" stop-opacity=".4" /><stop offset="1" stop-color="#ffd998" stop-opacity="0" /></radialGradient><filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter><filter id={`${id}-aura`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" /></filter></defs>
           {areas.map((rings, n) => <g class="gl swell" style={`--d:${f(n * .16)}s`}><path class="aura" d={rings[0]} filter={`url(#${id}-aura)`} /><path d={rings[0]} fill={`url(#${id}-vol)`} filter={`url(#${id}-soft)`} /></g>)}</>}
         {i === 2 && <><defs><filter id={`${id}-trail`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>{arrows.map((a, n) => <linearGradient id={`${id}-run${n}`} gradientUnits="userSpaceOnUse" x1={a.x0} y1={a.y0} x2={a.x1} y2={a.y1}><stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset=".4" stop-color="#fff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" /></linearGradient>)}</defs>
           {arrows.map((a, n) => <path class="gl trail" d={a.run[0]} stroke={`url(#${id}-run${n})`} filter={`url(#${id}-trail)`} style={`--d:${f(.9 + n * .16)}s`} />)}</>}
       </svg>
-      <svg class="plate" viewBox={vb} aria-hidden="true"><defs><filter id={`${id}-edge${i}`} filterUnits="userSpaceOnUse" x="0" y="0" width="740" height="925" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b" /><feFlood flood-color="#4a2408" flood-opacity={i === 2 ? '.7' : '.5'} /><feComposite in2="b" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter>{i === 1 && <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset=".55" stop-color="#fff3dc" stop-opacity=".72" /><stop offset="1" stop-color="#fff3dc" stop-opacity=".26" /></linearGradient>}</defs>{!cut && <text x="26" y="800">{l.letter}</text>}<g class="fx" filter={`url(#${id}-edge${i})`}>
+      <svg class="plate" viewBox={vb} aria-hidden="true"><defs><filter id={`${id}-edge${i}`} filterUnits="userSpaceOnUse" x="0" y="0" width="740" height="925" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b" /><feFlood flood-color="#4a2408" flood-opacity={i === 2 ? '.7' : '.5'} /><feComposite in2="b" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter>{i === 1 && <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset=".55" stop-color="#fff3dc" stop-opacity=".72" /><stop offset="1" stop-color="#fff3dc" stop-opacity=".26" /></linearGradient>}</defs><g class="fx" filter={`url(#${id}-edge${i})`}>
         {i === 0 && <>{ties.map((strands, n) => strands.map((d, k) => <path class={`ln dr${k ? ' fine' : ''}`} pathLength="1" d={d} style={`--d:${f(n * .09 + (k ? .12 : 0))}s`} />))}
           {pegs.map(([x, y], n) => <circle class="pt peg" cx={x} cy={y} r="5.4" style={`--d:${f(.55 + n * .08)}s`} />)}</>}
         {i === 1 && areas.map((rings, n) => rings.map((d, k) => <path class="ln dr area" pathLength="1" d={d} stroke={`url(#${id}-rim)`} style={`--d:${f(n * .14 + (rings.length - 1 - k) * .18)}s;--o:${f(.5 + .45 * k / (rings.length - 1))}`} />))}
@@ -52,19 +52,19 @@ const tags = [
       </g></svg>
       {tags[i].map((t, n) => <span class={`cap ${t.cls}`} style={`${at(t.x, t.y)};--d:${f(1.6 + n * .14)}s`} aria-hidden="true">{t.words.map((w) => <span>{w}</span>)}</span>)}</div>
 <style is:global>
-  .card { position: relative; border-radius: 4px; overflow: hidden; background: #e9dccd; container-type: inline-size; } .card img, .card svg { display: block; width: 100%; height: auto; } .card svg { position: absolute; inset: 0; }
-  .card.cut { border-radius: 0; overflow: visible; background: none; } .cut .cap { font-size: clamp(9.5px, 1.75cqw, 15px); } .cut .cap.dk { text-shadow: none; }
-  .card text { font-family: var(--serif); font-size: 230px; fill: currentColor; } .card { color: var(--c); }
-  /* The marks on the cards. One drawing language for all three: light for the thing itself, hairlines for its shape, small capitals for its name. Each piece waits its turn with --d. */
+  .card { --c: #6d4c2a; position: relative; container-type: inline-size; } .card img, .card svg { display: block; width: 100%; height: auto; } .card svg { position: absolute; inset: 0; }
+  .card img:not(.shade) { position: relative; } /* above her shadow */
+  @container (max-width: 290px) { .card :is(.cap, .ldr) { display: none; } } /* too small for names */
+  .card .shade { clip-path: inset(0 0 12.8%); position: absolute; left: -13%; top: -5%; width: 120%; max-width: none; opacity: .4; mix-blend-mode: multiply; transition: opacity .6s; } /* the soft shadow she throws on her letter */
+  /* The marks on the skin. One drawing language for all three: light for the thing itself, hairlines for its shape, small capitals for its name. Each piece waits its turn with --d. */
   .lum { mix-blend-mode: screen; } .card .ln, .card .pt, .card .gl, .cap { --t: calc(.25s + var(--i) * .1s + var(--d, 0s)); }
   .ln { fill: none; stroke-width: 2.2; } .ln:not([stroke]) { stroke: #fff; } .ln.fine { stroke-width: 1.4; stroke-opacity: .62; } .ln.dr { stroke-dasharray: 1; transition: stroke-dashoffset 1.5s var(--ease) var(--t), opacity .3s linear var(--t); }
   .pt { fill: #fff; transform-box: fill-box; transform-origin: center; transition: opacity .5s linear var(--t), scale .9s var(--ease) var(--t); } .gl { transform-box: fill-box; transform-origin: center; transition: opacity 1.4s linear var(--t), scale 1.8s var(--ease) var(--t); }
-  .peg { stroke: var(--c); stroke-width: 1.8; paint-order: stroke; } .blue .ln.fine { stroke: #d5eef1; } .area { stroke-width: 1.8; stroke-opacity: var(--o); } .aura { fill: #ffeccb; opacity: .7; }
+  .peg { stroke: var(--c); stroke-width: 1.8; paint-order: stroke; } .area { stroke-width: 1.8; stroke-opacity: var(--o); } .aura { fill: #ffeccb; opacity: .7; }
   .trail { fill: none; stroke-width: 18; stroke-linecap: round; opacity: .8; } .arrow .ln:not(.fine, .was) { stroke-width: 2.4; } .arrow .fine { stroke-opacity: .75; } .arrow .was { stroke-dasharray: .1 7; stroke-linecap: round; stroke-opacity: .8; transition: opacity 1s linear var(--t); }
   .ldr .dr { transition-duration: .9s, .3s; } .ldr.dk .ln { stroke: #21160d; stroke-width: 1.9; } .ldr.dk .pt { fill: #21160d; }
-  .cap { position: absolute; z-index: 1; display: grid; translate: 0 -50%; padding-left: .75em; font-size: 11px; font-size: clamp(10.5px, 3.25cqw, 13.5px); font-weight: 620; font-stretch: 96%; line-height: 1.24; letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 0 2px rgb(60 28 6 / .5), 0 1px 9px rgb(60 28 6 / .6); pointer-events: none; transition: opacity .9s linear var(--t); }
-  .cap.dk { color: #21160d; text-shadow: 0 0 8px rgb(249 242 233 / .6); }
+  .cap { position: absolute; z-index: 1; display: grid; translate: 0 -50%; padding-left: .75em; font-size: 11px; font-size: clamp(9.5px, 1.75cqw, 15px); font-weight: 620; font-stretch: 96%; line-height: 1.24; letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 0 2px rgb(60 28 6 / .5), 0 1px 9px rgb(60 28 6 / .6); pointer-events: none; transition: opacity .9s linear var(--t); }
+  .cap.dk { color: #21160d; text-shadow: none; }
   .js :is(.order li, .sig-pic):not(.in) :is(.dr, .pt, .gl, .was, .cap) { opacity: 0; } .js :is(.order li, .sig-pic):not(.in) .dr { stroke-dashoffset: 1; } .js :is(.order li, .sig-pic):not(.in) .pt { scale: .2; } .js :is(.order li, .sig-pic):not(.in) .swell { scale: .72; }
-  @media (max-width: 700px) { .card .ln, .card .pt, .card .gl, .cap { --t: calc(.2s + var(--d, 0s)); } } /* in the swipe row a card starts as soon as it arrives */
   @media (prefers-reduced-motion: no-preference) { .lum { animation: lum 7s ease-in-out calc(var(--i) * -2.3s) infinite alternate; } @keyframes lum { to { opacity: .8; } } }
 </style>

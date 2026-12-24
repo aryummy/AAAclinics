@@ -160,11 +160,11 @@ if (head) { dispatchEvent(new Event('resize')); document.fonts?.ready.then(() =>
   .try.go { display: none; }
   .layer { padding-block: 22vh; min-height: 130svh; display: flex; align-items: center; } .layer .over { width: 100%; }
   .back { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
-  .giant { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; margin-left: calc(var(--pad) + 560px + 1.6vw); font-size: min(120svh, 74vw); font-stretch: 125%; font-weight: 800; line-height: .72; letter-spacing: 0; text-indent: -.04em; color: #416372; }
-  #volume .giant { color: #c8a96e; font-size: min(92svh, 58vw); text-indent: -.01em; } #lift .giant { color: #21160d; }
+  .giant { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; margin-left: calc(var(--pad) + 560px + 1.6vw); font-size: min(120svh, 74vw); font-stretch: 125%; font-weight: 800; line-height: .72; letter-spacing: 0; text-indent: -.04em; color: transparent; background: linear-gradient(165deg, #b98d58 12%, #8f6c45 50%, #77552f 88%) text; }
+  #volume .giant { color: #c8a96e; background: none; font-size: min(92svh, 58vw); text-indent: -.01em; }
   @media (min-width: 901px) and (max-width: 1180px) { .layer .col { width: 420px; } .layer .pick { column-gap: 22px; } .giant { margin-left: calc(var(--pad) + 436px); font-size: min(112svh, 70vw); } }
   .no-gl .giant { display: none; }
-  .layer h2 { font-size: clamp(3rem, 7vw, 7rem); margin-top: -14px; } .verb { color: var(--blue); } .gold .verb { color: var(--gold); } .ink .verb { color: var(--fg-2); }
+  .layer h2 { font-size: clamp(3rem, 7vw, 7rem); margin-top: -14px; } .verb { color: #7a5833; } .gold .verb { color: var(--gold); }
   /* The areas, names only: two columns of hairline rows that read down, then across. Every name sits behind a small ring, which says it can be chosen and fills for the one in use. */
   .pick { width: 100%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: minmax(0, 1fr); column-gap: 32px; margin-top: 6px; } .pick li { border-top: 1px solid var(--line); } .pick .end { border-bottom: 1px solid var(--line); } .pick .wide { grid-area: calc(var(--rows) + 1) / 1 / auto / span 2; }
   .pick button { position: relative; width: 100%; min-height: 46px; display: flex; align-items: center; padding: 10px 0 11px 20px; font-weight: 600; line-height: 1.25; text-align: left; transition: color .3s; } .pick button::before { content: ''; position: absolute; left: 1px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--fg-2); transition: box-shadow .3s var(--ease); }
