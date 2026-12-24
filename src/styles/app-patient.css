@@ -60,7 +60,6 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
   .pt-intro-words { gap: var(--a3); }
   .pt [data-screen='intro'] .app-title { font-size: 3.4rem; line-height: 1; }
   .pt [data-screen='intro'] .app-sub { font-size: 1.2rem; }
-  .pt [data-screen='intro'] .app-eyebrow { font-size: .9rem; }
 }
 @media (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
   .pt [data-screen='intro'] .app-body { padding-top: var(--a3); }
@@ -69,7 +68,6 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
   .pt-intro-words { flex: 0 1 400px; justify-items: start; gap: var(--a3); } /* room for the longest lead (Volume's, 358px at this size) on one line with some to spare; the same box on every card, so the arch does not move from card to card */
   .pt [data-screen='intro'] .app-title { font-size: 4rem; line-height: 1; }
   .pt [data-screen='intro'] .app-sub { font-size: 1.3rem; }
-  .pt [data-screen='intro'] .app-eyebrow { font-size: .9rem; }
 }
 
 /* INTRO ART (components/app/IntroArt.astro). The size is --aw by --ah, set by whoever holds it. Inside that box: a hairline gold frame, and

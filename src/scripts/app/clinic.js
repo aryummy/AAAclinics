@@ -457,10 +457,9 @@ function wireReview() {
 function drawOverview() {
   if (!cur) return;
   const saved = reviewed(cur), likely = likelyOf(cur), rv = cur.review || {};
-  $('[data-o="k"]').textContent = saved ? 'Confirmed by the clinic' : 'Likely, from the patient\u2019s answers';
   $('[data-o="level"]').textContent = saved ? levelName(rv.level) : likely === null ? 'Not enough to say yet' : `Likely ${levelName(likely)}`;
-  $('[data-o="words"]').textContent = saved ? `${PACKAGES[rv.level] ? `${PACKAGES[rv.level].name}. ` : ''}${rv.share ? 'Shared with the patient, with the plan.' : 'Not shared with the patient yet.'}${rv.by ? ` Assessed by ${rv.by}.` : ''}`
-    : `${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}Grade the face to confirm the level.`;
+  $('[data-o="words"]').textContent = saved ? `Confirmed by the clinic. ${PACKAGES[rv.level] ? `${PACKAGES[rv.level].name}. ` : ''}${rv.share ? 'Shared with the patient, with the plan.' : 'Not shared with the patient yet.'}${rv.by ? ` Assessed by ${rv.by}.` : ''}`
+    : `From the patient\u2019s answers. ${likely && PACKAGES[likely] ? `${PACKAGES[likely].name}. ` : ''}Grade the face to confirm the level.`;
   $('[data-o="strip"]').replaceChildren(...VIEWS.map((v) => el('button', { class: `app-thumb${photos[v.id] ? ' done' : ''}`, type: 'button', disabled: !photos[v.id], 'aria-label': `${v.name}${photos[v.id] ? '' : ': not sent'}`, onclick: () => { viewAt = v.id; drawViewer(true); tabsCtl.select('cl-t-photos'); toTabs(); } },
     photos[v.id] ? el('img', { src: photos[v.id], alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { text: v.short }))));
   const a = cur.answers || {}, opt = (id, val) => about.find((g) => g.id === id)?.options.find((o) => o[0] === val)?.[1] || 'Not answered';
@@ -590,9 +589,9 @@ function drawBooking(fresh) {
   $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
   $('[data-s="booked"]').hidden = !b;
   for (const n of document.querySelectorAll('[data-b="deposit"], [data-l="deposit"]')) n.hidden = !b || !paidOnline(); // the patient paid it on the HighLevel page, even if staff moved the visit since; only HighLevel knows for sure
-  const over = visitOver(b); $('[data-b="eyebrow"]').textContent = over ? 'Visit date passed' : 'Consultation booked'; $('[data-b="change"]').textContent = over ? 'Book another visit' : 'Change'; $('[data-b="cancel"]').hidden = over;
+  const over = visitOver(b); $('[data-b="change"]').textContent = over ? 'Book another visit' : 'Change'; $('[data-b="cancel"]').hidden = over;
   drawOther(); drawTold(); drawCal();
-  if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''; }
+  if (b) { const c = clinicOf(b.clinic); $('[data-b="when"]').textContent = bookingText(b); $('[data-b="where"]').textContent = `${over ? 'This date has passed. ' : ''}${c ? `AAA Clinics ${c.city}, ${c.street} ${c.rest}` : ''}`; }
   if (fresh || !bClinic()) {
     const clinic = clinicOf(b?.clinic || cur.clinic)?.id || clinics[0].id;
     $(`input[name="b-clinic"][value="${clinic}"]`, bform).checked = true; clinicSeg?.update();

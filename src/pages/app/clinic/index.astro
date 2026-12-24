@@ -36,7 +36,6 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
             <path pathLength="1" style="--i:2" d="M50 36a14 14 0 1 1-13.3 9.7" />
             <path pathLength="1" style="--i:4" class="float" d="M44.5 50.5l4 4 7.5-8.5" />
           </svg></div>
-          <p class="app-eyebrow">Clinic staff</p>
           <h1 class="app-title xl" id="cl-h-door" tabindex="-1">The <em>clinic</em> side.</h1>
           <p class="app-sub">See each check-in, confirm the level, book the visit.</p>
           <div class="app-fields cl-fields">
@@ -54,7 +53,6 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
       <!-- New staff make an account here (no face scan: that is in the iPhone app). It opens nothing until the clinic adds it to the staff list. -->
       <form class="app-screen center" data-screen="join" id="cl-join" aria-labelledby="cl-h-join" novalidate hidden>
         <div class="app-body app-stagger app-center">
-          <p class="app-eyebrow">Clinic staff</p>
           <h1 class="app-title" id="cl-h-join" tabindex="-1">Make a staff <em>account</em>.</h1>
           <p class="app-sub">Use your work email. You can sign in once the clinic has added you to the staff list.</p>
           <div class="app-fields cl-fields">
@@ -73,7 +71,6 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
       <!-- Only when Supabase asks for one: the 6-digit code sent to a new staff member's email, once, to finish the account. -->
       <form class="app-screen center" data-screen="mail" id="cl-mail" aria-labelledby="cl-h-mail" novalidate hidden>
         <div class="app-body app-stagger app-center">
-          <p class="app-eyebrow">One more step</p>
           <h1 class="app-title" id="cl-h-mail" tabindex="-1">Check your <em>email</em>.</h1>
           <p class="app-sub" data-cl="mail-to">We sent you a 6-digit code. Type it here to finish your account.</p>
           <div class="app-fields cl-fields">
@@ -96,7 +93,6 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
             <path pathLength="1" style="--i:1" class="accent" d="M40 50h4M48 50h4M56 50h4" />
             <path pathLength="1" style="--i:2" d="M45 80h10" />
           </svg></div>
-          <p class="app-eyebrow">Step 2 of 2</p>
           <h1 class="app-title" id="cl-h-code" tabindex="-1">Enter your <em>code</em>.</h1>
           <p class="app-sub">Open your authenticator app and type the 6-digit code for AAA Clinics.</p>
           <div class="app-fields cl-fields">
@@ -113,9 +109,8 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
       <!-- Once per staff member: adding the clinic to an authenticator app (Google Authenticator, 1Password, Apple Passwords and others). -->
       <form class="app-screen center" data-screen="setup" id="cl-setup" aria-labelledby="cl-h-setup" novalidate hidden>
         <div class="app-body app-stagger app-center">
-          <p class="app-eyebrow">One-time setup</p>
           <h1 class="app-title" id="cl-h-setup" tabindex="-1">Add a <em>second step</em>.</h1>
-          <p class="app-sub">Staff can see every patient, so signing in also takes a code from an authenticator app.</p>
+          <p class="app-sub">Staff can see every patient, so signing in also takes a code from an authenticator app. You set this up once.</p>
           <ol class="cl-setup">
             <li>
               <p class="cl-setup-h">Add AAA Clinics to your authenticator app</p>
@@ -203,7 +198,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
               <!-- Overview: the level (likely or confirmed), the six angles, and where everything stands -->
               <div class="app-tabpanel" role="tabpanel" id="cl-p-overview" aria-labelledby="cl-t-overview" tabindex="0">
                 <div class="app-stack loose cl-over">
-                  <div class="app-hero light cl-over-level"><p class="app-eyebrow" data-o="k"></p><h3 class="app-hero-title" data-o="level"></h3><p class="app-sub" data-o="words"></p></div>
+                  <div class="app-hero light cl-over-level"><h3 class="app-hero-title" data-o="level"></h3><p class="app-sub" data-o="words"></p></div>
                   <div class="cl-strip" data-o="strip" role="group" aria-label="The scan, by angle"></div>
                   <dl class="app-list" data-o="facts"></dl>
                   <div class="app-row flow"><button class="app-btn small" type="button" data-o="grade">Grade the face</button><button class="app-btn small soft" type="button" data-o="plan">Build the plan</button><button class="app-btn small soft" type="button" data-o="book">Booking</button></div>
@@ -228,7 +223,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                     <p class="app-fine">From the patient's own answers. Not confirmed.</p>
                   </div>
                 </div>
-                <figure class="app-card flat cl-concern"><figcaption class="app-eyebrow">In their words</figcaption><blockquote data-p="concern"></blockquote></figure>
+                <figure class="app-card flat cl-concern"><blockquote data-p="concern"></blockquote><figcaption class="app-fine">The patient’s own words</figcaption></figure>
                 <div class="cl-checks" data-p="layers"></div>
                 <dl class="app-list" data-p="facts"></dl>
               </div>
@@ -243,7 +238,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                   {FINDINGS.map((l, i) => <section class="app-stack" data-step={l.id} data-layer={l.id} aria-labelledby={`cl-h-${l.id}`} hidden={i > 0}>
                     <div class="app-card cl-layer">
                       <header class="app-row between">
-                        <div class="app-stack tight"><p class="app-eyebrow">{l.verb}</p><h3 class="app-title s" id={`cl-h-${l.id}`} tabindex="-1">{l.name}</h3></div>
+                        <div class="app-stack tight"><h3 class="app-title s" id={`cl-h-${l.id}`} tabindex="-1">{l.name}</h3></div>
                         <div class="app-ring cl-meter" data-meter={l.id} role="img"></div>
                       </header>
                       <p class="app-fine">{l.sub}</p>
@@ -265,7 +260,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                   <section class="app-stack" data-step="skin" data-layer="skin" aria-labelledby="cl-h-skin" hidden>
                     <div class="app-card cl-layer">
                       <header class="app-row between">
-                        <div class="app-stack tight"><p class="app-eyebrow">Surface</p><h3 class="app-title s" id="cl-h-skin" tabindex="-1">Skin</h3></div>
+                        <div class="app-stack tight"><h3 class="app-title s" id="cl-h-skin" tabindex="-1">Skin</h3></div>
                         <div class="app-ring cl-meter" data-meter="skin" role="img"></div>
                       </header>
                       <p class="app-fine">For the skin routine and the skin treatments on the plan. It does not change the level.</p>
@@ -336,7 +331,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                       <div class="app-field area"><textarea id="cl-p-skintx" name="p-skintx" form="cl-review" placeholder=" " rows="3"></textarea><label for="cl-p-skintx">Skin treatments in the clinic</label></div>
                       <ul class="app-fine cl-notes" data-l="notes"></ul>
                     </div>
-                    <div class="app-stack cl-plan-see"><p class="app-eyebrow">What the patient sees</p><div data-l="doc"></div><button class="app-btn soft" type="button" data-l="pdf">Save as PDF</button></div>
+                    <div class="app-stack cl-plan-see"><h3 class="app-title s">What the patient sees</h3><div data-l="doc"></div><button class="app-btn soft" type="button" data-l="pdf">Save as PDF</button></div>
                   </div>
                 </div>
                 <div class="cl-sum">
@@ -351,7 +346,6 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                 <p class="app-note" data-b="told" role="status" hidden></p>
                 <div class="app-note cl-cal" data-b="cal" role="status" hidden><span data-b="cal-say"></span><button class="app-btn small" type="button" data-b="cal-again" hidden>Try again</button></div>
                 <div class="app-hero light" data-b="done" tabindex="-1" hidden>
-                  <p class="app-eyebrow" data-b="eyebrow">Consultation booked</p>
                   <h3 class="app-hero-title" data-b="when"></h3>
                   <p class="app-sub" data-b="where"></p>
                   <p class="app-fine" data-b="deposit" hidden>{`$${deposit} deposit. Check that it is paid in HighLevel, then take $${deposit} off their treatment if they book one at the consultation.`}</p>

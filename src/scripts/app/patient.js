@@ -414,9 +414,9 @@ function run() {
   // The level a record shows: the clinic's own when it chose to share it, otherwise the likely level from the person's answers.
   function levelOf(r0) {
     const s = statusOf(r0), r = readAnswers(r0.answers), w = LIKELY_WORDS[r0.likely] || LIKELY_WORDS.null;
-    if (s.shared) return { r, shared: true, value: s.level, of: 4, caption: 'Confirmed', title: levelName(s.level) || `Level ${s.level}`, eyebrow: 'Confirmed by the clinic', text: `${PACKAGES[s.level] ? `${PACKAGES[s.level].name}. ` : ''}The clinic goes through this with you at your consultation.`, note: `Your own answers pointed to: ${w.title.toLowerCase()}.` };
+    if (s.shared) return { r, shared: true, value: s.level, of: 4, caption: 'Confirmed', title: levelName(s.level) || `Level ${s.level}`, text: `Confirmed by the clinic. ${PACKAGES[s.level] ? `${PACKAGES[s.level].name}. ` : ''}The clinic goes through this with you at your consultation.`, note: `Your own answers pointed to: ${w.title.toLowerCase()}.` };
     const likely = Number.isInteger(r0.likely) ? r0.likely : null;
-    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely ? `Likely ${levelName(likely)}` : w.title, eyebrow: 'From your answers', text: w.text, note: LIKELY_NOTE };
+    return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely ? `Likely ${levelName(likely)}` : w.title, text: w.text, note: LIKELY_NOTE };
   }
   const START_SUB = h('start-sub').textContent;
   function paintHome() {
@@ -424,14 +424,14 @@ function run() {
     const mine = unsent(), now = mine || rec, mode = mine ? 'ready' : d.started ? 'going' : rec ? 'sent' : 'start';
     for (const k of ['start', 'going', 'ready']) h(k).hidden = k !== mode;
     // The clinic confirmed a visit booked by phone or on the website: the card says so and asks for the scan, also when an earlier check-in was sent.
-    const conf = confirmed(), cw = conf && statusOf({ booking: conf }), at2 = conf && `Your consultation is ${cw.when} in ${clinicOf(conf.clinic)?.city}.`; if (conf && mode === 'sent') h('start').hidden = false;
-    h('start-eye').textContent = conf ? 'Booking confirmed' : 'Before your visit'; h('start-title').textContent = conf ? 'Please send your scan.' : 'Find your likely LVL level.';
+    const conf = confirmed(), cw = conf && statusOf({ booking: conf }), at2 = conf && `Please send your scan before your consultation on ${cw.when} in ${clinicOf(conf.clinic)?.city}.`; if (conf && mode === 'sent') h('start').hidden = false;
+    h('start-title').textContent = conf ? 'Your booking is confirmed.' : 'Find your likely LVL level.';
     h('start-sub').textContent = conf ? `${at2} It takes a face scan and ten quick questions.` : START_SUB; h('start-go').textContent = conf ? 'Start your scan' : 'Start check-in';
-    h('going-eye').textContent = conf ? 'Booking confirmed' : 'In progress'; h('going-title').textContent = conf ? 'Please finish your scan.' : 'Pick up where you left off.';
-    h('ready-eye').textContent = conf ? 'Booking confirmed' : 'Not sent yet'; h('ready-title').textContent = conf ? 'Please send your scan.' : 'Your likely level is ready.';
+    h('going-title').textContent = conf ? 'Booking confirmed. Please finish your scan.' : 'Pick up where you left off.';
+    h('ready-title').textContent = conf ? 'Your booking is confirmed.' : 'Your likely level is ready.';
     const showSent = !!rec && (mode === 'sent' || statusOf(shown).booked || !!planRec); h('sent').hidden = !showSent; // a new check-in under way does not hide a booking or a plan
     if (mode === 'going') { const p = draftProgress(d, have().length); ring(h('ring'), p, { label: `${Math.round(p * 100)}%` }); }
-    if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = conf ? at2 : b ? 'Send it to the clinic, to go with the consultation you have booked.' : 'Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = conf ? 'Send your scan' : b ? 'Send it to the clinic' : 'Book your consultation'; }
+    if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = conf ? at2 : b ? 'It is not sent yet. Send it to the clinic, to go with the consultation you have booked.' : 'It is not sent yet. Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = conf ? 'Send your scan' : b ? 'Send it to the clinic' : 'Book your consultation'; }
     if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = conf ? 'See your booking' : s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
     // Beside the card on a tablet: the drawing until something is sent, then the steps and the result.
     h('art').hidden = !!now; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
@@ -712,7 +712,7 @@ function run() {
   const s = (k) => $(`[data-s="${k}"]`);
   function paintResult({ quiet = false } = {}) {
     const c = current(); if (!c) return; const mine = c !== rec, l = levelOf(c);
-    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = mine ? (confirmed() ? 'Not sent yet. Your booking is confirmed, so you can send it now.' : 'Not sent yet. It goes with your booking.') : statusLine(shown);
+    s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = mine ? (confirmed() ? 'Not sent yet. Your booking is confirmed, so you can send it now.' : 'Not sent yet. It goes with your booking.') : statusLine(shown);
     s('key').replaceChildren(...l.r.layers.map((x) => { const li = el('li'); li.dataset.layer = x.id; li.append(el('i'), el('span', '', x.name), el('b', '', x.level === null ? noLevel : levelNames[x.level])); return li; }));
     const sig = `${c.id}:${l.shared}:${l.value}:${l.r.code || ''}`; if (quiet && s('rings').dataset.sig === sig) return;
     s('rings').dataset.sig = sig;
@@ -731,7 +731,7 @@ function run() {
   function bookWords() { return booking() ? (unsent() ? 'Send your scan' : 'See your booking') : statusOf(shown).past ? 'Book another visit' : 'Book your consultation'; }
   function paintIdea() {
     const p = ideaNow(), i = (x) => $(`[data-i="${x}"]`); if (!p) return;
-    i('level').textContent = levelName(p.level); i('title').textContent = `Your likely treatment${p.treatments.length > 1 ? 's' : ''}`; i('over').textContent = `${p.over}. The clinic confirms it with you.`;
+    i('title').textContent = `Your likely treatment${p.treatments.length > 1 ? 's' : ''}`; i('over').textContent = `For ${levelName(p.level)}. ${p.over}. The clinic confirms it with you.`;
     const dot = (x) => { const n = el('span', 'pt-step', x.verb); n.dataset.layer = x.id; return n; }, card = (slug) => $(`template[data-product="${slug}"]`).content.cloneNode(true).firstElementChild;
     i('treatments').replaceChildren(...p.treatments.map((x) => {
       const li = card(x.slug), text = li.querySelector('.pt-idea-text'), steps = el('p', 'pt-idea-steps');

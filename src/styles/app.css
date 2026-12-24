@@ -7,7 +7,7 @@
    Every class starts with app-. /app/kit/ shows each one working, and plays each animation.
 
    FRAME     .app-shell > .app-top (components/app/AppBar.astro) + .app-screens > .app-screen (+ .center .wide .cover) > .app-body [+ .app-actions]
-   WORDS     .app-eyebrow  .app-title (+ .xl .s)  .app-sub  .app-fine  .app-link
+   WORDS     .app-title (+ .xl .s)  .app-sub  .app-fine  .app-link
    BUTTONS   .app-btn (+ .soft .ghost .teal .cream .danger .small .block .icon)   .app-pill (+ .demo)
    SURFACES  .app-card (+ .tap .flat)  .app-hero (+ .light)  .app-note (+ .warn .good)  .app-empty  .app-split
    CHOICES   .app-options > .app-option (+ .quiet)   .app-ticks > .app-tick   .app-seg   .app-tabs > .app-tab, .app-tabpanel   .app-grade
@@ -81,7 +81,6 @@
 .app-top .app-top-progress { position: absolute; left: var(--gut); right: var(--gut); bottom: 0; height: 3px; }
 
 /* WORDS */
-.app-eyebrow { font-size: .8rem; font-weight: 640; letter-spacing: .12em; text-transform: uppercase; line-height: 1.3; color: var(--app-gold); }
 .app-title { font-family: var(--serif); font-weight: 400; font-synthesis: none; font-size: clamp(2.15rem, 1.6rem + 2.4vw, 3rem); line-height: 1.04; letter-spacing: -.012em; text-wrap: balance; color: var(--fg); outline: 0; }
 .app-title.xl { font-size: clamp(2.7rem, 1.9rem + 3.6vw, 4.1rem); line-height: 1; } .app-title.s { font-size: clamp(1.6rem, 1.4rem + .9vw, 2rem); line-height: 1.1; }
 .app-title em { font-style: normal; color: var(--gold); }
@@ -231,8 +230,8 @@
 .app-result circle { fill: none; stroke-width: 8; } .app-result .t { stroke: var(--track, var(--app-sunk)); } .app-result .t.none { stroke-dasharray: 1 5; stroke-width: 3; stroke: var(--fg-2); opacity: .5; }
 .app-result .v { stroke: var(--c); stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: calc(100 - var(--p, 0) * 100); transition: stroke-dashoffset 1.3s var(--e-out); transition-delay: calc(var(--i, 0) * 160ms + var(--wait, 0ms)); }
 .app-result .v[data-layer='ligaments'] { --c: var(--app-blue); } .app-result .v[data-layer='volume'] { --c: var(--gold); } .app-result .v[data-layer='lift'] { --c: var(--fg); } .app-result .v[data-layer='ten'] { --c: var(--app-mist); }
-.app-result.four circle { stroke-width: 7; } .app-result.four .app-result-mid small { font-size: .56rem; letter-spacing: .06em; } .app-result.four .app-result-mid b:not(.words) { font-size: clamp(3.4rem, 17vw, 4.4rem); } .app-result.four .app-result-mid b.words { font-size: 1.15rem; }
-.app-result-mid { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; } .app-result-mid small { font-size: .66rem; font-weight: 660; letter-spacing: .1em; text-transform: uppercase; color: var(--app-gold); }
+.app-result.four circle { stroke-width: 7; } .app-result.four .app-result-mid small { font-size: .66rem; } .app-result.four .app-result-mid b:not(.words) { font-size: clamp(3.4rem, 17vw, 4.4rem); } .app-result.four .app-result-mid b.words { font-size: 1.15rem; }
+.app-result-mid { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; } .app-result-mid small { font-size: .78rem; font-weight: 600; color: var(--app-gold); }
 .app-result-mid b { font-family: var(--serif); font-weight: 400; font-size: clamp(4rem, 22vw, 5.4rem); line-height: .86; color: var(--fg); } .app-result-mid b.words { font-size: 1.5rem; line-height: 1.1; max-width: 6em; }
 .app-result-key { display: grid; gap: var(--a2); width: 100%; margin: 0; padding: 0; list-style: none; } .app-result-key li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: .98rem; line-height: 1.3; }
 .app-result-key i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); } .app-result-key b { margin-left: auto; font-weight: 600; color: var(--fg-2); text-align: right; }
@@ -303,7 +302,7 @@ html.app-locked, html.app-locked body { overflow: hidden; }
    .app-cam > .app-cam-top + .app-cam-view + .app-cam-advice + .app-thumbs + .app-cam-bar.  The screen that holds it is .app-screen.cover. */
 .app-cam { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; gap: var(--a3); padding: calc(var(--safe-t) + 8px) max(16px, env(safe-area-inset-right, 0px)) max(16px, calc(var(--safe-b) + 8px)) max(16px, env(safe-area-inset-left, 0px)); background: #0d0805; color: #f9f2e9; --fg: #f9f2e9; --fg-2: #cbb59b; --line: rgb(249 242 233 / .2); --blue: #dbbf9d; --app-sunk: rgb(249 242 233 / .12); }
 .app-cam-top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; width: 100%; max-width: 640px; min-height: 48px; }
-.app-cam-step { grid-column: 2; text-align: center; font-family: var(--serif); font-size: 1.3rem; line-height: 1.1; letter-spacing: .01em; } .app-cam-step span { display: block; margin-top: 3px; font-family: 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2); }
+.app-cam-step { grid-column: 2; text-align: center; font-family: var(--serif); font-size: 1.3rem; line-height: 1.1; letter-spacing: .01em; } .app-cam-step span { display: block; margin-top: 3px; font-family: 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif; font-size: .85rem; font-weight: 560; color: var(--fg-2); }
 .app-cam-btn { --rad: 50%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgb(249 242 233 / .12); color: #f9f2e9; cursor: pointer; transition: transform var(--d-3) var(--e-spring); -webkit-tap-highlight-color: transparent; } .app-cam-btn:active { transform: scale(.9); transition-duration: 80ms; } .app-cam-btn svg { width: 20px; height: 20px; }
 .app-cam-view { position: relative; isolation: isolate; overflow: hidden; height: 100%; max-width: 100%; aspect-ratio: 3 / 4; border-radius: 24px; background: #1a110a; }
 .app-cam-view :is(video, img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .app-cam-view.mirror :is(video, canvas) { transform: scaleX(-1); } .app-cam-view canvas { pointer-events: none; }
@@ -425,7 +424,7 @@ html[data-app] :is(button, .app-btn, .app-top, .app-actions, .app-option, .app-t
 .cl-days span, .cl-times span { position: relative; isolation: isolate; display: grid; place-items: center; align-content: center; min-height: 48px; border-radius: 14px; background: var(--app-card); box-shadow: var(--sh-1); font-size: 1rem; font-weight: 600; line-height: 1.1; transition: transform var(--d-3) var(--e-spring); }
 /* The chosen look is a layer that fades in, so nothing but transform and opacity moves. */
 .cl-days span::before, .cl-times span::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--fg); opacity: 0; transition: opacity var(--d-2); }
-.cl-days small { font-size: .6rem; font-weight: 680; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2); }
+.cl-days small { font-size: .7rem; font-weight: 600; color: var(--fg-2); }
 .cl-days label:active span, .cl-times label:active span { transform: scale(.9); transition-duration: 80ms; }
 .cl-days input:disabled + span { background: none; box-shadow: none; font-weight: 500; color: var(--fg-2); opacity: .42; transform: none; } /* a closed day: the number alone, faint */
 .cl-days input:checked + span, .cl-times input:checked + span { color: var(--app-cream); box-shadow: var(--sh-2); } .cl-days input:checked + span small { color: inherit; }

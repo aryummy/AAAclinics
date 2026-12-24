@@ -21,16 +21,14 @@ const intro = [
     <div class="app-screens"><section class="app-screen wide"><div class="app-body">
 
       <header class="app-stack app-stagger">
-        <p class="app-eyebrow">LVL app</p>
         <h1 class="app-title xl" tabindex="-1">Every part, <em>working.</em></h1>
         <p class="app-sub">One idea per screen. One headline, one short line, one main action.</p>
       </header>
 
       <div class="kit-grid">
 
-        <section class="kit-sec"><h2 class="kit-h">Words <code>.app-eyebrow .app-title (.xl .s) .app-sub .app-fine .app-link</code></h2>
+        <section class="kit-sec"><h2 class="kit-h">Words <code>.app-title (.xl .s) .app-sub .app-fine .app-link</code></h2>
           <div class="app-stack">
-            <p class="app-eyebrow">Before your visit</p>
             <h3 class="app-title">Send the clinic a first look.</h3>
             <p class="app-sub">A face scan, then quick questions.</p>
             <p class="app-fine">This is a guide for your visit. It is not a diagnosis.</p>
@@ -58,11 +56,11 @@ const intro = [
         <section class="kit-sec wide"><h2 class="kit-h">Screens <code>go(from, to, dir)</code> <code>.app-screens &gt; .app-screen &gt; .app-body + .app-actions</code></h2>
           <div class="kit-phone">
             <div class="app-screens" id="kit-screens">
-              <section class="app-screen center" data-n="0"><div class="app-body app-stagger"><p class="app-eyebrow">Step 1</p><h3 class="app-title">One idea per screen.</h3><p class="app-sub">The screen slides in. Its parts follow, one after another.</p></div>
+              <section class="app-screen center" data-n="0"><div class="app-body app-stagger"><h3 class="app-title">One idea per screen.</h3><p class="app-sub">The screen slides in. Its parts follow, one after another.</p></div>
                 <div class="app-actions"><button class="app-btn" type="button" data-go="1">Next</button></div></section>
-              <section class="app-screen center" data-n="1" hidden><div class="app-body app-stagger"><p class="app-eyebrow">Step 2</p><h3 class="app-title">Back knows the way.</h3><p class="app-sub">Going back, the screen comes from the left.</p></div>
+              <section class="app-screen center" data-n="1" hidden><div class="app-body app-stagger"><h3 class="app-title">Back knows the way.</h3><p class="app-sub">Going back, the screen comes from the left.</p></div>
                 <div class="app-actions"><button class="app-btn soft fit" type="button" data-go="0" data-dir="back">Back</button><button class="app-btn" type="button" data-go="2">Next</button></div></section>
-              <section class="app-screen center" data-n="2" hidden><div class="app-body app-stagger"><p class="app-eyebrow">Step 3</p><h3 class="app-title">Some screens rise.</h3><p class="app-sub">The account screen comes up from below (dir 'up').</p></div>
+              <section class="app-screen center" data-n="2" hidden><div class="app-body app-stagger"><h3 class="app-title">Some screens rise.</h3><p class="app-sub">The account screen comes up from below (dir 'up').</p></div>
                 <div class="app-actions"><button class="app-btn soft fit" type="button" data-go="1" data-dir="back">Back</button><button class="app-btn" type="button" data-go="0" data-dir="up">Start again</button></div></section>
             </div>
           </div>
@@ -71,18 +69,16 @@ const intro = [
 
         <section class="kit-sec"><h2 class="kit-h">Hero card <code>.app-hero (.light) .app-hero-title</code></h2>
           <div class="app-hero app-stagger">
-            <p class="app-eyebrow">Your check-in</p>
             <h3 class="app-hero-title">Ready when you are.</h3>
             <p class="app-sub">It takes about five minutes.</p>
             <button class="app-btn" type="button">Start check-in</button>
           </div>
           <div class="app-hero">
-            <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow">In progress</p><h3 class="app-hero-title">Pick up where you left off.</h3></div>
+            <div class="app-row between"><div class="app-stack tight"><h3 class="app-hero-title">Pick up where you left off.</h3></div>
               <div class="app-ring" data-ring="0.6" style="color: #dbbf9d"><span></span></div></div>
             <button class="app-btn" type="button">Continue</button>
           </div>
           <div class="app-hero light">
-            <p class="app-eyebrow">Sent</p>
             <h3 class="app-hero-title">The clinic has it.</h3>
             <ol class="app-timeline" data-replay-self>
               <li data-state="done"><strong>Received</strong><small>Today, 2:14 pm</small></li>

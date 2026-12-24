@@ -49,8 +49,8 @@ html[data-lvl] .cl .app-tabs { position: sticky; top: calc(var(--safe-t) + var(-
 
 /* Answers */
 .cl .cl-likely { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a5); align-items: center; padding: var(--a6) var(--a5); }
-.cl .cl-likely .app-result { width: min(100%, 232px); } .cl .cl-likely .app-result-mid small { font-size: .6rem; letter-spacing: .1em; } .cl .cl-likely .app-result-mid b { font-size: 4.2rem; } .cl .cl-likely .app-result-mid b.words { font-size: 1.25rem; }
-.cl .cl-concern { margin: 0; } .cl .cl-concern .app-eyebrow { color: #6f5030; } /* on the sunk card the usual gold falls under 4.5:1 */ .cl .cl-concern blockquote { margin: 0; font-family: var(--serif); font-size: 1.45rem; line-height: 1.25; letter-spacing: -.005em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.cl .cl-likely .app-result { width: min(100%, 232px); } .cl .cl-likely .app-result-mid small { font-size: .7rem; } .cl .cl-likely .app-result-mid b { font-size: 4.2rem; } .cl .cl-likely .app-result-mid b.words { font-size: 1.25rem; }
+.cl .cl-concern { margin: 0; } .cl .cl-concern figcaption { margin-top: var(--a2); } .cl .cl-concern blockquote { margin: 0; font-family: var(--serif); font-size: 1.45rem; line-height: 1.25; letter-spacing: -.005em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .cl .cl-concern blockquote.none { font-family: inherit; font-size: 1rem; letter-spacing: 0; color: var(--fg-2); }
 .cl .cl-checks { display: grid; gap: var(--a4); grid-template-columns: minmax(0, 1fr); }
 .cl .cl-checks h3 { display: flex; align-items: center; gap: 8px; margin-bottom: var(--a2); font-family: inherit; font-size: .95rem; font-weight: 640; letter-spacing: 0; line-height: 1.3; }

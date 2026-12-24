@@ -56,7 +56,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
           <div class="app-pager" id="pt-pager" aria-label="The three layers. Swipe, or use the arrow keys.">
             {layers.map((l, i) => <div class="app-page">
               <IntroArt layer={l.id} first={i === 0} />
-              <div class="pt-intro-words"><p class="app-eyebrow">{l.verb}</p><h2 class="app-title">{l.name}</h2><p class="app-sub">{l.lead}</p></div>
+              <div class="pt-intro-words"><h2 class="app-title">{l.name}</h2><p class="app-sub">{l.lead}</p></div>
             </div>)}
           </div>
           <div class="app-dots" id="pt-dots"></div>
@@ -169,23 +169,20 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
               <div class="pt-hero-art app-draw" aria-hidden="true"><svg viewBox="0 0 100 100">
                 <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
               </svg></div>
-              <p class="app-eyebrow" data-h="start-eye">Before your visit</p>
               <h2 class="app-hero-title" data-h="start-title">Find your likely LVL level.</h2>
               <p class="app-sub" data-h="start-sub">A face scan from six angles, then ten quick questions. Book your consultation and the clinic gets it all.</p>
               <div class="app-row"><button class="app-btn fit" type="button" data-act="start" data-h="start-go">Start check-in</button></div>
             </div>
             <div class="app-hero" data-h="going" hidden>
-              <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow" data-h="going-eye">In progress</p><h2 class="app-hero-title" data-h="going-title">Pick up where you left off.</h2></div><div class="app-ring l" data-h="ring"></div></div>
+              <div class="app-row between"><div class="app-stack tight"><h2 class="app-hero-title" data-h="going-title">Pick up where you left off.</h2></div><div class="app-ring l" data-h="ring"></div></div>
               <div class="app-row"><button class="app-btn fit" type="button" data-act="continue">Continue</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
             </div>
             <div class="app-hero" data-h="ready" hidden>
-              <p class="app-eyebrow" data-h="ready-eye">Not sent yet</p>
               <h2 class="app-hero-title" data-h="ready-title">Your likely level is ready.</h2>
               <p class="app-sub" data-h="ready-sub"></p>
               <div class="app-row flow"><button class="app-btn fit" type="button" data-nav="book" data-h="ready-book">Book your consultation</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
             </div>
             <div class="app-hero light" data-h="sent" hidden>
-              <p class="app-eyebrow">With the clinic</p>
               <h2 class="app-hero-title" data-h="sent-title">The clinic has it.</h2>
               <p class="app-sub pt-wide-only" data-h="sent-sub"></p>
               <ol class="app-timeline pt-narrow-only" data-h="timeline"></ol>
@@ -301,7 +298,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
         <div class="app-body"><div class="app-split even">
           <div class="pt-reveal"><div class="app-result" data-s="rings"></div><ul class="app-result-key pt-key" data-s="key"></ul></div>
           <div class="app-stack pt-words" data-s="words">
-            <header class="app-stack tight"><p class="app-eyebrow" data-s="eyebrow">From your answers</p><h1 class="app-title" id="pt-h-result" tabindex="-1" data-s="title"></h1><p class="app-sub" data-s="text"></p></header>
+            <header class="app-stack tight"><h1 class="app-title" id="pt-h-result" tabindex="-1" data-s="title"></h1><p class="app-sub" data-s="text"></p></header>
             <p class="app-fine" data-s="note">{LIKELY_NOTE}</p>
             <p class="pt-status" data-s="status" aria-live="polite"></p>
           </div>
@@ -312,7 +309,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
       <!-- 6b. The likely plan: the treatments they would likely get, named large and once each, then the steps behind them, folded away. An idea from the answers (data/plan-idea.js), never a prescription. -->
       <section class="app-screen wide center" data-screen="idea" data-title="Likely plan" aria-labelledby="pt-h-idea" hidden>
         <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger pt-idea-head"><p class="app-eyebrow" data-i="level"></p><h1 class="app-title" id="pt-h-idea" tabindex="-1" data-i="title"></h1><p class="app-sub" data-i="over"></p></header>
+          <header class="app-stack tight app-stagger pt-idea-head"><h1 class="app-title" id="pt-h-idea" tabindex="-1" data-i="title"></h1><p class="app-sub" data-i="over"></p></header>
           <div class="app-stack app-stagger">
             <ul class="pt-idea" data-i="treatments"></ul>
             {PLAN_SLUGS.map((slug) => { const t = treatments.find((x) => x.slug === slug), { cut } = products[slug]; return <template data-product={slug}><li class="app-card" data-name={t.name}><span class:list={['pt-pack', { cut }]} style={FRAME[slug]}><img src={`/img/products/${slug}.webp`} alt="" width={cut?.[0] || 1200} height={cut?.[1] || 1200} /></span><div class="pt-idea-text"><h2>{t.name}</h2></div></li></template>; })}
@@ -331,7 +328,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
         <div class="app-body"><div class="app-split">
           <header class="app-stack app-stagger">
             <div class="app-stack tight"><h1 class="app-title" id="pt-h-book" tabindex="-1" data-k="h">Book your consultation.</h1><p class="app-sub" data-k="sub"></p></div>
-            <div class="app-hero light" data-k="done" hidden><p class="app-eyebrow">Booked</p><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine" data-k="with"></p></div>
+            <div class="app-hero light" data-k="done" hidden><h2 class="app-hero-title" data-k="when"></h2><p class="app-sub" data-k="where"></p><p class="app-fine" data-k="with"></p></div>
           </header>
           <form class="app-stack app-stagger pt-book" data-k="form" novalidate>
             <div class="app-stack" data-k="start">
