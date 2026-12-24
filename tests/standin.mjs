@@ -14,6 +14,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { clinicNow } from '../src/scripts/app/patient-flow.js';
 const CODES = process.env.CODES === '1', PHONE = process.env.PHONE === '1', sent = new Map(); // to -> the latest code
 const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(), devices = new Map(), notices = []; let down = false, pushSays = '', hlSays = '';
+const waiting = new Map(); // confirmed_visits: patient id -> row
 const hl = fakeHighLevel(), held = new Map(); // a made-up HighLevel account; /test/highlevel {answer} makes the calendar function say something else, {close: 'YYYY-MM-DDTHH:MM', clinic} takes a time there
 // The packages are made up here: the real ones, with the clinic's prices, are only in the database.
 const PACKAGES = [1, 2, 3, 4].map((level) => ({ level, pkg: ['', 'Essence', 'Signature', 'Couture', 'Bespoke'][level], name: 'Test package', sessions: 'Over a few months', price: level < 4 ? `$${level},000` : '', value: level < 4 ? `$${level + 1},000` : '', includes: level < 4 ? ['Test item one', 'Test item two'] : [] }));
@@ -110,9 +111,10 @@ createServer(async (req, res) => {
   const out = (rows) => (one ? (rows.length ? send(200, rows[0]) : send(406, { code: 'PGRST116', message: 'no rows', details: 'The result contains 0 rows' })) : send(200, rows));
   if (p === '/rest/v1/profiles') { const u = users.get(eq('id')); if (req.method === 'PATCH') { if (u !== me) return out([]); Object.assign(me.profile, { name: j.name, phone: j.phone, clinic: j.clinic, updated_at: now() }); } return out(u && (u === me || isStaff) ? [u.profile] : []); }
   if (p === '/rest/v1/staff') return out(onList && eq('user_id') === uid ? [{ user_id: uid }] : []);
+  if (p === '/rest/v1/confirmed_visits') return out([...waiting.values()].filter((v) => (v.patient_id === uid || isStaff) && (!q.has('patient_id') || v.patient_id === eq('patient_id'))).map((v) => ({ ...v, profiles: users.get(v.patient_id)?.profile })));
   if (p === '/rest/v1/plan_packages') return out(isStaff ? PACKAGES : []);
   if (p === '/rest/v1/checkins') {
-    if (req.method === 'POST') { if (checkins.has(j.id)) return send(409, { code: '23505', message: 'duplicate key' }); const t = now(), c = { ...j, patient_id: uid, created_at: t, updated_at: t, reviewed_at: null, shared_level: null, shared_plan: null, booking_clinic: null, booking_date: null, booking_time: null, booking_by: null }; checkins.set(c.id, c); return out([rowOf(c)]); }
+    if (req.method === 'POST') { if (checkins.has(j.id)) return send(409, { code: '23505', message: 'duplicate key' }); const t = now(), c = { ...j, patient_id: uid, created_at: t, updated_at: t, reviewed_at: null, shared_level: null, shared_plan: null, booking_clinic: null, booking_date: null, booking_time: null, booking_by: null }, v = waiting.get(uid); if (v && v.day >= clinicNow(v.clinic).slice(0, 10) && ![...checkins.values()].some((x) => x.booking_clinic === v.clinic && x.booking_date === v.day && x.booking_time === v.at)) { Object.assign(c, { booking_clinic: v.clinic, booking_date: v.day, booking_time: v.at, booking_by: 'clinic' }); waiting.delete(uid); held.set(c.id, { event_id: null, clinic: v.clinic, day: v.day, at: v.at, online: v.deposit }); } checkins.set(c.id, c); return out([rowOf(c)]); }
     if (req.method === 'DELETE') { if (isStaff) checkins.delete(eq('id')); return send(204); }
     return out([...checkins.values()].filter((c) => (c.patient_id === uid || isStaff) && (!q.has('id') || c.id === eq('id')) && (!q.has('patient_id') || c.patient_id === eq('patient_id'))).reverse().map((c) => rowOf(c, /profiles/.test(q.get('select')))));
   }
@@ -125,6 +127,7 @@ createServer(async (req, res) => {
   }
   // The real one asks Apple (supabase/functions/notify-visit). Here it only notes who would have been told; /test/push {answer} makes it say something else.
   if (p === '/functions/v1/notify-visit') {
+    if (!j.id && j.patient && isStaff) { const v = waiting.get(j.patient), to = [...devices].filter(([, d]) => d.user === j.patient).map(([token]) => token); if (to.length) notices.push({ patient: j.patient, to, what: j.what, text: words(j.what, v ? { booking_clinic: v.clinic, booking_date: v.day, booking_time: v.at } : {}) }); return send(200, to.length ? { sent: true } : { sent: false, reason: pushSays || 'no-device' }); }
     const c = checkins.get(j.id); if (!isStaff || !c) return send(403, { sent: false, reason: 'not-staff' });
     if (pushSays) return send(200, { sent: false, reason: pushSays });
     const to = [...devices].filter(([, d]) => d.user === c.patient_id).map(([token]) => token); if (to.length) notices.push({ id: j.id, to, booked: !!c.booking_date, what: j.what, text: words(j.what, c) });
@@ -148,6 +151,14 @@ createServer(async (req, res) => {
     if (fn === 'delete_my_account') { for (const [id, x] of checkins) if (x.patient_id === uid) checkins.delete(id); if ([...files.keys()].some((k) => k.startsWith(`${uid}/`))) return send(400, { code: 'P0003', message: 'photos first' }); users.delete(uid); staff.delete(uid); return send(204); }
     if (fn === 'save_my_device') { if (!me || !/^[0-9a-f]{32,400}$/.test(j.p_token || '')) return send(400, { code: '23514', message: 'bad device' }); devices.set(j.p_token, { user: uid, app: j.p_app, sandbox: j.p_sandbox }); return send(204); }
     if (fn === 'forget_my_device') { if (devices.get(j.p_token)?.user === uid) devices.delete(j.p_token); return send(204); }
+    if (fn === 'find_patients') { if (!isStaff) return send(403, { code: '42501', message: 'not allowed' }); const s = String(j.p_q || '').trim().toLowerCase(), n = s.replace(/\D/g, ''); return send(200, s.length < 2 ? [] : [...users.values()].filter((u) => !staff.has(u.id)).map((u) => u.profile).filter((x) => x.name.toLowerCase().includes(s) || x.email.toLowerCase().includes(s) || (n.length >= 4 && !/[a-z]/.test(s) && x.phone.replace(/\D/g, '').includes(n))).slice(0, 8).map(({ id, name, email, phone }) => ({ id, name, email, phone }))); }
+    if (fn === 'confirm_visit') {
+      if (!isStaff) return send(403, { code: '42501', message: 'not allowed' }); if (!j.p_date) { waiting.delete(j.p_patient); return send(204); }
+      if (j.p_date < clinicNow(j.p_clinic).slice(0, 10)) return send(400, { code: 'LV001', message: 'that time cannot be booked' });
+      if ([...checkins.values()].some((x) => x.patient_id === j.p_patient && x.booking_date >= clinicNow(x.booking_clinic).slice(0, 10))) return send(400, { code: 'LV003', message: 'this patient already has a visit' });
+      if ([...checkins.values()].some((x) => x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time) || [...waiting.values()].some((v) => v.patient_id !== j.p_patient && v.clinic === j.p_clinic && v.day === j.p_date && v.at === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });
+      waiting.set(j.p_patient, { patient_id: j.p_patient, clinic: j.p_clinic, day: j.p_date, at: j.p_time, deposit: !!j.p_deposit, updated_at: now() }); return send(204);
+    }
     if (!isStaff || !c) return send(403, { code: '42501', message: 'row-level security' });
     if (fn === 'save_review') { reviews.set(c.id, { checkin_id: c.id, grades: j.p_grades, flags: j.p_flags, level: j.p_level, notes: j.p_notes, assessed_by: j.p_by, share: j.p_share, plan: j.p_plan || {} }); Object.assign(c, { reviewed_at: now(), shared_level: j.p_share ? j.p_level : null, shared_plan: j.p_share ? j.p_doc : null }); }
     else if (j.p_date && [...checkins.values()].some((x) => x.id !== c.id && x.booking_clinic === j.p_clinic && x.booking_date === j.p_date && x.booking_time === j.p_time)) return send(400, { code: 'LV002', message: 'that time was just taken' });

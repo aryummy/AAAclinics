@@ -60,7 +60,9 @@ export function toRecord(row) {
     plan: row.shared_plan && typeof row.shared_plan === 'object' ? row.shared_plan : null, // the plan document, when the clinic has shared it
   };
 }
-const heldOf = (h) => (h?.day ? { clinic: h.clinic, date: h.day, time: h.at, known: !!h.event_id || h.online === true, online: h.online === true } : null);
+const heldOf = (h) => (h?.day ? { clinic: h.clinic, date: h.day, time: h.at, online: h.online === true } : null);
+// A visit staff confirmed for someone whose scan has not arrived yet (confirmed_visits).
+export const toVisit = (v) => (v?.day ? { clinic: v.clinic, date: v.day, time: v.at, deposit: v.deposit === true, updated: v.updated_at } : null);
 export const photoPath = (patientId, id, view) => `${patientId}/${id}/${view}.jpg`;
 
 // WATCHING FOR CHANGES. Every few seconds while the page is being looked at, and at once when it comes back, asks for the ids and times of change

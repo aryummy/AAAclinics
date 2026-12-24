@@ -169,18 +169,18 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
               <div class="pt-hero-art app-draw" aria-hidden="true"><svg viewBox="0 0 100 100">
                 <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
               </svg></div>
-              <p class="app-eyebrow">Before your visit</p>
-              <h2 class="app-hero-title">Find your likely LVL level.</h2>
-              <p class="app-sub">A face scan from six angles, then ten quick questions. Book your consultation and the clinic gets it all.</p>
-              <div class="app-row"><button class="app-btn fit" type="button" data-act="start">Start check-in</button></div>
+              <p class="app-eyebrow" data-h="start-eye">Before your visit</p>
+              <h2 class="app-hero-title" data-h="start-title">Find your likely LVL level.</h2>
+              <p class="app-sub" data-h="start-sub">A face scan from six angles, then ten quick questions. Book your consultation and the clinic gets it all.</p>
+              <div class="app-row"><button class="app-btn fit" type="button" data-act="start" data-h="start-go">Start check-in</button></div>
             </div>
             <div class="app-hero" data-h="going" hidden>
-              <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow">In progress</p><h2 class="app-hero-title">Pick up where you left off.</h2></div><div class="app-ring l" data-h="ring"></div></div>
+              <div class="app-row between"><div class="app-stack tight"><p class="app-eyebrow" data-h="going-eye">In progress</p><h2 class="app-hero-title" data-h="going-title">Pick up where you left off.</h2></div><div class="app-ring l" data-h="ring"></div></div>
               <div class="app-row"><button class="app-btn fit" type="button" data-act="continue">Continue</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
             </div>
             <div class="app-hero" data-h="ready" hidden>
-              <p class="app-eyebrow">Not sent yet</p>
-              <h2 class="app-hero-title">Your likely level is ready.</h2>
+              <p class="app-eyebrow" data-h="ready-eye">Not sent yet</p>
+              <h2 class="app-hero-title" data-h="ready-title">Your likely level is ready.</h2>
               <p class="app-sub" data-h="ready-sub"></p>
               <div class="app-row flow"><button class="app-btn fit" type="button" data-nav="book" data-h="ready-book">Book your consultation</button><button class="app-btn ghost fit" type="button" data-act="restart">Start over</button></div>
             </div>
@@ -339,7 +339,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
               <div class="app-card pt-dep"><p class="pt-dep-sum"><b>{`$${deposit}`}</b><span>deposit</span></p>
                 <p>Comes off your treatment if you book one at the consultation.</p>
                 <p class="app-fine">If you do not, it is not refunded, unless the clinic cancels. <a class="app-link" href={REFUNDS_URL} target="_blank" rel="noopener">Refund policy</a></p></div>
-              <div><p class="pt-next" role="status" data-k="pick"></p><button class="app-link" type="button" data-act="book-had" data-k="had">I have already booked</button></div>
+              <div><p class="pt-next" role="status" data-k="pick"></p></div>
             </div>
             <div class="app-stack" data-k="chooser" hidden>
               <div class="app-stack tight"><div class="cl-week" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <span>{d}</span>)}</div><div class="cl-days" role="radiogroup" aria-label="Day" data-k="days"></div></div>
@@ -349,6 +349,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
             <div class="app-stack" data-k="sending" hidden>
               <div class="app-field area"><textarea id="pt-concern" name="concern" placeholder=" " maxlength={LIMITS.concern} rows="2"></textarea><label for="pt-concern">A note for the clinic (optional)</label></div>
               <p class="app-fine">Your photos, answers and likely level go to the clinic once you have booked. <button class="app-link" type="button" data-nav="review">See what is sent</button></p>
+              <p class="app-fine">Booked by phone or on our website? Once the clinic confirms it, this app asks you to send your scan.</p>
             </div>
             <p class="app-field-msg" role="alert" data-k="err"></p>
           </form>

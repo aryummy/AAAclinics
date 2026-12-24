@@ -37,6 +37,10 @@ await t('it says booked, changed to a time, or cancelled by the clinic', () => {
   assert.equal(words('cancelled', none), 'Your appointment was cancelled by the clinic. Open the app to book a new time.');
   assert.match(when({ ...visit, booking_time: '00:05' }), /12:05 a\.m\./); assert.match(when({ ...visit, booking_time: '17:00' }), /5:00 p\.m\./);
 });
+await t('a booking confirmed before the scan asks for the scan, and one taken back says cancelled', () => {
+  const w = words('confirmed', visit); assert.equal(w, 'Your booking for Thursday, December 24 at 10:00 a.m. in Toronto is confirmed. Please send your scan.');
+  assert.ok(!/level|LVL|face|filler|botox|Akef|consult/i.test(w)); assert.match(words('cancelled', {}), /cancelled by the clinic/); assert.match(words('confirmed', {}), /cancelled by the clinic/);
+});
 await t('the database wins over what the page said, and an unread booking names no time', () => {
   assert.match(words('cancelled', visit), /booked for Thursday/); assert.match(words('changed', none), /cancelled by the clinic/);
   for (const w of [undefined, 'junk', '<b>']) assert.equal(words(w, visit), words('booked', visit), 'an older staff page sends no word');

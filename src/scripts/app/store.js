@@ -4,7 +4,7 @@
 // When something cannot be done the promise rejects with an Error whose `code` is 'storage' and whose message can be shown.
 import { checkAccount, checkPassword, emailKey, looksLikePhone, phoneKey } from '../../data/app.js';
 import { LIVE } from '../../data/live.js';
-import { FAILED_MESSAGE, ask, connect, fail, photoPath, safeStorage, toRecord, viewIds, watcher } from './live.js';
+import { FAILED_MESSAGE, ask, connect, fail, photoPath, safeStorage, toRecord, toVisit, viewIds, watcher } from './live.js';
 
 export const STORAGE_MESSAGE = FAILED_MESSAGE;
 const DRAFT = 'aaa-lvl-draft', PAID = 'aaa-lvl-paid', ME = 'aaa-lvl-me', KNOWN = 'aaa-lvl-known', COLUMNS = 'id, patient_id, created_at, updated_at, clinic, concern, answers, likely, code, safety, photos, reviewed_at, shared_level, shared_plan, booking_clinic, booking_date, booking_time, booking_by, status';
@@ -25,12 +25,20 @@ const emit = (change) => { for (const fn of [...listeners]) try { fn(change); } 
 // fn({ type: 'put' | 'remove', id }) when a check-in of this person changed (the clinic reviewed or booked it), and
 // fn({ type: 'account', action: 'signup' | 'signin' | 'signout' | 'update' | 'delete', id }). Returns a function that stops listening.
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-const watch = watcher(async () => { const id = session(); return id ? ask(db().from('checkins').select('id, updated_at').eq('patient_id', id)) : null; }, emit);
+// The visit the clinic confirmed for this person before their scan was sent (booked by phone or on the website), or null. mine() reads it with the check-ins.
+let visit = null;
+export const confirmed = () => visit;
+const askVisit = (id) => ask(db().from('confirmed_visits').select('clinic, day, at, deposit, updated_at').eq('patient_id', id).maybeSingle()).then(toVisit);
+const watched = (v) => (v ? [{ id: 'visit', updated_at: v.updated, updated: v.updated }] : []); // watched like a check-in, so a confirmed visit shows by itself
+const watch = watcher(async () => {
+  const id = session(); if (!id) return null;
+  const [rows, v] = await Promise.all([ask(db().from('checkins').select('id, updated_at').eq('patient_id', id)), askVisit(id)]); return [...rows, ...watched(v)];
+}, emit);
 
 export async function ready() { db(); return true; }
 
 // WHO IS SIGNED IN. The copy of their details is only for showing; what they may do is decided online.
-function setMe(acc) { if (acc) { keep.setItem(ME, JSON.stringify(acc)); keep.setItem(KNOWN, '1'); } else { keep.removeItem(ME); watch.stop(); } }
+function setMe(acc) { if (acc) { keep.setItem(ME, JSON.stringify(acc)); keep.setItem(KNOWN, '1'); } else { keep.removeItem(ME); visit = null; watch.stop(); } }
 function me() { try { const v = JSON.parse(keep.getItem(ME)); return typeof v?.id === 'string' ? v : null; } catch { return null; } }
 export const session = () => me()?.id ?? null;
 const toAccount = (p) => ({ id: p.id, name: p.name, email: p.email, phone: p.phone, clinic: p.clinic, created: p.created_at, consent: p.consent_at });
@@ -271,8 +279,8 @@ export async function deleteAccount() {
 // THE PERSON'S OWN CHECK-INS, newest first ([] when nobody is signed in).
 export async function mine() {
   const id = session(); if (!id) return [];
-  const rows = ((await ask(db().from('checkins').select(COLUMNS).eq('patient_id', id).order('created_at', { ascending: false }).limit(100))) || []).map(toRecord);
-  watch.seen(rows); return rows;
+  const [got, v] = await Promise.all([ask(db().from('checkins').select(COLUMNS).eq('patient_id', id).order('created_at', { ascending: false }).limit(100)), askVisit(id).catch(() => visit)]), rows = (got || []).map(toRecord);
+  visit = v; watch.seen([...rows, ...watched(v)]); return rows;
 }
 // SENDS A CHECK-IN (makeRecord in data/app.js): the photos first, then the answers, so the clinic never sees one without the other.
 // Sending the same one again, after the connection dropped half way, is safe. Resolves to the check-in as the clinic has it.
@@ -293,7 +301,8 @@ export async function put(record) {
     const { id, clinic, concern, answers, likely, code, safety, photos } = record;
     try { rec = toRecord(await ask(db().from('checkins').insert({ id, clinic, concern, answers, likely, code, safety, photos }).select(COLUMNS).single())); } catch (e) { rec = await sent().catch(() => null); if (!rec) throw e; } // it may have arrived and only the answer was lost
   }
-  tried.delete(rec.id); watch.one(rec); await wipeLocal((id) => id === rec.id).catch(() => {});
+  tried.delete(rec.id); watch.one(rec); if (visit && rec.booking) { visit = null; watch.gone('visit'); } // the database moved the confirmed visit onto it
+  await wipeLocal((id) => id === rec.id).catch(() => {});
   return rec;
 }
 

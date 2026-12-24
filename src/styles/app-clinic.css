@@ -17,6 +17,8 @@ html[data-lvl] .cl { --cl-top: calc(var(--safe-t) + var(--bar) + 12px); --cl-cut
 .cl .cl-pick { --rad: 999px; position: relative; display: block; }
 .cl .cl-pick select { min-height: 48px; max-width: 100%; padding: 10px 40px 11px 18px; font: inherit; font-size: 1rem; font-weight: 560; color: var(--fg); border: 0; border-radius: 999px; background: var(--app-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23665343' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2l4 4 4-4'/%3E%3C/svg%3E") right 15px center / 14px no-repeat; box-shadow: var(--sh-1); cursor: pointer; -webkit-appearance: none; appearance: none; }
 .cl .cl-pick select:focus-visible { outline: 0; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--blue), var(--sh-1); }
+.cl .cl-confirm { align-self: flex-start; margin-top: calc(var(--a3) * -1); } .cl .cl-waiting { margin: 0; padding: 0; list-style: none; } .cl .cl-waiting li + li { box-shadow: inset 0 1px 0 rgb(44 26 13 / .08); }
+.cl .cl-wait { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .cl .cl-wait small { font-size: .9rem; font-weight: 400; color: var(--fg-2); }
 .cl .cl-cards { display: grid; gap: var(--a3); margin: 0; padding: 0; list-style: none; }
 .cl .cl-card { padding: 14px 16px; text-decoration: none; color: inherit; }
 .cl .cl-card[aria-current='true'] { background: #fff; box-shadow: inset 0 0 0 2px var(--fg), var(--sh-2); }

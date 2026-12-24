@@ -148,6 +148,9 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
               <h1 class="app-title" id="cl-h-inbox" tabindex="-1">Inbox</h1>
               <p class="app-sub" data-i="line" aria-live="polite"></p>
             </header>
+            <!-- Visits booked by phone or on the website: staff confirm them here, then the patient's app asks for the scan. -->
+            <button class="app-btn soft small cl-confirm" type="button" data-cv="open">Confirm a booking</button>
+            <div class="app-stack tight" data-cv="waiting" hidden><h2 class="cl-legend">Waiting for a scan</h2><ul class="app-list cl-waiting" data-cv="rows"></ul></div>
             <div class="cl-tools" data-i="tools">
               <label class="app-search"><span class="sr">Search by name</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.6" /><path d="M13.4 13.4L17 17" /></svg>
                 <input id="cl-q" type="search" placeholder="Search by name" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label>
@@ -342,7 +345,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                 </div>
               </div>
 
-              <!-- Book: clinic, a day in the next 30 (closed days cannot be chosen), a time -->
+              <!-- Book: clinic, a day in the next 30 (closed days cannot be chosen), a time. For a visit booked by phone or on the website, any time (already in clinic.js) -->
               <div class="app-tabpanel" role="tabpanel" id="cl-p-book" aria-labelledby="cl-t-book" tabindex="0" hidden>
                 <p class="app-note" data-b="other" role="status" hidden></p>
                 <p class="app-note" data-b="told" role="status" hidden></p>
@@ -369,6 +372,8 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
                     <div class="cl-times" data-b="times"></div>
                     <p class="app-fine" data-b="pick">Choose a day to see its times.</p>
                   </fieldset>
+                  <div class="app-stack tight"><button class="app-link" type="button" data-b="had">Already booked by phone or on the website?</button>
+                    <p class="app-note" data-b="had-note" role="status" hidden>{`Confirm the time with the patient first. If they booked online, HighLevel shows their $${deposit} deposit: take it off their treatment.`}</p></div>
                   <p class="app-field-msg cl-err" role="alert" data-b="err"></p>
                   <div class="app-row flow"><button class="app-btn" type="submit">Book consultation</button><button class="app-btn ghost" type="button" data-b="keep" hidden>Keep the current booking</button></div>
                 </form>
@@ -398,6 +403,31 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
       <dl class="app-list" data-m="facts"></dl>
       <div class="app-list">{clinics.map((c) => <a class="app-list-row tap" data-cal={c.id} href={c.booking} target="_blank" rel="noopener noreferrer">Live calendar, {c.city}</a>)}</div>
       <div class="app-sheet-actions"><button class="app-btn danger block" type="button" data-sheet-close="remove">Remove this check-in</button></div>
+    </dialog>
+
+    <!-- Confirming a visit booked by phone or on the website: the patient's account, then the visit -->
+    <dialog class="app-sheet" id="cl-visit" aria-labelledby="cl-visit-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
+      <h2 class="app-title s" id="cl-visit-h" tabindex="-1" data-sheet-focus>Confirm a booking</h2>
+      <div class="app-stack" data-cv="find">
+        <p class="app-sub">For a visit booked by phone or on the website. Find the patient’s app account.</p>
+        <div class="app-field"><input id="cl-v-q" type="text" placeholder=" " autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="100" /><label for="cl-v-q">Name, email or phone</label></div>
+        <p class="app-fine" role="status" data-cv="say"></p>
+        <div class="app-list" data-cv="found" hidden></div>
+      </div>
+      <form class="app-stack" data-cv="form" novalidate hidden>
+        <p class="app-sub" data-cv="who"></p>
+        <div class="app-fields cols">
+          <div class="app-field select full"><select id="cl-v-clinic">{clinics.map((c) => <option value={c.id}>{c.city}</option>)}</select><label for="cl-v-clinic">Clinic</label></div>
+          <div class="app-field"><input id="cl-v-day" type="date" required /><label for="cl-v-day">Day</label></div>
+          <div class="app-field select"><select id="cl-v-time"><option value="">Choose</option></select><label for="cl-v-time">Time</label></div>
+        </div>
+        <label class="app-tick solo"><input id="cl-v-dep" type="checkbox" /><span>{`They paid the $${deposit} deposit online`}<small>HighLevel shows the payment. It comes off their treatment.</small></span></label>
+        <p class="app-field-msg" role="alert" data-cv="err"></p>
+        <div class="app-sheet-actions"><button class="app-btn block" type="submit">Confirm booking</button><button class="app-btn soft block" type="button" data-cv="undo" hidden>Cancel this booking</button><button class="app-btn soft block" type="button" data-cv="back">Choose someone else</button></div>
+        <p class="app-fine">Their app then says the booking is confirmed and asks for the scan. This does not change HighLevel, so check that the visit is in its calendar.</p>
+      </form>
     </dialog>
 
     <!-- A question before anything that cannot be undone -->

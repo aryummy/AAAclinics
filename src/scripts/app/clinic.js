@@ -13,7 +13,7 @@ import { about } from '../../data/selfcheck.js';
 import { readAnswers } from '../../data/lvl-check.js';
 import * as store from './clinic-store.js';
 import { bar } from './shell.js';
-import { go, stagger, ring, result, bindIndicator, tabs, openSheet, toast, calm, replay, shake, EASE, TIME } from './motion.js';
+import { go, stagger, ring, result, bindIndicator, tabs, openSheet, closeSheet, toast, calm, replay, shake, EASE, TIME } from './motion.js';
 
 const root = document.getElementById('cl');
 const $ = (sel, base = root) => base.querySelector(sel);
@@ -148,7 +148,7 @@ wideMq.addEventListener?.('change', () => {
 
 // Asks once, the first time a screen needs it, whether a member of staff is signed in here.
 const boot = () => (booted ||= (async () => { trusted ||= await store.staff(); })().catch((e) => { booted = null; throw e; }));
-function lock() { opened = trusted = false; booted = null; cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); }
+function lock() { opened = trusted = false; booted = null; cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); v$('rows').replaceChildren(); v$('found').replaceChildren(); v$('waiting').hidden = true; }
 async function route() {
   at = location.hash;
   if (!opened) { showDoor(); return; }
@@ -173,7 +173,7 @@ async function openInbox() {
 async function drawInbox({ animate = false } = {}) {
   const mine = ++drawing; let all;
   try { all = await store.list(); } catch (e) { oops(e); return; }
-  everyone = all; if (cur) drawOther();
+  everyone = all; if (cur) drawOther(); drawWaiting();
   const q = filter.q.trim().toLowerCase();
   const shown = all.filter((r) => (filter.status === 'all' || statusOf(r) === filter.status) && (filter.clinic === 'all' || r.clinic === filter.clinic) && (!q || nameOf(r).toLowerCase().includes(q)));
   let faces;
@@ -198,6 +198,64 @@ function wireInbox() {
   $('#cl-clinic').addEventListener('change', (e) => { filter.clinic = e.target.value; drawInbox({ animate: true }); });
   $('#cl-q').addEventListener('input', (e) => { filter.q = e.target.value; drawInbox(); });
   $('[data-clear]').addEventListener('click', () => { filter.status = 'all'; filter.clinic = 'all'; filter.q = ''; $('#cl-q').value = ''; $('#cl-clinic').value = 'all'; $('input[name="cl-status"][value="all"]').checked = true; statusSeg.update(); drawInbox({ animate: true }); focusOn($('#cl-h-inbox')); });
+}
+
+// VISITS CONFIRMED BEFORE THE SCAN. The patient booked by phone or on the website: staff find their account and enter the visit. Their app then asks
+// for the scan, which arrives here with the visit on it. Someone whose scan is already here is booked on its Book tab instead.
+const visitBox = $('#cl-visit'), v$ = (k) => $(`[data-cv="${k}"]`);
+let waitingFor = [], whoFor = null, finding = 0, findTimer = 0; // whoFor: { id, name, had } the patient chosen in the sheet
+async function drawWaiting() {
+  let all; try { all = await store.waitingVisits(); } catch { return; } // the inbox says so when nothing can be read
+  waitingFor = all.filter((x) => !visitOver(x)); v$('waiting').hidden = !waitingFor.length;
+  v$('rows').replaceChildren(...waitingFor.map((x) => el('li', null, el('button', { class: 'app-list-row tap', type: 'button', onclick: (e) => openVisit(e.currentTarget, x) }, el('span', { class: 'cl-wait' }, el('strong', { text: x.name || 'No name given' }), el('small', { text: `${bookingText(x)}, ${cityOf(x.clinic)}` }))))));
+}
+function openVisit(opener, had = null) {
+  $('#cl-v-q').value = ''; v$('found').hidden = true; v$('say').textContent = '';
+  if (had) chooseFor({ id: had.id, name: had.name }, had); else showFind();
+  openSheet(visitBox, { opener });
+}
+function showFind() { whoFor = null; $('#cl-visit-h').textContent = 'Confirm a booking'; v$('find').hidden = false; v$('form').hidden = true; }
+function chooseFor(p, had = waitingFor.find((x) => x.id === p.id) || null) {
+  whoFor = { id: p.id, name: p.name || 'No name given', had }; v$('find').hidden = true; v$('form').hidden = false; v$('err').textContent = '';
+  $('#cl-visit-h').textContent = whoFor.name; v$('who').textContent = had ? 'Waiting for their scan. Change or cancel the visit here.' : 'Enter the visit they already have.';
+  const today = new Date(), day = $('#cl-v-day'); day.min = isoOf(today); day.max = isoOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 180));
+  $('#cl-v-clinic').value = had?.clinic || clinics[0].id; day.value = had?.date || ''; $('#cl-v-dep').checked = !!had?.deposit;
+  $('#cl-v-time').value = had?.time || ''; v$('undo').hidden = !had; v$('back').hidden = !!had; $('[type="submit"]', v$('form')).textContent = had ? 'Save changes' : 'Confirm booking';
+}
+async function findNow() {
+  const q = $('#cl-v-q').value.trim(), mineNow = ++finding; if (q.length < 2) { v$('found').hidden = true; v$('say').textContent = ''; return; }
+  let got; try { got = await store.findPatients(q); } catch (e) { if (mineNow === finding) { v$('found').hidden = true; v$('say').textContent = e.message; } return; }
+  if (mineNow !== finding) return;
+  v$('say').textContent = got.length ? '' : 'No account found. They need to make one in the AAA Clinics LVL app first. Try their name too: an email can be hidden with Apple.';
+  v$('found').hidden = !got.length;
+  v$('found').replaceChildren(...got.map((p) => {
+    const last = everyone.find((r) => r.accountId === p.id), here = last && !visitOver(last.booking) ? last : null; // everyone is newest first
+    return el('button', { class: 'app-list-row tap', type: 'button', onclick: () => (here ? afterVisit(() => { location.hash = `#p=${encodeURIComponent(here.id)}`; }) : chooseFor(p)) },
+      el('span', { class: 'cl-wait' }, el('strong', { text: p.name || 'No name given' }), el('small', { text: here ? (here.booking ? `Already booked for ${bookingText(here.booking)}. Open it.` : 'Their scan is here. Open it to book the visit.') : [isPrivateEmail(p.email) ? 'Email hidden with Apple' : p.email, p.phone].filter(Boolean).join(', ') || 'No email or phone' })));
+  }));
+}
+async function afterVisit(fn) { await closeSheet(visitBox); fn?.(); }
+// Saves or takes back the visit, tells the patient's phone, and says here whether that worked, so staff know when to call.
+async function sendVisit(btn, v) {
+  if (!whoFor || btn.hasAttribute('aria-busy')) return; const { id, had } = whoFor; btn.setAttribute('aria-busy', 'true'); v$('err').textContent = '';
+  try {
+    await store.confirmVisit(id, v); await drawWaiting(); await afterVisit();
+    const r = await store.tellConfirmed(id, v ? 'confirmed' : 'cancelled');
+    toast(`${v ? (had ? 'Saved.' : 'Booking confirmed. Their app now asks for the scan.') : 'Booking cancelled here. Cancel it in HighLevel too.'} ${r.sent ? 'Their phone was told.' : 'Their phone was not told, so please call them.'}`, { tone: 'good', ms: 6500 });
+  } catch (e) { v$('err').textContent = e?.code === 'storage' ? e.message : 'That did not work. Please try again.'; } finally { btn.removeAttribute('aria-busy'); }
+}
+function wireVisits() {
+  $('#cl-v-time').append(...HALVES.map((t) => el('option', { value: t, text: clock(t) })));
+  v$('open').addEventListener('click', (e) => openVisit(e.currentTarget));
+  $('#cl-v-q').addEventListener('input', () => { clearTimeout(findTimer); findTimer = setTimeout(findNow, 300); });
+  v$('back').addEventListener('click', () => { showFind(); $('#cl-v-q').focus(); });
+  v$('form').addEventListener('input', () => { v$('err').textContent = ''; });
+  v$('undo').addEventListener('click', (e) => sendVisit(e.currentTarget, null));
+  v$('form').addEventListener('submit', (e) => {
+    e.preventDefault(); const day = $('#cl-v-day'), time = $('#cl-v-time').value;
+    if (!day.value || !time || day.value < day.min || day.value > day.max) { v$('err').textContent = !day.value ? 'Choose the day.' : !time ? 'Choose the time.' : 'Choose a day from today to six months ahead.'; shake((day.value && !time ? $('#cl-v-time') : day).closest('.app-field')); return; }
+    sendVisit($('[type="submit"]', v$('form')), { clinic: $('#cl-v-clinic').value, date: day.value, time, deposit: $('#cl-v-dep').checked });
+  });
 }
 
 // ONE CHECK-IN
@@ -476,21 +534,23 @@ async function savePdf(btn) {
 
 // THE CONSULTATION. Clinic, then a day in the next 30, then a time that is free in the clinic's own calendar (calendar.js, the same times
 // the patient app offers) and that no other check-in has. The check-in's current booking is always offered too, so it can be kept. Each clinic's times are kept 2 minutes.
+// A visit booked on the website or by phone is no longer a free time, so for those (already) every half hour from 8 to 8 is offered, from today for 60 days.
 const bform = $('[data-b="form"]');
-let changing = false, clinicSeg = null;
+let changing = false, already = false, clinicSeg = null;
+const HALVES = Array.from({ length: 25 }, (_, i) => `${String(8 + (i >> 1)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 const realCache = new Map(); let real = null; // real: { ok, times, taken } for the clinic on show, null while it loads
 // The times already known for a clinic (from the last 2 minutes), so the days drawn before loading are never another clinic's.
 const cached = (clinic) => { const hit = realCache.get(clinic); return hit && Date.now() - hit.at < 120000 ? hit.res : null; };
 async function loadReal(clinic) {
   const hit = cached(clinic); if (hit) { real = hit; return true; }
-  real = null; const days = nextDays(), from = isoOf(days[0]), to = isoOf(days.at(-1));
+  real = null; const days = nextDays(30, 1), from = isoOf(days[0]), to = isoOf(days.at(-1));
   const [cal, taken] = await Promise.all([freeTimes(clinic, from, to), store.taken(clinic, from, to).catch(() => new Set())]), res = { ...cal, taken }; // if taken fails, the database still refuses a taken time
   if (res.ok) realCache.set(clinic, { at: Date.now(), res });
   if (bClinic() !== clinic) return false; // another clinic was chosen meanwhile
   real = res; return true;
 }
 function slotsAt(clinic, iso) {
-  const list = real?.ok ? (real.times.get(iso) || []).filter((t) => !real.taken.has(`${iso} ${t}`)) : [], b = cur?.booking;
+  const all = already ? HALVES : (real?.ok && real.times.get(iso)) || [], list = all.filter((t) => !real?.taken?.has(`${iso} ${t}`)), b = cur?.booking;
   if (b && b.clinic === clinic && b.date === iso && b.time && !list.includes(b.time)) list.push(b.time);
   return list.sort();
 }
@@ -500,7 +560,7 @@ async function refreshTimes(keepDay = '', keepTime = '') {
   const day = bDay() || keepDay, time = bTime() || keepTime;
   drawDays(day); if (bDay()) drawTimes(time);
 }
-const nextDays = () => { const t = new Date(); return Array.from({ length: 30 }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + i + 1)); };
+const nextDays = (n = already ? 60 : 30, from = already ? 0 : 1) => { const t = new Date(); return Array.from({ length: n }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + i + from)); };
 const bClinic = () => $('input[name="b-clinic"]:checked', bform)?.value || '';
 const bDay = () => $('input[name="b-day"]:checked', bform)?.value || '';
 const bTime = () => $('input[name="b-time"]:checked', bform)?.value || '';
@@ -519,13 +579,13 @@ function drawTimes(keep = '', play = false) {
   $('[data-b="times"]').replaceChildren(...slots.map((t) => el('label', null, el('input', { type: 'radio', name: 'b-time', value: t, checked: t === keep }), el('span', { text: clock(t) }))));
   const pick = $('[data-b="pick"]'), c = clinicOf(bClinic()), any = nextDays().some((d) => slotsAt(bClinic(), isoOf(d)).length > 0);
   pick.hidden = slots.length > 0; $('[data-b="err"]').textContent = '';
-  pick.textContent = !real ? 'Loading the clinic\u2019s free times\u2026' : !real.ok ? `The ${c?.city || 'clinic'} calendar could not be loaded. Try again in a moment, or book in the live calendar (menu).` : !any ? `No free times in the ${c?.city || 'clinic'} calendar in the next 30 days. Open hours in the live calendar (menu), or book by phone there.` : 'Choose a day to see its times.';
+  pick.textContent = already ? 'Choose the day, then the time the patient already has.' : !real ? 'Loading the clinic\u2019s free times\u2026' : !real.ok ? `The ${c?.city || 'clinic'} calendar could not be loaded. Try again in a moment, or book in the live calendar (menu).` : !any ? `No free times in the ${c?.city || 'clinic'} calendar in the next 30 days. Open hours in the live calendar (menu), or book by phone there.` : 'Choose a day to see its times.';
   if (play) stagger($('[data-b="times"]'), { step: 22, y: 10 });
 }
 // fresh: start the form again from the record (another check-in, or a change from another tab). Otherwise leave what is being chosen alone.
 function drawBooking(fresh) {
   const b = cur.booking && dateOf(cur.booking.date) ? cur.booking : null;
-  if (fresh) changing = false;
+  if (fresh) { changing = false; setAlready(false); }
   $('[data-b="done"]').hidden = !b; bform.hidden = !!b && !changing; $('[data-b="keep"]').hidden = !b;
   $('[data-b="h"]').textContent = b ? 'Choose a new time.' : 'Book the consultation.';
   $('[data-s="booked"]').hidden = !b;
@@ -539,6 +599,11 @@ function drawBooking(fresh) {
     real = cached(clinic); drawDays(b?.date || ''); if (b && bDay()) drawTimes(b.time);
     refreshTimes(b?.date || '', b?.time || '');
   }
+}
+// Switches the form between free times and any time, for a visit that is already booked. The caller draws the days again.
+function setAlready(on) {
+  already = on; $('[data-b="had-note"]').hidden = !on;
+  $('[data-b="had"]').textContent = on ? 'Show free times instead' : 'Already booked by phone or on the website?'; $('[type="submit"]', bform).textContent = on ? 'Save this visit' : 'Book consultation';
 }
 // A visit this patient has booked on another of their check-ins, so nobody books them twice by mistake.
 function drawOther() {
@@ -564,12 +629,13 @@ const CAL = { wait: 'Updating the HighLevel calendar.', added: 'Added to the Hig
   'added-old-left': 'The new time is in HighLevel, but the earlier appointment was not found there or could not be cancelled. Please cancel it in HighLevel.',
   'not-found': 'The appointment was not found in HighLevel under this patient\u2019s email or phone. Please cancel it there yourself.',
   'not-set-up': 'HighLevel is not connected yet. Please make this change in HighLevel yourself.', refused: 'HighLevel did not accept the clinic\u2019s key. Please make this change in HighLevel yourself, and have the key checked.',
+  check: 'The visit is saved here, but HighLevel does not show it under this patient\u2019s email or phone. Please check it in HighLevel.',
   'no-contact': 'This patient has no email or phone number, so HighLevel cannot take the booking. Please add it there yourself.', taken: 'HighLevel says this time is not free. Please choose another time.',
   failed: 'HighLevel did not confirm this change, so its calendar may not match. Try again, or check it in HighLevel.' };
 const CAL_GOOD = ['added', 'moved', 'cancelled', 'same'], CAL_AGAIN = ['failed', 'refused', 'not-set-up', 'taken', 'lost', 'left'];
 let calSaid = null;
 function drawCal() {
-  const box = $('[data-b="cal"]'), b = cur?.booking, h = cur?.held, over = visitOver(b), match = b && (b.by === 'patient' || (h?.known && ['clinic', 'date', 'time'].every((x) => h[x] === b[x])));
+  const box = $('[data-b="cal"]'), b = cur?.booking, h = cur?.held, over = visitOver(b), match = b && (b.by === 'patient' || (h && ['clinic', 'date', 'time'].every((x) => h[x] === b[x])));
   let word = calSaid && calSaid.id === cur?.id ? calSaid.word : '', text = CAL[word] || '';
   if (!word && b && !over && !match) { word = 'lost'; text = h ? `HighLevel still has this visit on ${bookingText(h)}, ${cityOf(h.clinic)}.` : 'This visit has not been added to HighLevel from here.'; }
   if (!word && !b && h && !visitOver(h)) { word = 'left'; text = `This visit was cancelled here, but HighLevel may still have it on ${bookingText(h)}, ${cityOf(h.clinic)}.`; }
@@ -585,10 +651,12 @@ async function matchCalendar() {
   drawCal(); return word;
 }
 async function writeBooking(booking) {
-  mine = true; const had = cur.booking, same = had && booking && ['clinic', 'date', 'time'].every((x) => had[x] === booking[x]);
+  mine = true; const known = already && !!booking, had = cur.booking, same = had && booking && ['clinic', 'date', 'time'].every((x) => had[x] === booking[x]);
   try {
     cur = await store.saveBooking(cur.id, booking); const id = cur.id;
-    if (await matchCalendar() === 'taken') { // someone took it in HighLevel since the times were loaded: put back what was there
+    const word = await matchCalendar();
+    if (word === 'taken' && known) { if (calSaid?.id === id) calSaid.word = 'check'; } // most likely booked under other details: staff say the visit is theirs, so it stays
+    else if (word === 'taken') { // someone took it in HighLevel since the times were loaded: put back what was there
       calSaid = null; const back = await store.saveBooking(id, had ? { clinic: had.clinic, date: had.date, time: had.time } : null); if (cur?.id !== id) { toast('That time was not free in HighLevel, so the visit was not booked.'); return false; }
       cur = back; drawCal(); throw Object.assign(new Error('HighLevel says that time is no longer free. Please choose another.'), { kind: 'slot' });
     }
@@ -609,6 +677,7 @@ function wireBooking() {
     btn.setAttribute('aria-busy', 'true'); let ok; try { ok = await writeBooking(booking); } finally { btn.removeAttribute('aria-busy'); }
     if (ok) { const done = $('[data-b="done"]'); rise(done, 0, 18); toTabs(); focusOn(done); } // the card that takes the form's place says it is booked
   });
+  $('[data-b="had"]').addEventListener('click', () => { const day = bDay(), time = bTime(); setAlready(!already); drawDays(day); if (bDay()) drawTimes(time); });
   $('[data-b="change"]').addEventListener('click', () => { changing = true; drawBooking(false); rise(bform); focusOn($('[data-b="h"]')); });
   $('[data-b="keep"]').addEventListener('click', () => { changing = false; drawBooking(true); focusOn($('[data-b="change"]')); });
   $('[data-b="cal-again"]').addEventListener('click', async (e) => { const btn = e.currentTarget; if (!cur || btn.hasAttribute('aria-busy')) return; btn.setAttribute('aria-busy', 'true'); try { await matchCalendar(); drawCal(); } finally { btn.removeAttribute('aria-busy'); } });
@@ -723,7 +792,7 @@ function wire() {
   $('[data-p="more"]').addEventListener('click', (e) => openSheet($('#cl-more'), { opener: e.currentTarget }));
   afterClose($('#cl-more'), (v) => { if (v === 'remove') removeThis($('[data-p="more"]')); });
   tabsCtl = tabs($('#cl-tabs'), { onChange: (tab) => { markTab(); toTabs(); if (tab.id === 'cl-t-answers' && cur) drawResult(); if (tab.id === 'cl-t-grade') levelSeg?.update(); if (tab.id === 'cl-t-plan') enterPlan(); if (tab.id === 'cl-t-overview') drawOverview(); } }); markTab();
-  wireInbox(); wireViewer(); wireReview(); wireBooking();
+  wireInbox(); wireVisits(); wireViewer(); wireReview(); wireBooking();
 
   // Leaving a check-in with grading that is not saved asks first.
   addEventListener('hashchange', async () => {

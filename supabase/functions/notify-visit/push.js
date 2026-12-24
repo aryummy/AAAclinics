@@ -4,7 +4,8 @@ const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).re
 const text64 = (s) => b64url(new TextEncoder().encode(s));
 
 // What the phone shows: what happened to the appointment, and its day, time and city. It can be read on a locked screen, so it never says what the
-// visit is for or whose it is. what: 'booked', 'changed' or 'cancelled', from the staff page. visit: the booking as the database has it now
+// visit is for or whose it is. what: 'booked', 'changed' or 'cancelled', from the staff page, or 'confirmed' for a visit
+// booked by phone or on the website whose scan has not been sent. visit: the booking as the database has it now
 // ({ booking_clinic, booking_date, booking_time }, empty when there is none), or null when it could not be read. The database wins over `what`,
 // so a message never names a time that is no longer booked.
 export const TITLE = 'AAA Clinics';
@@ -19,6 +20,7 @@ export function when(visit) {
 }
 export function words(what, visit) {
   const at = when(visit);
+  if (at && what === 'confirmed') return `Your booking for ${at} is confirmed. Please send your scan.`;
   if (at) return what === 'changed' ? `Your appointment was changed to ${at}.` : `Your appointment was booked for ${at}.`;
   if (visit && !visit.booking_date) return 'Your appointment was cancelled by the clinic. Open the app to book a new time.';
   return 'Your appointment was updated. Open the app to see it.';

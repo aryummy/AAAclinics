@@ -3,7 +3,7 @@
 // The sign-in is kept for this tab only: it ends when the tab or the app is closed, because this side shows every patient.
 import { checkContact, checkPassword, emailKey } from '../../data/app.js';
 import { LIVE } from '../../data/live.js';
-import { ask, connect, fail, photoPath, safeStorage, toRecord, viewIds, watcher } from './live.js';
+import { ask, connect, fail, photoPath, safeStorage, toRecord, toVisit, viewIds, watcher } from './live.js';
 
 const ROW = '*, profiles(name, email, phone), reviews(*), visit_calendar(event_id, clinic, day, at, online)', NEWEST = 500;
 let made = null, leaving = false, signedIn = false;
@@ -135,6 +135,21 @@ export async function saveBooking(id, b) {
   catch (e) { if (e?.cause?.code !== 'LV002') throw e; const no = new Error('Another patient already has that time. Please choose another.'); no.code = 'storage'; no.kind = 'slot'; throw no; }
   return fresh(id);
 }
+// VISITS CONFIRMED BEFORE THE SCAN (confirmed_visits). Someone who booked by phone or on the website: staff find their account and save the visit, the
+// app then asks for the scan, and the scan arrives with the visit on it.
+// Up to eight accounts by part of a name, email or phone number: [{ id, name, email, phone }].
+export const findPatients = async (q) => (await ask(db().rpc('find_patients', { p_q: q }))) || [];
+// The visits still waiting for a scan, soonest first: [{ id, name, clinic, date, time, deposit }]. id is the patient's.
+export async function waitingVisits() {
+  const rows = (await ask(db().from('confirmed_visits').select('patient_id, clinic, day, at, deposit, updated_at, profiles(name)').order('day').order('at'))) || [];
+  return rows.map((r) => ({ id: r.patient_id, name: r.profiles?.name || '', ...toVisit(r) }));
+}
+// v: { clinic, date, time, deposit }, or null to take it back. When refused, the error's `kind` is 'slot' and its message says why.
+const NO_VISIT = { LV001: 'That day or time cannot be used. Please check it.', LV002: 'Another patient already has that time. Please check it.', LV003: 'This patient already has a visit booked. Open their check-in to change it.' };
+export async function confirmVisit(patient, v) {
+  try { await ask(db().rpc('confirm_visit', { p_patient: patient, p_clinic: v?.clinic ?? null, p_date: v?.date ?? null, p_time: v?.time ?? null, p_deposit: v?.deposit ?? false })); }
+  catch (e) { const text = NO_VISIT[e?.cause?.code]; if (!text) throw e; throw Object.assign(new Error(text), { code: 'storage', kind: 'slot' }); }
+}
 // Makes the clinic's HighLevel calendar match the booking just saved (supabase/functions/calendar-visit). Resolves to one word, listed in that
 // function's highlevel.js ('added', 'moved', 'cancelled', 'taken', 'not-set-up', ...). Never rejects, and can be run again.
 export async function matchCalendar(id) {
@@ -142,8 +157,9 @@ export async function matchCalendar(id) {
 }
 // Tells the patient's iPhone that the visit was 'booked', 'changed' or 'cancelled' (supabase/functions/notify-visit, which adds the time). Never rejects: the visit is already saved.
 // { sent: true }, or { sent: false, reason: 'no-device' | 'not-set-up' | 'failed' }.
-export async function tellPatient(id, what) {
-  try { const { data, error } = await db().functions.invoke('notify-visit', { body: { id, what } }); if (!error && data?.sent === true) return { sent: true }; return { sent: false, reason: (!error && data?.reason) || 'failed' }; }
+export const tellConfirmed = (patient, what) => tellPatient(null, what, patient); // the same, for a visit still waiting for its scan: 'confirmed' or 'cancelled'
+export async function tellPatient(id, what, patient = null) {
+  try { const { data, error } = await db().functions.invoke('notify-visit', { body: patient ? { patient, what } : { id, what } }); if (!error && data?.sent === true) return { sent: true }; return { sent: false, reason: (!error && data?.reason) || 'failed' }; }
   catch { return { sent: false, reason: 'failed' }; }
 }
 // The times already booked in the app at a clinic between two days ('YYYY-MM-DD'): a Set of 'YYYY-MM-DD HH:MM'.

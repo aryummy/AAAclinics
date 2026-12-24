@@ -1,7 +1,8 @@
 // The LVL app, patient side. The page is pages/app/index.astro; one .app-screen shows at a time and this file moves between them.
 //   splash -> intro -> join (or signin) -> home -> photos, the ten questions, safety -> result -> idea (the likely plan) -> book;  account from the avatar.
 // Nothing reaches the clinic before the booking: the check-in stays on this device until the clinic's own booking page (highlevel.js) says the visit is
-// booked and the deposit paid; then it is sent with the time (finishBooking).
+// booked and the deposit paid; then it is sent with the time (finishBooking). Someone who booked by phone or on the website sends it once staff have
+// confirmed that visit on the staff page (confirmed): the app then says so and asks for the scan. Nobody can say in the app that they have booked.
 // Each screen has a name (data-screen) that is also the address (#home, #review ...), so the browser's Back and the app's Back both work.
 // The questions and the scoring are in data/lvl-check.js, the likely plan in data/plan-idea.js; the record is in data/app.js; storage and the
 // account are scripts/app/store.js; the order of the check-in and the saved progress are scripts/app/patient-flow.js.
@@ -16,7 +17,7 @@ import * as store from './store.js';
 import * as notices from './push.js';
 import { bar } from './shell.js';
 import { go, calm, replay, ring, result as reveal, REVEAL_MS, EASE, bindIndicator, openSheet, closeSheet, toast, pager, splash, shake, flash, wait } from './motion.js';
-import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, ready, safetyDone, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, tooSoon, dayWords, timeWords } from './patient-flow.js';
+import { GROUPS, isStep, isCheck, groupOf, nextStep, prevStep, fraction, blankDraft, mendDraft, answered, answeredCount, firstUnanswered, ready, safetyDone, draftProgress, statusOf, timelineOf, statusLine, nextWords, clinicNow, overview, visitOver, tooSoon, dayWords, timeWords } from './patient-flow.js';
 import { shrink, PHOTO_MESSAGE } from './photo.js';
 import { loadDetector, aim } from './scan.js';
 import { createCamera, hasCamera, CAMERA_WORDS } from './camera.js';
@@ -200,7 +201,7 @@ function run() {
     if (!acc || busy) return;
     await refresh(); if (!acc || busy || isStep(at)) return; // a check-in under way is not interrupted
     for (const dlg of $$('dialog[open]', document)) closeSheet(dlg);
-    if (booking()) await nav('book'); else { await nav('home'); if (rec) toast('You have no visit booked right now. You can book another time, or call the clinic.', { ms: 6000 }); }
+    if (booking() && !confirmed()) await nav('book'); else { await nav('home'); if (rec && !confirmed()) toast('You have no visit booked right now. You can book another time, or call the clinic.', { ms: 6000 }); }
   }
   // Whatever ended the account here (signing out, deleting it, signing out in another tab), this device keeps none of its saved progress.
   function leaveAccount(to = 'signin') {
@@ -417,26 +418,34 @@ function run() {
     const likely = Number.isInteger(r0.likely) ? r0.likely : null;
     return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely ? `Likely ${levelName(likely)}` : w.title, eyebrow: 'From your answers', text: w.text, note: LIKELY_NOTE };
   }
+  const START_SUB = h('start-sub').textContent;
   function paintHome() {
     h('name').textContent = `${firstName(acc.name) || 'there'}.`;
     const mine = unsent(), now = mine || rec, mode = mine ? 'ready' : d.started ? 'going' : rec ? 'sent' : 'start';
     for (const k of ['start', 'going', 'ready']) h(k).hidden = k !== mode;
+    // The clinic confirmed a visit booked by phone or on the website: the card says so and asks for the scan, also when an earlier check-in was sent.
+    const conf = confirmed(), cw = conf && statusOf({ booking: conf }), at2 = conf && `Your consultation is ${cw.when} in ${clinicOf(conf.clinic)?.city}.`; if (conf && mode === 'sent') h('start').hidden = false;
+    h('start-eye').textContent = conf ? 'Booking confirmed' : 'Before your visit'; h('start-title').textContent = conf ? 'Please send your scan.' : 'Find your likely LVL level.';
+    h('start-sub').textContent = conf ? `${at2} It takes a face scan and ten quick questions.` : START_SUB; h('start-go').textContent = conf ? 'Start your scan' : 'Start check-in';
+    h('going-eye').textContent = conf ? 'Booking confirmed' : 'In progress'; h('going-title').textContent = conf ? 'Please finish your scan.' : 'Pick up where you left off.';
+    h('ready-eye').textContent = conf ? 'Booking confirmed' : 'Not sent yet'; h('ready-title').textContent = conf ? 'Please send your scan.' : 'Your likely level is ready.';
     const showSent = !!rec && (mode === 'sent' || statusOf(shown).booked || !!planRec); h('sent').hidden = !showSent; // a new check-in under way does not hide a booking or a plan
     if (mode === 'going') { const p = draftProgress(d, have().length); ring(h('ring'), p, { label: `${Math.round(p * 100)}%` }); }
-    if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = b ? 'Send it to the clinic, to go with the consultation you have booked.' : 'Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = b ? 'Send it to the clinic' : 'Book your consultation'; }
-    if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
+    if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = conf ? at2 : b ? 'Send it to the clinic, to go with the consultation you have booked.' : 'Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = conf ? 'Send your scan' : b ? 'Send it to the clinic' : 'Book your consultation'; }
+    if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = conf ? 'See your booking' : s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
     // Beside the card on a tablet: the drawing until something is sent, then the steps and the result.
     h('art').hidden = !!now; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
-    h('result').hidden = !now; h('again').hidden = !rec || d.started;
+    h('result').hidden = !now; h('again').hidden = !rec || d.started || !!conf;
     if (now) { const l = levelOf(now); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
   }
   async function refresh() {
-    const was = rec ? statusOf(shown).status : null, wasId = rec?.id, planWas = planRec?.id;
+    const was = rec ? statusOf(shown).status : null, wasId = rec?.id, planWas = planRec?.id, confWas = !!confirmed();
     let list; try { list = await store.mine(); } catch { return; }
     storageNote.hidden = true;
     if (!acc) return;
     setSent(list);
     if (rec && rec.id === wasId && planRec && planRec.id !== planWas) toast('Your LVL plan is ready. Open it from Home.', { tone: 'good', ms: 5200 });
+    else if (confirmed() && !confWas) toast('Your booking is confirmed. Please send your scan.', { tone: 'good', ms: 5200 });
     else if (rec && rec.id === wasId) { const now = statusOf(shown); if (now.status !== was && now.status !== 'past') toast(now.status === 'booked' ? statusLine(shown) : now.status === 'reviewed' ? 'The clinic has reviewed your check-in.' : 'Your status changed.', { tone: 'good', ms: 4200 }); }
     if (at === 'home') paintHome(); else if (at === 'result') { if (current()) paintResult({ quiet: true }); else nav('home', { dir: 'back', replace: true }); }
     else if (at === 'idea') { if (ideaNow()) paintIdea(); else nav(current() ? 'result' : 'home', { dir: 'back', replace: true }); }
@@ -703,7 +712,7 @@ function run() {
   const s = (k) => $(`[data-s="${k}"]`);
   function paintResult({ quiet = false } = {}) {
     const c = current(); if (!c) return; const mine = c !== rec, l = levelOf(c);
-    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = mine ? 'Not sent yet. It goes with your booking.' : statusLine(shown);
+    s('eyebrow').textContent = l.eyebrow; s('title').textContent = l.title; s('text').textContent = l.text; s('note').textContent = l.note; s('status').textContent = mine ? (confirmed() ? 'Not sent yet. Your booking is confirmed, so you can send it now.' : 'Not sent yet. It goes with your booking.') : statusLine(shown);
     s('key').replaceChildren(...l.r.layers.map((x) => { const li = el('li'); li.dataset.layer = x.id; li.append(el('i'), el('span', '', x.name), el('b', '', x.level === null ? noLevel : levelNames[x.level])); return li; }));
     const sig = `${c.id}:${l.shared}:${l.value}:${l.r.code || ''}`; if (quiet && s('rings').dataset.sig === sig) return;
     s('rings').dataset.sig = sig;
@@ -719,7 +728,7 @@ function run() {
   // ---- the likely plan, from the person's own answers. Gone once the clinic has shared its own level or plan: then only the clinic's counts.
   function ideaNow() { const c = current(); return c && !c.plan && !statusOf(c).shared ? planIdea(c) : null; }
   // What the button to the booking screen says.
-  function bookWords() { const st = statusOf(shown); return st.booked ? (unsent() ? 'Send it to the clinic' : 'See your booking') : st.past ? 'Book another visit' : 'Book your consultation'; }
+  function bookWords() { return booking() ? (unsent() ? 'Send your scan' : 'See your booking') : statusOf(shown).past ? 'Book another visit' : 'Book your consultation'; }
   function paintIdea() {
     const p = ideaNow(), i = (x) => $(`[data-i="${x}"]`); if (!p) return;
     i('level').textContent = levelName(p.level); i('title').textContent = `Your likely treatment${p.treatments.length > 1 ? 's' : ''}`; i('over').textContent = `${p.over}. The clinic confirms it with you.`;
@@ -744,8 +753,10 @@ function run() {
   const picked = (name) => $(`input[name="${name}"]:checked`, bookForm)?.value || '', kClinic = () => picked('k-clinic'), clinicOf = (id) => clinics.find((x) => x.id === id);
   // Six weeks from the clinic's own today: a phone in another time zone may already be on the next day, or still on the last one.
   function nextDays(clinic) { const [y, m, day] = clinicNow(clinic).slice(0, 10).split('-').map(Number); return Array.from({ length: 42 }, (_, i) => new Date(y, m - 1, day + i, 12)); }
-  const booking = () => (statusOf(shown).booked ? visit.booking : null); // the visit still ahead, on whichever check-in it was made
-  const paid = () => (acc && current() ? store.paid.load(acc.id) : null);
+  const confirmed = () => { const v = store.confirmed(); return v && !visitOver(v) && !statusOf(shown).booked ? v : null; }; // a visit staff confirmed that still waits for the scan
+  const booking = () => (statusOf(shown).booked ? visit.booking : confirmed()); // the visit still ahead, on whichever check-in it was made
+  // Booked and paid on the clinic's page, but not finished here. When only the time is missing and the clinic has booked or confirmed the visit meanwhile, that counts.
+  const paid = () => { const p = acc && current() ? store.paid.load(acc.id) : null; return p && !p.time && booking() ? null : p; };
   const callLink = (id) => { const c = clinicOf(id), a = el('a', 'app-link', c?.phone || ''); a.href = `tel:${c?.tel || ''}`; return a; };
   async function loadTimes() {
     const clinic = kClinic(), days = nextDays(clinic); real = null; loadingFor = clinic; bookNote();
@@ -778,15 +789,15 @@ function run() {
   }
   // Four faces: to book; booked and paid, but the time or the sending is still missing; booked; booked with a new check-in to send.
   async function paintBook({ quiet = false } = {}) { // quiet: the clinic the person picked on this screen stays
-    const p = paid(), b = p ? null : booking(), st = statusOf(shown), mine = !!unsent(), asks = !!p && !p.time;
+    const p = paid(), b = p ? null : booking(), conf = b && confirmed(), st = statusOf(conf ? { booking: conf } : shown), mine = !!unsent(), asks = !!p && !p.time;
     k('done').hidden = !b; bookForm.hidden = !!b; k('start').hidden = !!p || !!b; k('chooser').hidden = !asks; k('sending').hidden = !!p || !!b || !mine; k('err').textContent = '';
-    k('h').textContent = b ? 'Your consultation.' : asks ? 'Which time did you book?' : p ? 'One last step.' : st.past ? 'Book another visit.' : 'Book your consultation.';
+    k('h').textContent = conf ? 'Your booking is confirmed.' : b ? 'Your consultation.' : asks ? 'Which time did you book?' : p ? 'One last step.' : st.past ? 'Book another visit.' : 'Book your consultation.';
     k('sub').hidden = !!b; k('sub').textContent = asks ? `The time in ${clinicOf(p.clinic)?.city || 'the clinic'}, so your scan goes with your visit.` : p ? 'Your visit is booked. Your scan still has to reach the clinic.' : 'Thirty minutes, in person, to confirm your level and plan.';
     k('actions').hidden = false; k('send').disabled = false; k('send').hidden = !!b && !mine; k('leave').hidden = !b;
-    k('send').textContent = b || (p && !asks) ? 'Send to the clinic' : asks ? 'Save this time' : 'Choose a time and pay';
+    k('send').textContent = conf ? 'Send your scan' : b || (p && !asks) ? 'Send to the clinic' : asks ? 'Save this time' : 'Choose a time and pay';
     if (b) {
       k('when').textContent = st.when; k('where').textContent = st.where;
-      k('with').replaceChildren(mine ? 'Your new check-in is not sent yet. Send it to go with this visit. ' : 'The clinic has your check-in. ', 'To move or cancel your visit, call ', callLink(b.clinic), '.');
+      k('with').replaceChildren(conf ? (mine ? 'Please send your scan, so the clinic has it before your visit. ' : 'Please do your scan from Home, so the clinic has it before your visit. ') : mine ? 'Your new check-in is not sent yet. Send it to go with this visit. ' : 'The clinic has your check-in. ', 'To move or cancel your visit, call ', callLink(b.clinic), '.');
     } else if (asks) { drawDays(p); } else if (!p) {
       const id = (quiet && kClinic()) || (unsent() ? acc?.clinic : rec?.clinic) || acc?.clinic, c = clinicOf(id) || clinics[0];
       $(`input[name="k-clinic"][value="${c.id}"]`, bookForm).checked = true; bookSeg?.update?.(); await loadTimes();
@@ -804,9 +815,9 @@ function run() {
       onDone: (start) => { done = true; store.paid.save({ id: acc.id, clinic: c.id, ...slotOf(c.id, start, free), free }); setTimeout(() => closeSheet(hl), 1600); }, // the page's own thank-you is seen first
     });
     await openSheet(hl, { opener: btn }); page.stop();
-    // The page may have booked without saying so (it is not ours), so someone who had sent their details is asked.
-    if (!done && sentIn && (await ask('Did you finish booking?', `If you paid the $${deposit}, your visit is booked, and your scan can go to the clinic.`, 'Yes, I paid', 'Not yet', btn))) { store.paid.save({ id: acc.id, clinic: c.id, free }); done = true; }
-    if (done) await finishBooking(); else loadTimes();
+    if (done) return void (await finishBooking());
+    // The page may have booked without saying so (it is not ours). The person's word is not enough: the clinic confirms it, and then the app asks for the scan.
+    await loadTimes(); if (sentIn && !booking()) k('err').textContent = `If you paid the $${deposit}, your visit is booked. Please do not pay again. Once the clinic confirms it here, you can send your scan.`;
   }
   // Sends what is waiting, then puts the time on it. Run again after a failure it carries on where it stopped; the note goes only when all is done.
   async function finishBooking() {
@@ -835,13 +846,6 @@ function run() {
     try { await sendCheckIn(booking().clinic); await paintBook(); focusTop(); toast('Sent to the clinic.', { tone: 'good', ms: 4200 }); }
     catch (e) { toast(e?.code === 'storage' ? e.message : store.STORAGE_MESSAGE, { tone: 'warn', ms: 5200 }); } finally { busy = false; btn.removeAttribute('aria-busy'); }
   }
-  // Booked on the website or by phone, or the app was closed too soon: only the time is asked for, never the money again.
-  async function hadPaid(btn) {
-    if (!(await ask('Already booked?', 'On the website or by phone. Tell us the time, and your scan goes to the clinic with it. You will not pay again.', 'Yes, I booked', 'Cancel', btn))) return;
-    store.paid.save({ id: acc.id, clinic: kClinic(), free: anyTimes(kClinic()) }); await finishBooking();
-  }
-  // A booked time is no longer free, so the calendar cannot offer it: every half hour from 8 to 8 is.
-  function anyTimes(clinic) { const day = Array.from({ length: 25 }, (_, i) => `${two(8 + Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`); return Object.fromEntries(nextDays(clinic).map((t) => [isoOf(t), day])); }
   async function skipTime() {
     if (busy) return; const p = paid(); if (!p) return; if (unsent()) { await finishBooking(); if (unsent()) return; }
     store.paid.clear(); await nav('home', { dir: 'back' }); toast('The clinic has your scan. It will confirm your time with you.', { tone: 'good', ms: 5200 });
@@ -950,7 +954,6 @@ function run() {
       case 'delete': return void deleteData(t);
       case 'book-reload': return void loadTimes();
       case 'book-send': return void sendBooking(t);
-      case 'book-had': return void hadPaid(t);
       case 'book-skip': return void skipTime();
       case 'plan-pdf': return void savePlanPdf(t);
     }
