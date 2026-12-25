@@ -8,13 +8,14 @@ const short = [
   'We do not sell your information. We send offers only if you ask for them.',
 ];
 ---
-<Legal title="Privacy Policy" desc="What AAA Clinics collects, why, who sees it and how to ask for it, change it or have it deleted." short={short}>
+<Legal updated="December 23, 2026" title="Privacy Policy" desc="What AAA Clinics collects, why, who sees it and how to ask for it, change it or have it deleted." short={short}>
   <section><h2>Who we are</h2><div><p>AAA Clinics (Anti-Aging Academic Clinic) has two clinics. This policy covers both, and this website. The AAA Clinics LVL iPhone app has <a class="mark set" href="/privacy/app/">its own privacy policy</a>.</p>
     <ul>{clinics.map((c) => <li>{c.city}: {c.street} {c.rest}. <a class="mark set" href={`tel:${c.tel}`}>{c.phone}</a></li>)}</ul>
     <p>For anything about your privacy, write to <a class="mark set" href={`mailto:${email}?subject=Privacy`}>{email}</a>.</p></div></section>
 
   <section><h2>On this website</h2><div><div class="tbl"><table><thead><tr><th scope="col">When you</th><th scope="col">What is used</th><th scope="col">How long</th></tr></thead><tbody>
     <tr><th scope="row">Open a page</th><td data-l="Used">Your IP address, browser type and the page you asked for. Our web host, Vercel, needs these to send you the page and protect the site. We do not use them to identify you.</td><td data-l="Kept">As set by the host</td></tr>
+    <tr><th scope="row">Open the home page</th><td data-l="Used">Your IP address and browser type. The pictures and videos of Dr. Akef come from his own website, drrakef.com, which needs these to send them. A video loads only when you press play.</td><td data-l="Kept">As set by that website</td></tr>
     <tr><th scope="row">Build an assessment brief</th><td data-l="Used">What you tick. It stays on the page.</td><td data-l="Kept">Gone when you leave the page</td></tr>
     <tr><th scope="row">Do the LVL self-check</th><td data-l="Used">Your answers. They stay in that browser tab.</td><td data-l="Kept">Up to 30 minutes after your last answer, or until you close the tab or choose “Start again”</td></tr>
     <tr><th scope="row">Open the booking calendar</th><td data-l="Used">Nothing on this website. The calendar opens on the booking service’s own website, which gets what you type there and your IP address, and sets its own cookies.</td><td data-l="Kept">See “Who else sees it”</td></tr>

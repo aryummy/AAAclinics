@@ -1,0 +1,24 @@
+---
+// Dr. Akef explaining one LVL letter, in an arched niche cut into the wall of the signature stage. Front page only: the /lvl/ page does not show him.
+// The pictures and videos are streamed from his own site and never copied here. Nothing loads but the still picture until someone presses play. scripts/talks.js runs it.
+// Without scripts the picture and the browser's own controls are in <noscript>, so the picture is not fetched early for everyone else.
+const { i } = Astro.props, S = 'https://www.drrakef.com/assets/';
+const [id, name, min, sec] = [['01-ligaments', 'Ligaments', 1, 24], ['02-volume', 'Volume', 1, 9], ['03-lift', 'Lift', 0, 53]][i];
+const say = `${name}, explained by Dr. Akef, ${[min && `${min} minute`, `${sec} seconds`].filter(Boolean).join(' ')}`;
+---
+<div class="niche" data-talk role="group" aria-label={say}>
+  <div class="pane">
+    <img src={`${S}img/still-lvl-${id.slice(0, 2)}.jpg`} alt="" width="1080" height="1935" loading="lazy" />
+    <video src={`${S}video/lvl-${id}.mp4`} preload="none" playsinline controls aria-label={say}></video>
+    <noscript><style is:inline>.pane video:not([poster]) { display: none; }</style><video src={`${S}video/lvl-${id}.mp4`} poster={`${S}img/still-lvl-${id.slice(0, 2)}.jpg`} preload="none" playsinline controls aria-label={say}></video></noscript>
+    <span class="tone" aria-hidden="true"></span>
+    <span class="hit" data-hit aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" /><path d="M26 20.5v23L45 32z" /></svg></span>
+    <div class="bar">
+      <button type="button" data-toggle aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" /><path class="i-play" d="M8 4.8v14.4L19.5 12z" /></svg></button>
+      <input type="range" min="0" max={min * 60 + sec} step="1" value="0" aria-label="Place in the video" />
+      <span class="time" aria-hidden="true">{min}:{String(sec).padStart(2, '0')}</span>
+      <button type="button" data-shut aria-label="Close the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-shut" d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
+    <p class="fail" role="status" hidden>The video did not load. You can watch it on <a href="https://www.drrakef.com/">drrakef.com</a>.</p>
+  </div>
+</div>
