@@ -121,7 +121,7 @@ let resetting = null;
 const CODE_SUB = $('[data-cl="code-sub"]').textContent;
 // The authenticator code screen says what the code is for: signing in, or saving the new password.
 function codeWords(reset) { $('[data-cl="code-sub"]').textContent = reset ? 'One more step. Type the 6-digit code from your authenticator app to save your new password.' : CODE_SUB; $('[type="submit"]', codeForm).textContent = reset ? 'Save and sign in' : 'Sign in'; }
-function codeLocked(on) { $('[data-cl="reset-code"]').hidden = on; $('[data-cl-act="reset-again"]').hidden = on; if (on) $('[data-cl="reset-to"]').textContent = 'Your code was right. Now choose a new password, 8 characters or more.'; }
+function codeLocked(on) { $('[data-cl="reset-code"]').hidden = on; $('[data-cl-act="reset-again"]').hidden = on; $('[data-cl="reset-junk"]').hidden = on; if (on) $('[data-cl="reset-to"]').textContent = 'Your code was right. Now choose a new password, 8 characters or more.'; }
 function endReset() { resetting = null; codeWords(false); codeLocked(false); for (const f of [forgotForm, resetForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } }
 // The password is changed: staff with both steps done go to the desk, staff without an authenticator app set one up, anyone else goes back to the door.
 async function afterReset(res) {

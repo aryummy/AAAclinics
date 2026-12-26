@@ -74,6 +74,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
         <div class="app-body app-stagger app-center">
           <h1 class="app-title" id="cl-h-mail" tabindex="-1">Check your <em>email</em>.</h1>
           <p class="app-sub" data-cl="mail-to">We sent you a 6-digit code. Type it here to finish your account.</p>
+          <p class="app-fine">No email after a minute? Look in your junk folder.</p>
           <div class="app-fields cl-fields">
             <div class="app-field"><input class="cl-otp" id="cl-mail-in" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder=" " autocomplete="one-time-code" spellcheck="false" aria-describedby="cl-mail-msg" /><label for="cl-mail-in">6-digit code</label></div>
             <p class="app-field-msg" id="cl-mail-msg" role="alert"></p>
@@ -107,6 +108,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
         <div class="app-body app-stagger app-center">
           <h1 class="app-title" id="cl-h-reset" tabindex="-1">Choose a new <em>password</em>.</h1>
           <p class="app-sub" data-cl="reset-to">Type the code we emailed you, then your new password, 8 characters or more.</p>
+          <p class="app-fine" data-cl="reset-junk">No email after a minute? Look in your junk folder.</p>
           <div class="app-fields cl-fields">
             <div class="app-field" data-cl="reset-code"><input id="cl-rs-code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder=" " autocomplete="one-time-code" spellcheck="false" aria-describedby="cl-rs-msg" /><label for="cl-rs-code">6-digit code from the email</label></div>
             <div class="app-field secret"><input id="cl-rs-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="cl-rs-msg" /><label for="cl-rs-pass">New password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button></div>

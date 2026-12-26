@@ -116,7 +116,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
 
       <form class="app-screen wide center" data-screen="reset" id="pt-reset" aria-labelledby="pt-h-reset" novalidate hidden>
         <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-reset" tabindex="-1">Choose a new password.</h1><p class="app-sub" data-r="sub">Type the code we emailed you, then your new password.</p></header>
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-reset" tabindex="-1">Choose a new password.</h1><p class="app-sub" data-r="sub">Type the code we emailed you, then your new password.</p><p class="app-fine" data-r="junk">No email after a minute? Look in your junk folder.</p></header>
           <div class="app-stack loose app-stagger">
             <div class="app-fields">
               <div class="app-field"><input id="pt-rs-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder=" " maxlength="10" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="pt-rs-code-msg" /><label for="pt-rs-code">Code</label><p class="app-field-msg" id="pt-rs-code-msg"></p></div>
@@ -131,7 +131,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
       <!-- 3b2. The 6-digit code that finishes making an account, sent by email or by text. Also met when an account whose code was never typed signs in. -->
       <form class="app-screen wide center" data-screen="code" id="pt-code" aria-labelledby="pt-h-code" novalidate hidden>
         <div class="app-body"><div class="app-split">
-          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-code" tabindex="-1" data-c="title">Check your email.</h1><p class="app-sub" data-c="sub">We sent you a 6-digit code. Type it here to finish making your account.</p></header>
+          <header class="app-stack tight app-stagger pt-welcome"><h1 class="app-title" id="pt-h-code" tabindex="-1" data-c="title">Check your email.</h1><p class="app-sub" data-c="sub">We sent you a 6-digit code. Type it here to finish making your account.</p><p class="app-fine" data-c="junk">No email after a minute? Look in your junk folder.</p></header>
           <div class="app-stack loose app-stagger">
             <div class="app-fields"><div class="app-field"><input id="pt-code-in" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder=" " maxlength="10" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="pt-code-msg" /><label for="pt-code-in">Code</label><p class="app-field-msg" id="pt-code-msg"></p></div></div>
             <button class="app-btn block" type="submit">Confirm</button>

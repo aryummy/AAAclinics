@@ -272,6 +272,7 @@ function run() {
     const phone = p.via === 'phone', where = phone ? phoneText(p.to) : p.to;
     cc('title').textContent = phone ? 'Check your messages.' : 'Check your email.';
     cc('sub').textContent = `${unfinished ? 'This account still needs its code, so we sent a new one' : 'We sent a 6-digit code'} to ${where}. Type it here to finish making your account.`;
+    cc('junk').hidden = phone; // a text message has no junk folder
     cc('back').textContent = p.from === 'signin' ? 'Back to sign in' : phone ? 'Change number' : 'Change email';
     cooldown();
     await nav('code');
@@ -303,7 +304,7 @@ function run() {
     const tick = () => { resetAgain.disabled = resetWait > 0; resetAgain.textContent = resetWait > 0 ? `Send a new code (${resetWait})` : 'Send a new code'; if (resetWait-- <= 0) clearInterval(resetTimer); };
     tick(); resetTimer = setInterval(tick, 1000);
   }
-  const codeLocked = (on) => { const c = resetForm.elements.code; c.readOnly = on; c.closest('.app-field').hidden = on; };
+  const codeLocked = (on) => { const c = resetForm.elements.code; c.readOnly = on; c.closest('.app-field').hidden = on; $('[data-r="junk"]', resetForm).hidden = on; };
   forgotForm.addEventListener('submit', async (e) => {
     e.preventDefault(); if (busy) return;
     const email = forgotForm.elements.email, btn = $('[type="submit"]', forgotForm);
