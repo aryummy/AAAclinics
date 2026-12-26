@@ -42,6 +42,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
             <div class="app-field"><input id="cl-in-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="cl-in-msg" /><label for="cl-in-email">Staff email</label></div>
             <div class="app-field secret"><input id="cl-in-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="cl-in-msg" /><label for="cl-in-pass">Password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button></div>
             <p class="app-field-msg" id="cl-in-msg" role="alert"></p>
+            <p class="cl-forgot" data-cl="forgot" hidden><button class="app-link" type="button" data-cl-act="forgot">Forgot password?</button></p>
           </div>
         </div>
         <div class="app-actions stack">
@@ -85,6 +86,40 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
         </div>
       </form>
 
+      <!-- Forgot password: the staff email, then (next screen) the 6-digit code from the email and a new password. An account that already has an
+           authenticator app gives that code too before the password changes. Offered once the clinic's email is set up. -->
+      <form class="app-screen center" data-screen="forgot" id="cl-forgot" aria-labelledby="cl-h-forgot" novalidate hidden>
+        <div class="app-body app-stagger app-center">
+          <h1 class="app-title" id="cl-h-forgot" tabindex="-1">Forgot your <em>password</em>?</h1>
+          <p class="app-sub">We will email you a 6-digit code, so you can choose a new one.</p>
+          <div class="app-fields cl-fields">
+            <div class="app-field"><input id="cl-fg-email" name="email" type="email" inputmode="email" placeholder=" " maxlength={LIMITS.email} autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="cl-fg-msg" /><label for="cl-fg-email">Staff email</label></div>
+            <p class="app-field-msg" id="cl-fg-msg" role="alert"></p>
+          </div>
+        </div>
+        <div class="app-actions stack">
+          <button class="app-btn" type="submit">Send code</button>
+          <button class="app-btn ghost" type="button" data-cl-act="restart">Back to sign in</button>
+        </div>
+      </form>
+
+      <form class="app-screen center" data-screen="reset" id="cl-reset" aria-labelledby="cl-h-reset" novalidate hidden>
+        <div class="app-body app-stagger app-center">
+          <h1 class="app-title" id="cl-h-reset" tabindex="-1">Choose a new <em>password</em>.</h1>
+          <p class="app-sub" data-cl="reset-to">Type the code we emailed you, then your new password, 8 characters or more.</p>
+          <div class="app-fields cl-fields">
+            <div class="app-field" data-cl="reset-code"><input id="cl-rs-code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder=" " autocomplete="one-time-code" spellcheck="false" aria-describedby="cl-rs-msg" /><label for="cl-rs-code">6-digit code from the email</label></div>
+            <div class="app-field secret"><input id="cl-rs-pass" name="password" type="password" placeholder=" " maxlength="72" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="cl-rs-msg" /><label for="cl-rs-pass">New password</label><button class="app-field-show" type="button" data-show-secret aria-pressed="false" aria-label="Show password">Show</button></div>
+            <p class="app-field-msg" id="cl-rs-msg" role="alert"></p>
+          </div>
+        </div>
+        <div class="app-actions stack">
+          <button class="app-btn" type="submit">Save new password</button>
+          <button class="app-btn ghost" type="button" data-cl-act="reset-again">Send a new code</button>
+          <button class="app-btn ghost" type="button" data-cl-act="restart">Back to sign in</button>
+        </div>
+      </form>
+
       <!-- The second step, every time after the password: the 6-digit code from the staff member's authenticator app. -->
       <form class="app-screen center" data-screen="code" id="cl-code" aria-labelledby="cl-h-code" novalidate hidden>
         <div class="app-body app-stagger app-center">
@@ -94,7 +129,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
             <path pathLength="1" style="--i:2" d="M45 80h10" />
           </svg></div>
           <h1 class="app-title" id="cl-h-code" tabindex="-1">Enter your <em>code</em>.</h1>
-          <p class="app-sub">Open your authenticator app and type the 6-digit code for AAA Clinics.</p>
+          <p class="app-sub" data-cl="code-sub">Open your authenticator app and type the 6-digit code for AAA Clinics.</p>
           <div class="app-fields cl-fields">
             <div class="app-field"><input class="cl-otp" id="cl-code-in" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder=" " autocomplete="one-time-code" spellcheck="false" aria-describedby="cl-code-msg" /><label for="cl-code-in">6-digit code</label></div>
             <p class="app-field-msg" id="cl-code-msg" role="alert"></p>

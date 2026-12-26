@@ -82,6 +82,7 @@ createServer(async (req, res) => {
   if (p.startsWith('/storage/v1/object/sign/') && req.method === 'GET') { const f = files.get(decodeURIComponent(p.split('/checkin-photos/')[1])); if (!f) return send(404, {}); res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(f); }
   if (!me) return send(401, { code: '42501', message: 'permission denied' });
   if (p === '/auth/v1/user' && req.method === 'PUT' && j.password) {
+    if ((me.factors || []).some((x) => x.status === 'verified') && aal !== 'aal2') return send(403, { code: 'insufficient_aal', error_code: 'insufficient_aal', msg: 'AAL2 session is required to update email or password when MFA is enabled.' }); // as Supabase Auth is believed to do
     if (j.password === me.secret) return send(422, { code: 'same_password', error_code: 'same_password', msg: 'New password should be different from the old password.' });
     me.secret = j.password; return send(200, userOut(me));
   }

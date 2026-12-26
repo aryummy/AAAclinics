@@ -84,6 +84,57 @@ export async function resendJoin(to) {
   if (res.error) throw fail(res.error);
   return { ok: true };
 }
+// FORGOT PASSWORD. A 6-digit code goes to the email (Supabase's "Reset password" email), then the new password. The emailed code alone is not enough
+// for an account that has an authenticator app: that code is asked for too (checkCode), and only then does the password change (finishReset).
+// The service answers the same whether or not the email has an account, so nobody can use this to learn who is staff.
+const settings = () => fetch(`${LIVE.url}/auth/v1/settings`, { headers: { apikey: LIVE.key } }).then((r) => (r.ok ? r.json() : null), () => null);
+export const emailReady = () => settings().then((j) => j?.mailer_autoconfirm === false);
+const looksLikeEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+// Resolves to { ok: true, to } or { ok: false, error }.
+export async function sendReset(email) {
+  const to = emailKey(email);
+  if (!to) return { ok: false, error: 'Please add your staff email.' };
+  if (!looksLikeEmail(to)) return { ok: false, error: 'That email does not look right. Please check it.' };
+  let res; try { res = await db().auth.resetPasswordForEmail(to); } catch (e) { throw fail(e); }
+  const code = res.error?.code || '';
+  if (code === 'over_email_send_rate_limit' || res.error?.status === 429) return { ok: false, error: 'A code was sent a moment ago. Please wait a minute before asking again.' };
+  if (code === 'email_address_not_authorized') return { ok: false, error: 'Password reset is not working yet. Please ask the clinic.' };
+  if (code === 'email_address_invalid' || code === 'validation_failed') return { ok: false, error: 'That email does not look right. Please check it.' };
+  if (res.error) throw fail(res.error);
+  return { ok: true, to };
+}
+// The emailed code and the new password. The code is used once (it signs the person in with one step), so after it pass verified: true.
+// Resolves to { ok: false, field: 'code' | 'password', error, verified }, { ok: true, next: 'code' } when the authenticator code is needed first
+// (then checkCode, then finishReset), or what finishReset resolves to.
+export async function resetPassword(to, code, password, verified = false) {
+  const weak = checkPassword(password).password;
+  if (weak) return { ok: false, field: 'password', error: weak, verified };
+  if (!verified) {
+    const token = String(code ?? '').replace(/\D/g, '');
+    if (token.length < 6) return { ok: false, field: 'code', error: 'Please type the whole code.', verified };
+    let v; try { v = await db().auth.verifyOtp({ email: to, token, type: 'recovery' }); } catch (e) { throw fail(e); }
+    if (v.error?.code === 'otp_expired' || v.error?.status === 403 || v.error?.code === 'validation_failed' || (!v.error && !v.data?.session)) return { ok: false, field: 'code', error: BAD_CODE, verified };
+    if (v.error) throw fail(v.error);
+  }
+  try {
+    const lv = await level();
+    if (lv.nextLevel === 'aal2' && lv.currentLevel !== 'aal2') return { ok: true, next: 'code' };
+  } catch (e) { await signOut(); throw e; }
+  return finishReset(password);
+}
+// Changes the password of whoever is signed in by the reset. Resolves to { ok: false, field: 'password', error, verified: true } or
+// { ok: true, next }: 'desk' (staff, both steps done), 'setup' (staff with no authenticator app yet), 'door' (not on the staff list: signed out).
+export async function finishReset(password) {
+  try {
+    let res; try { res = await db().auth.updateUser({ password }); } catch (e) { throw fail(e); }
+    const no = res.error?.code === 'same_password' ? 'That is your current password. Please choose a new one.' : res.error?.code === 'weak_password' ? 'That password is too easy to guess. Try a longer one.' : '';
+    if (no) return { ok: false, field: 'password', error: no, verified: true };
+    if (res.error) throw fail(res.error);
+    if (!(await isStaff(res.data.user.id))) { await signOut(); return { ok: true, next: 'door' }; }
+    if ((await level()).currentLevel === 'aal2') { signedIn = true; return { ok: true, next: 'desk' }; }
+    signedIn = false; return { ok: true, next: 'setup' };
+  } catch (e) { await signOut(); throw e; }
+}
 // First time only: makes a new key for the authenticator app. Resolves to { id, qr, key, link }: the picture to scan, the same key to type, and an
 // otpauth:// link that opens an authenticator app on this device. A setup left unfinished before is dropped first, so there is only ever one.
 export async function startSetup() {

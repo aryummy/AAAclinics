@@ -101,7 +101,7 @@ const afterClose = (dialog, fn) => dialog.addEventListener('close', () => { cons
 // WHICH SCREEN. Staff sign in once in a tab (clinic-store.js keeps it there; the mark below only avoids a flash of the door on a reload); after that the address decides: #p=<id> is a check-in, anything else the inbox.
 // On a wide window the inbox and the check-in sit side by side; on a narrow one they take turns, like two screens.
 const DOOR = 'aaa-lvl-clinic';
-const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), joinForm = $('[data-screen="join"]'), mailForm = $('[data-screen="mail"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
+const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), joinForm = $('[data-screen="join"]'), mailForm = $('[data-screen="mail"]'), forgotForm = $('[data-screen="forgot"]'), resetForm = $('[data-screen="reset"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
 const menuBtn = $('[data-cl="menu"]'), blank = $('[data-p="blank"]'), chart = $('[data-p="chart"]');
 const wideMq = matchMedia('(min-width: 900px)');
 let opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, mailTo = '', paneAt = null, booted = null, at = location.hash, skipHash = false;
@@ -116,6 +116,20 @@ function showDoor() {
   if (was !== 'door' || from) go(from, door, from || was ? 'back' : 'fade', { focus: !!from });
 }
 function showStep(to) { const from = doorAt; doorAt = to; go(from, to, 'forward'); }
+// A forgotten password being reset: { to, verified (the emailed code was right and is used up), pass (the new password, held only while the authenticator code is typed) }.
+let resetting = null;
+const CODE_SUB = $('[data-cl="code-sub"]').textContent;
+// The authenticator code screen says what the code is for: signing in, or saving the new password.
+function codeWords(reset) { $('[data-cl="code-sub"]').textContent = reset ? 'One more step. Type the 6-digit code from your authenticator app to save your new password.' : CODE_SUB; $('[type="submit"]', codeForm).textContent = reset ? 'Save and sign in' : 'Sign in'; }
+function codeLocked(on) { $('[data-cl="reset-code"]').hidden = on; $('[data-cl-act="reset-again"]').hidden = on; if (on) $('[data-cl="reset-to"]').textContent = 'Your code was right. Now choose a new password, 8 characters or more.'; }
+function endReset() { resetting = null; codeWords(false); codeLocked(false); for (const f of [forgotForm, resetForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } }
+// The password is changed: staff with both steps done go to the desk, staff without an authenticator app set one up, anyone else goes back to the door.
+async function afterReset(res) {
+  const to = resetting?.to || ''; endReset(); door.reset();
+  if (res.next === 'desk') { opened = trusted = true; try { sessionStorage.setItem(DOOR, '1'); } catch {} toast('Your password is changed.', { tone: 'good' }); await route(); return; }
+  if (res.next === 'setup') { await fillSetup(); showStep(setupForm); toast('Your password is changed. Now add the second step.', { tone: 'good' }); return; }
+  showDoor(); door.elements.email.value = to; toast('Your password is changed. This account is not on the clinic\u2019s staff list yet.', { ms: 7000 });
+}
 // First-time setup: a fresh key for the authenticator app, as a picture to scan, a link for an app on this device, and the key itself to type.
 async function fillSetup() {
   const s = await store.startSetup(), img = $('#cl-qr');
@@ -732,6 +746,11 @@ function wire() {
     try {
       const res = await store.checkCode(input.value, form === setupForm ? setupId : null);
       if (!res.ok) return wrong(res.error);
+      if (form === codeForm && resetting) {
+        form.reset(); const r = await store.finishReset(resetting.pass);
+        if (!r.ok) { resetting.pass = ''; codeWords(false); codeLocked(true); resetForm.elements.password.value = ''; $('#cl-rs-msg').textContent = r.error; showStep(resetForm); return; }
+        await afterReset(r); return;
+      }
       form.reset(); setupId = null; opened = trusted = true; try { sessionStorage.setItem(DOOR, '1'); } catch {}
       if (form === setupForm) toast('Two-step sign-in is on.');
       await route();
@@ -743,7 +762,7 @@ function wire() {
     if (d.length === 6) input.form.requestSubmit();
   });
   for (const b of $$('[data-cl-act="restart"]')) b.addEventListener('click', async () => {
-    await store.signOut(); for (const f of [codeForm, setupForm, joinForm, mailForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } mailTo = ''; showDoor();
+    await store.signOut(); for (const f of [codeForm, setupForm, joinForm, mailForm]) { f.reset(); $('.app-field-msg', f).textContent = ''; } mailTo = ''; endReset(); showDoor();
   });
   // New staff: an account of their own (joinForm), then, only if Supabase sends one, the code from their email (mailForm). Then back to the door,
   // with the email filled in: they can sign in once the clinic has put them on the staff list.
@@ -782,6 +801,39 @@ function wire() {
   $('[data-cl-act="mail-again"]').addEventListener('click', async (e) => {
     const b = e.currentTarget; if (!mailTo || b.hasAttribute('aria-busy')) return; b.setAttribute('aria-busy', 'true');
     try { const res = await store.resendJoin(mailTo); toast(res.ok ? 'A new code is on its way.' : res.error); }
+    catch { toast('Something went wrong. Please try again.'); } finally { b.removeAttribute('aria-busy'); }
+  });
+  // FORGOT PASSWORD: the staff email (forgotForm), then the emailed code and a new password (resetForm). An account with an authenticator app
+  // gives that code as well (codeForm) before the password changes. Offered once the clinic's email is set up.
+  store.emailReady().then((on) => { $('[data-cl="forgot"]').hidden = !on; });
+  $('[data-cl-act="forgot"]').addEventListener('click', () => { $('#cl-in-msg').textContent = ''; $('#cl-fg-msg').textContent = ''; forgotForm.elements.email.value = door.elements.email.value.trim(); showStep(forgotForm); });
+  forgotForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const email = forgotForm.elements.email, msg = $('#cl-fg-msg'), btn = $('[type="submit"]', forgotForm);
+    if (btn.hasAttribute('aria-busy')) return;
+    msg.textContent = ''; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.sendReset(email.value);
+      if (!res.ok) { msg.textContent = res.error; shake($('.cl-fields', forgotForm)); email.focus(); return; }
+      resetting = { to: res.to, verified: false, pass: '' }; resetForm.reset(); $('#cl-rs-msg').textContent = ''; codeLocked(false);
+      $('[data-cl="reset-to"]').textContent = `If ${res.to} has an account, we just emailed it a 6-digit code. Type it here with your new password, 8 characters or more.`;
+      showStep(resetForm);
+    } catch (err) { msg.textContent = err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'; } finally { btn.removeAttribute('aria-busy'); }
+  });
+  resetForm.elements.code.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d; });
+  resetForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = resetForm.elements, msg = $('#cl-rs-msg'), btn = $('[type="submit"]', resetForm);
+    if (btn.hasAttribute('aria-busy') || !resetting) return;
+    msg.textContent = ''; btn.setAttribute('aria-busy', 'true');
+    try {
+      const res = await store.resetPassword(resetting.to, f.code.value, f.password.value, resetting.verified);
+      if (!res.ok) { resetting.verified = res.verified; codeLocked(res.verified); msg.textContent = res.error; shake($('.cl-fields', resetForm)); f[res.field]?.focus(); return; }
+      if (res.next === 'code') { resetting.verified = true; resetting.pass = f.password.value; codeLocked(true); codeForm.reset(); $('#cl-code-msg').textContent = ''; codeWords(true); showStep(codeForm); return; }
+      await afterReset(res);
+    } catch (err) { msg.textContent = err?.code === 'storage' ? err.message : 'Something went wrong. Please start again from “Forgot password?”.'; } finally { btn.removeAttribute('aria-busy'); }
+  });
+  $('[data-cl-act="reset-again"]').addEventListener('click', async (e) => {
+    const b = e.currentTarget; if (!resetting || resetting.verified || b.hasAttribute('aria-busy')) return; b.setAttribute('aria-busy', 'true');
+    try { const res = await store.sendReset(resetting.to); toast(res.ok ? 'A new code is on its way.' : res.error); }
     catch { toast('Something went wrong. Please try again.'); } finally { b.removeAttribute('aria-busy'); }
   });
   $('[data-cl-act="copy-key"]').addEventListener('click', async () => {

@@ -127,7 +127,7 @@ dialog.cl-zoom::backdrop { background: rgb(13 8 5 / .92); animation: app-fade va
 @media print { .cl .cl-sum, .cl .app-tabs { position: static; } .cl .cl-sum .app-btn, .cl .cl-menu-btn { display: none !important; } }
 
 /* The staff sign-in on the door */
-.cl .cl-fields { width: 100%; max-width: 420px; margin: var(--a3) auto 0; text-align: left; }
+.cl .cl-fields { width: 100%; max-width: 420px; margin: var(--a3) auto 0; text-align: left; } .cl .cl-forgot { margin: 0; text-align: center; }
 .cl [data-screen='door'] .cl-art { width: min(34vw, 130px); }
 @media (max-height: 760px) { .cl [data-screen='door'] .cl-art { display: none; } .cl [data-screen='door'] .app-title { font-size: 2.6rem; } }
 /* The second step: the app code, and the one-time setup with the picture to scan */
