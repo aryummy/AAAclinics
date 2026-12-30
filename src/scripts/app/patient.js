@@ -420,6 +420,17 @@ function run() {
     return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely ? `Likely ${levelName(likely)}` : w.title, text: w.text, note: LIKELY_NOTE };
   }
   const START_SUB = h('start-sub').textContent;
+  // Home's LVL scene (components/app/HomeLvl.astro): one layer lit at a time, in the order of the method. It only changes while Home is showing,
+  // and with less motion it stays on one. On a phone it sits above the greeting; on a tablet it takes the place beside the card.
+  const scene = h('scene'), scenePics = $$('.pt-lvl-pic', scene), wideHome = matchMedia('(min-width: 900px)'); let sceneAt = 0, sceneTimer = 0;
+  const lightLayer = (n) => { sceneAt = n; scene.dataset.on = String(n); scenePics.forEach((p, i) => p.classList.toggle('on', i === n)); };
+  const placeScene = () => { const to = wideHome.matches ? h('steps').parentElement : h('name').closest('.app-stack'); if (scene.parentElement !== to) to.prepend(scene); };
+  placeScene(); wideHome.addEventListener('change', placeScene);
+  function runScene() {
+    scene.classList.toggle('all', calm()); if (calm()) { clearInterval(sceneTimer); sceneTimer = 0; return lightLayer(1); }
+    if (sceneTimer) return;
+    sceneTimer = setInterval(() => { if (at !== 'home') { clearInterval(sceneTimer); sceneTimer = 0; return; } if (!document.hidden) lightLayer((sceneAt + 1) % scenePics.length); }, 4800);
+  }
   function paintHome() {
     h('name').textContent = `${firstName(acc.name) || 'there'}.`;
     const mine = unsent(), now = mine || rec, mode = mine ? 'ready' : d.started ? 'going' : rec ? 'sent' : 'start';
@@ -434,8 +445,8 @@ function run() {
     if (mode === 'going') { const p = draftProgress(d, have().length); ring(h('ring'), p, { label: `${Math.round(p * 100)}%` }); }
     if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = conf ? at2 : b ? 'It is not sent yet. Send it to the clinic, to go with the consultation you have booked.' : 'It is not sent yet. Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = conf ? 'Send your scan' : b ? 'Send it to the clinic' : 'Book your consultation'; }
     if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = conf ? 'See your booking' : s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
-    // Beside the card on a tablet: the drawing until something is sent, then the steps and the result.
-    h('art').hidden = !!now; h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
+    // Beside the card on a tablet: the LVL scene, large until something is sent, then small above the steps and the result.
+    scene.classList.toggle('small', !!now); runScene(); h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
     h('result').hidden = !now; h('again').hidden = !rec || d.started || !!conf;
     if (now) { const l = levelOf(now); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
   }
@@ -532,7 +543,7 @@ function run() {
   async function watch() {
     const my = ++watching, v = viewOf(d.view), memo = {}, began = performance.now(); let since = 0;
     setHold(0); point(v.down ? 'down' : '');
-    const det = await loadDetector(); if (my !== watching) return;
+    const det = await detectorOnceDrawn(); if (my !== watching) return;
     while (my === watching && mode === 'live') {
       if (video.readyState >= 2 && !document.hidden) {
         const r = det ? await det.check(video) : null; if (my !== watching || mode !== 'live') break;
@@ -616,17 +627,24 @@ function run() {
     await paintThumbs(); save();
     if (focus) (posing ? $('[data-act="pose-go"]', pose) : mode === 'kept' ? camNext : mode === 'live' ? shoot : camOn.hidden ? pick : camOn).focus({ preventScroll: true });
   }
+  // THE FACE DETECTOR NEVER STARTS BEFORE THE CAMERA IS SHOWING. Setting the detector up (scan.js) keeps this page's one thread busy for a second
+  // or more, and a camera asked for in that time does not come on until it is over: measured, that made the camera seconds late. So the detector
+  // is first asked for only once the live picture has been drawn. Do not warm it up earlier: a person can tap Start at any moment.
+  let detAsked = false;
+  const drawn = () => new Promise((done) => { const t = setTimeout(done, 1000); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 200))); });
+  const detectorOnceDrawn = async () => { if (!detAsked) { await drawn(); detAsked = true; } return loadDetector(); };
   async function startCamera({ focus = true } = {}) {
     if (!hasCamera()) { camProblem = CAMERA_WORDS.unsupported; return showView({ focus }); }
-    wakeSound(); wantCam = true; camProblem = ''; view.setAttribute('aria-busy', 'true'); said = ''; tell('Starting the camera.');
-    loadDetector(); // warms up by itself; the camera never waits for it
+    wantCam = true; camProblem = ''; view.setAttribute('aria-busy', 'true'); said = ''; tell('Starting the camera.');
     // A camera that never answers (some phones, some web views) must not leave the person waiting: after 20 seconds it counts as not started.
     let slow; const late = new Promise((_, no) => { slow = setTimeout(() => no({ code: 'other' }), 20000); });
     const starting = camera.start(); starting.catch(() => {});
+    wakeSound(); // after the camera has been asked for, so the sound never holds it up; still inside the tap, which the sound needs
     try { const on = await Promise.race([starting, late]); if (!on) return; if (at !== 'photos') { camera.stop(); return; } }
     catch (e) { wantCam = false; camera.stop(); camProblem = CAMERA_WORDS[e?.code] || CAMERA_WORDS.other; }
     finally { clearTimeout(slow); view.removeAttribute('aria-busy'); }
     await showView({ focus });
+    if (camera.live) detectorOnceDrawn();
   }
   function stopCamera() { watching++; camera.stop(); point(''); }
   function enterPhotos() { retaking = false; if (!have().length) guided.clear(); if (!viewIds.includes(d.view)) d.view = 'front'; if (have().includes(d.view)) d.view = missingAfter(d.view) || d.view; if (wantCam && have().length < viewIds.length) startCamera({ focus: false }); else showView(); }

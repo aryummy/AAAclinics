@@ -160,23 +160,45 @@ html[data-app='native'] .pt .app-splash-word { position: absolute; left: 0; righ
 @media (max-width: 899px) { .pt [data-screen='join'] .app-body { justify-content: flex-start; padding-top: clamp(var(--a3), calc((100vh - 700px) * .2), 40px); padding-bottom: var(--a3); } .pt [data-screen='join'] .app-actions { padding-top: var(--a3); } }
 @media (min-width: 900px) { .pt-welcome .app-title { font-size: 3.6rem; line-height: 1; } .pt-welcome .app-sub { font-size: 1.2rem; } .pt-welcome { gap: var(--a4); } }
 
-/* Home. The group sits in the middle of the screen; the card for a first check-in carries the drawing on a phone. */
-.pt [data-screen='home'] .app-body { padding-bottom: clamp(32px, 10vh, 120px); }
+/* Home. The group sits in the middle of the screen, under the LVL scene. */
+.pt [data-screen='home'] .app-body { padding-bottom: clamp(24px, 6vh, 120px); }
 .pt-hello { margin-block: 0 var(--a1); }
 .pt .app-hero .app-row { margin-top: var(--a2); }
-.pt-hero-art { width: 104px; margin: 0 0 var(--a4) -2px; color: var(--app-cream); }
-.pt-hero-art svg { display: block; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.pt .app-hero:not(.light) .app-draw .accent-blue { stroke: #8fb4c4; }
-.pt-side-art { display: none; }
 .pt-chev { width: 22px; height: 22px; color: var(--fg-2); }
 .pt [data-h='result'] { width: 100%; cursor: pointer; }
 .pt [data-h='result'] .app-ring { color: var(--gold); }
 @media (min-width: 900px) {
-  .pt-hero-art { display: none; }
-  .pt-side-art { display: grid; width: min(100%, 400px, 52svh); }
   .pt-side { align-items: stretch; } .pt-side .pt-mid { align-self: flex-start; }
   .pt [data-screen='home'] .app-hero { padding: 36px; gap: var(--a4); }
 }
+/* The LVL scene (components/app/HomeLvl.astro). Everything in it is a multiple of --u, which comes from her width --w, so it keeps its proportions
+   on a short phone and on a tablet (100svh - 590px: what a phone has left once the bar, the greeting and the first card are in, so Home does not scroll).
+   She stands behind a hairline at the foot, which also hides where her picture is cut at the shoulders.
+   .small (something is waiting or sent, so the cards need the room) makes it a strip. patient.js lights one layer: [data-on] for the word, .on for her. */
+.pt-lvl { container-type: inline-size; flex: none; margin-inline: calc(var(--gut) * -1); }
+.pt-lvl-in { --w: max(120px, min(66cqw, 31svh, 100svh - 590px)); --u: calc(var(--w) / 62); position: relative; display: flex; align-items: center; height: calc(var(--w) * .98); padding-left: var(--gut); overflow: hidden; }
+.pt-lvl.small .pt-lvl-in { --w: min(46cqw, 18svh); }
+.pt-lvl-in::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, rgb(109 76 42 / 0), rgb(109 76 42 / .5) 14%, rgb(109 76 42 / .5) 86%, rgb(109 76 42 / 0)); }
+.pt-lvl-words { position: relative; z-index: 1; display: grid; gap: calc(var(--u) * 3.4); }
+.pt-lvl-w { display: flex; align-items: baseline; margin: 0; font-family: var(--serif); font-size: calc(var(--u) * 8.2); line-height: 1; white-space: nowrap; color: #5d4023; opacity: .26; transition: opacity .9s var(--e-out); }
+.pt-lvl-cap { flex: none; display: block; width: auto; height: calc(var(--u) * 13.8); margin-right: calc(var(--u) * .7); overflow: visible; }
+.pt-lvl-w.k1 .pt-lvl-cap { margin-right: calc(var(--u) * -1.5); } /* the o tucks under the arm of the V */
+.pt-lvl[data-on='0'] .pt-lvl-w.k0, .pt-lvl[data-on='1'] .pt-lvl-w.k1, .pt-lvl[data-on='2'] .pt-lvl-w.k2, .pt-lvl.all .pt-lvl-w { opacity: 1; }
+.pt-lvl-who { position: absolute; right: calc(var(--u) * -6); bottom: calc(var(--w) * -.085); width: var(--w); aspect-ratio: 1400 / 1374; pointer-events: none; }
+.pt-lvl-pic { position: absolute; inset: 0; opacity: 0; transition: opacity .9s var(--e-out); } .pt-lvl-pic.on { opacity: 1; }
+.pt-lvl-pic img, .pt-lvl-pic svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; }
+.pt-lvl-pic .pt-lvl-shade { left: -13%; top: -5%; width: 120%; height: auto; opacity: .3; mix-blend-mode: multiply; } /* the soft shadow behind her */
+.pt-lvl-pic svg { overflow: visible; fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.pt-lvl-ln { stroke-width: 4.4; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; filter: drop-shadow(0 0 3px rgb(74 36 8 / .6)); transition: stroke-dashoffset 1.3s var(--e-out) var(--d, 0s), opacity .3s linear var(--d, 0s); }
+.pt-lvl-ln.fine { stroke-width: 2.4; stroke-opacity: .62; } .pt-lvl-ln.rim { stroke-width: 3.2; }
+.pt-lvl-was { stroke-width: 3.4; stroke-dasharray: .1 12; stroke-opacity: .85; opacity: 0; transition: opacity .8s linear var(--d, 0s); } /* dotted: where it was */
+.pt-lvl-dot { fill: #fff; stroke: #6d4c2a; stroke-width: 3.2; paint-order: stroke; transform-box: fill-box; transform-origin: center; scale: .2; opacity: 0; transition: scale .7s var(--e-out) var(--d, 0s), opacity .4s linear var(--d, 0s); }
+.pt-lvl-dot.head { stroke: none; filter: drop-shadow(0 0 3px rgb(74 36 8 / .6)); }
+.pt-lvl-glow { stroke: none; mix-blend-mode: screen; transform-box: fill-box; transform-origin: center; scale: .6; opacity: 0; transition: scale 1.6s var(--e-out) var(--d, 0s), opacity 1.2s linear var(--d, 0s); }
+.pt-lvl-pic.on .pt-lvl-ln { stroke-dashoffset: 0; opacity: 1; } .pt-lvl-pic.on :is(.pt-lvl-was, .pt-lvl-dot, .pt-lvl-glow) { opacity: 1; scale: 1; }
+.pt-lvl-pic:not(.on) :is(.pt-lvl-ln, .pt-lvl-was, .pt-lvl-dot, .pt-lvl-glow) { transition-delay: 0s; transition-duration: .4s; } /* leaving: all at once, with her */
+@media (min-width: 900px) { .pt-lvl { margin-inline: 0; } .pt-lvl-in { --w: min(64cqw, 46svh); padding-left: 0; } .pt-lvl.small .pt-lvl-in { --w: min(40cqw, 20svh); } }
+@media (prefers-reduced-motion: reduce) { .pt-lvl-w, .pt-lvl-pic, .pt-lvl-pic * { transition: none !important; } }
 
 /* A question: the guide, the question, one line. The count is in the top bar. */
 .pt-guide { flex: none; width: min(320px, 34svh); aspect-ratio: 1; overflow: hidden; border-radius: 28px; background: #ecdcc5; box-shadow: 0 0 0 1px rgb(143 108 69 / .18), 0 14px 34px -18px rgb(74 48 22 / .45); isolation: isolate; }

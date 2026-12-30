@@ -9,6 +9,7 @@ import AppBar from '../../components/app/AppBar.astro';
 import Logo from '../../components/Logo.astro';
 import CheckGuide from '../../components/app/CheckGuide.astro';
 import IntroArt from '../../components/app/IntroArt.astro';
+import HomeLvl from '../../components/app/HomeLvl.astro';
 import '../../styles/app-patient.css';
 import { layers } from '../../data/lvl.js';
 import { clinics, deposit } from '../../data/site.js';
@@ -18,10 +19,7 @@ import { products } from '../../data/products.js';
 import { treatments } from '../../data/treatments.js';
 import { AGES, LIKELY_NOTE, LIMITS, PRIVACY_URL, REFUNDS_URL, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
 
-const face = 'M50 9c19 0 31 15 31 37 0 26-14 45-31 45S19 72 19 46C19 24 31 9 50 9z';
 const x = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
-// The marks of the three layers on the one face: ligaments at the sides, volume in the cheeks, lift up the middle.
-const marks = { lig: ['M19 38H6M20 54H5M26 70H10', 'M81 38h13M80 54h15M74 70h16'], vol: ['M27 50c2 9 9 13 16 11', 'M73 50c-2 9-9 13-16 11'], up: 'M50 60V34M41 43l9-9 9 9' };
 // The safety questions in a few words each, so the screen is a handful of cards, not a list to read. The meaning is the full sentence's
 // (SAFETY_PATIENT in data/app.js, which is also what a screen reader hears); the ids and what is saved do not change.
 const safetyShort = {
@@ -165,11 +163,9 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
       <section class="app-screen wide center" data-screen="home" aria-labelledby="pt-h-home" hidden>
         <div class="app-body"><div class="app-split">
           <div class="app-stack loose app-stagger">
+            <HomeLvl />
             <h1 class="app-title xl pt-hello" id="pt-h-home" tabindex="-1">Hello, <em data-h="name"></em></h1>
             <div class="app-hero" data-h="start">
-              <div class="pt-hero-art app-draw" aria-hidden="true"><svg viewBox="0 0 100 100">
-                <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
-              </svg></div>
               <h2 class="app-hero-title" data-h="start-title">Find your likely LVL level.</h2>
               <p class="app-sub" data-h="start-sub">A face scan from six angles, then ten quick questions. Book your consultation and the clinic gets it all.</p>
               <div class="app-row"><button class="app-btn fit" type="button" data-act="start" data-h="start-go">Start check-in</button></div>
@@ -191,9 +187,6 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
             </div>
           </div>
           <div class="app-stack app-stagger pt-side">
-            <div class="app-art app-draw pt-side-art" data-h="art" aria-hidden="true"><svg viewBox="0 0 100 100">
-              <path pathLength="1" d={face} />{marks.lig.map((d) => <path class="accent-blue" pathLength="1" style="--i: 2" d={d} />)}{marks.vol.map((d) => <path class="accent" pathLength="1" style="--i: 3" d={d} />)}<path class="float" pathLength="1" style="--i: 4" d={marks.up} />
-            </svg></div>
             <div class="app-card pt-wide-only" data-h="steps" hidden><ol class="app-timeline" data-h="timeline-wide"></ol></div>
             <button class="app-card tap" type="button" data-nav="result" data-h="result" hidden>
               <span class="app-media"><span class="app-ring" data-h="result-ring"></span><span class="app-media-body"><strong data-h="result-title"></strong><small>See your result</small></span>
