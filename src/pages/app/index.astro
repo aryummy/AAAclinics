@@ -13,7 +13,7 @@ import '../../styles/app-patient.css';
 import { layers } from '../../data/lvl.js';
 import { clinics, deposit } from '../../data/site.js';
 import { AGE_Q, checks, skipLabel, total } from '../../data/lvl-check.js';
-import { IDEA_NOTE, PLAN_SLUGS } from '../../data/plan-idea.js';
+import { IDEA_NOTE, AMOUNT_NOTE, PLAN_SLUGS } from '../../data/plan-idea.js';
 import { products } from '../../data/products.js';
 import { treatments } from '../../data/treatments.js';
 import { AGES, LIKELY_NOTE, LIMITS, PRIVACY_URL, REFUNDS_URL, SAFETY_PATIENT, VIEWS } from '../../data/app.js';
@@ -27,6 +27,7 @@ const marks = { lig: ['M19 38H6M20 54H5M26 70H10', 'M81 38h13M80 54h15M74 70h16'
 const safetyShort = {
   preg: ['Pregnant or breastfeeding'], thin: ['Blood thinners', 'or I bleed or bruise easily'], hsv: ['Cold sores'], auto: ['Autoimmune condition', 'or I heal slowly'],
   perm: ['Permanent filler', 'in my face'], iso: ['Isotretinoin', 'now, or stopped under 6 months ago'], keloid: ['Keloids or raised scars'], infect: ['Infection or broken skin', 'on my face now'],
+  recent: ['Filler or Botox', 'in the last 2 weeks'],
 };
 // How each photo sits in its frame in the likely plan, so the whole product shows: --r the frame's shape when the product leads the list,
 // --y which part of the photo's height shows, --z how far it moves in. Cut-out packs need none of this.
@@ -265,7 +266,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
           <div class="app-actions" hidden><button class="app-btn" type="button" data-act="next">Next</button></div>
         </section>))}
 
-      <!-- 5d. Safety: "None of these" first, then eight short cards -->
+      <!-- 5d. Safety: "None of these" first, then nine short cards -->
       <section class="app-screen wide center" data-screen="safety" data-title="Safety" aria-labelledby="pt-h-safety" hidden>
         <div class="app-body"><div class="app-split">
           <header class="app-stack app-stagger"><h1 class="app-title" id="pt-h-safety" tabindex="-1">Does any of this apply to you?</h1><p class="app-note pt-911">If your face droops suddenly, call 911.</p></header>
@@ -306,7 +307,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
         <div class="app-actions"><button class="app-btn" type="button" data-nav="plan" data-s="plan-btn" hidden>See your plan</button><button class="app-btn" type="button" data-nav="idea" data-s="idea-btn" hidden>See your likely treatments</button><button class="app-btn" type="button" data-nav="book" data-s="book-btn">Book your consultation</button><button class="app-btn ghost" type="button" data-nav="home" data-dir="back" data-s="done-btn">Done</button></div>
       </section>
 
-      <!-- 6b. The likely plan: the treatments they would likely get, named large and once each, then the steps behind them, folded away. An idea from the answers (data/plan-idea.js), never a prescription. -->
+      <!-- 6b. The likely plan: the treatments they would likely get, named large and once each with an estimated amount where there is one, then the steps behind them, folded away. An idea from the answers (data/plan-idea.js), never a prescription. -->
       <section class="app-screen wide center" data-screen="idea" data-title="Likely plan" aria-labelledby="pt-h-idea" hidden>
         <div class="app-body"><div class="app-split">
           <header class="app-stack tight app-stagger pt-idea-head"><h1 class="app-title" id="pt-h-idea" tabindex="-1" data-i="title"></h1><p class="app-sub" data-i="over"></p></header>
@@ -315,6 +316,7 @@ const FRAME = { 'dermal-fillers': '--r:2.1;--z:1.2', 'medical-skincare': '--r:1.
             {PLAN_SLUGS.map((slug) => { const t = treatments.find((x) => x.slug === slug), { cut } = products[slug]; return <template data-product={slug}><li class="app-card" data-name={t.name}><span class:list={['pt-pack', { cut }]} style={FRAME[slug]}><img src={`/img/products/${slug}.webp`} alt="" width={cut?.[0] || 1200} height={cut?.[1] || 1200} /></span><div class="pt-idea-text"><h2>{t.name}</h2></div></li></template>; })}
             <div class="app-stack tight" data-i="notes" hidden></div>
             <details class="pt-why"><summary>What each step does</summary><ol data-i="steps"></ol></details>
+            <p class="app-fine" data-i="amounts" hidden>{AMOUNT_NOTE}</p>
             <p class="app-fine">{IDEA_NOTE}</p>
           </div>
         </div></div>

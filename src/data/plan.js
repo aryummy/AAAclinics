@@ -25,12 +25,13 @@ export const GRADE_IDS = [...FINDINGS.flatMap((l) => l.items.map((it) => it.id))
 const g = (grades, id) => { const v = Math.round(Number(grades?.[id])); return v >= 0 ? Math.min(3, v) : 0; };
 export function skinSummary(grades) { let sum = 0, peak = 0; for (const s of SKIN) { const v = g(grades, s.id); sum += v; if (v > peak) peak = v; } return { pct: Math.round(sum / (SKIN.length * 3) * 100), peak, sum }; }
 
-// THE TREATMENTS, per layer. when: always | marked (a 3 in the layer) | moderate (a 2 or more) | heavy (a 3, or three 2s) | never (only when the clinician adds it).
+// THE TREATMENTS, per layer. when: always | marked (a 3 in the layer) | moderate (a 2 or more) | heavy (a 3, or three 2s) | areas (its own areas add up to
+// 2 or more) | never (only when the clinician adds it). A syringe product with its own `areas` (Radiesse in Volume) takes those areas; HA takes the rest.
 // q: millilitres per side at grades 1, 2 and 3 (from the file), for the clinic's own estimate of syringes. The patient's copy never shows an amount.
 const Q = { lig: [[0.1, 0.2], [0.2, 0.3], [0.3, 0.5]], cheek: [[0.3, 0.5], [0.5, 1], [1, 1.5]], tear: [[0.2, 0.3], [0.3, 0.5], [0.5, 0.7]], prejowl: [[0.2, 0.3], [0.3, 0.5], [0.5, 1]], chin: [[0.5, 1], [1, 2], [2, 3]] };
-const ML = { temporal: Q.lig, orbital: Q.lig, zygomatic: Q.lig, masseteric: Q.lig, mandibular: Q.lig, temple: Q.cheek, latcheek: Q.cheek, medcheek: Q.cheek, tear: Q.tear, prejowl: Q.prejowl, chin: Q.chin };
-const MIDLINE = new Set(['chin']);
-const THREADS = { brow: [[1, 2], [2, 2], [2, 3]], midface: [[2, 2], [2, 3], [3, 4]], jaw: [[2, 3], [3, 4], [4, 5]], neck: [[2, 3], [3, 4], [4, 6]] };
+export const ML = { temporal: Q.lig, orbital: Q.lig, zygomatic: Q.lig, masseteric: Q.lig, mandibular: Q.lig, temple: Q.cheek, latcheek: Q.cheek, medcheek: Q.cheek, tear: Q.tear, prejowl: Q.prejowl, chin: Q.chin };
+export const MIDLINE = new Set(['chin']);
+export const THREADS = { brow: [[1, 2], [2, 2], [2, 3]], midface: [[1, 2], [2, 3], [3, 4]], jaw: [[1, 3], [3, 4], [4, 5]], neck: [[1, 2], [2, 3], [3, 5]] };
 export const TX = {
   lig: [
     { id: 'ha_hg', name: 'High-G\u2032 HA filler', kind: 'syringe', size: 1, when: 'always' },
@@ -39,7 +40,7 @@ export const TX = {
   vol: [
     { id: 'ha_v', name: 'HA filler', kind: 'syringe', size: 1, when: 'always' },
     { id: 'plla', name: 'PLLA (Sculptra)', kind: 'course_vol', when: 'heavy' },
-    { id: 'caha_v', name: 'CaHA (Radiesse)', kind: 'syringe', size: 1.5, when: 'never' },
+    { id: 'caha_v', name: 'CaHA (Radiesse)', kind: 'syringe', size: 1.5, when: 'areas', areas: ['latcheek', 'prejowl', 'chin'] },
   ],
   ten: [
     { id: 'rf', name: 'Microneedling', kind: 'course_rf', when: 'always' },
@@ -53,7 +54,9 @@ const COURSE_BIO = [[3, '1 syringe or vial per session, 2 sessions'], [7, '1 to 
 const COURSE_RF = [[3, '3 sessions, 4 to 6 weeks apart'], [7, '3 to 4 sessions, 4 to 6 weeks apart'], [99, '4 to 5 sessions, 4 to 6 weeks apart']];
 const band = (table, s) => (table.find(([upTo]) => s <= upTo) || table.at(-1))[1];
 const split = (t) => { let i = t.indexOf(' over '); if (i > -1) return [t.slice(0, i), t.slice(i + 6)]; i = t.lastIndexOf(', '); return i > -1 ? [t.slice(0, i), t.slice(i + 2)] : [t, '']; };
-const r1 = (x) => Math.round(x * 10) / 10;
+export const r1 = (x) => Math.round(x * 10) / 10;
+// The Sculptra course for a total volume grade: ['3 to 4 vials', '2 to 3 sessions'].
+export const volCourse = (sum) => split(band(COURSE_VOL, sum));
 // The layers a level's plan covers. Bespoke (4) covers whichever layers have a finding.
 const LEVEL_LAYERS = { 0: [], 1: ['lig'], 2: ['lig', 'vol', 'ten'], 3: ['lig', 'vol', 'ten', 'lift'] };
 const layerOf = (id) => FINDINGS.find((l) => l.id === id);
@@ -61,6 +64,7 @@ const peakOf = (grades, l) => Math.max(0, ...l.items.map((it) => g(grades, it.id
 
 function suggests(grades, l, o) {
   const vals = l.items.map((it) => g(grades, it.id)), peak = Math.max(0, ...vals);
+  if (o.when === 'areas') return (o.areas || []).reduce((t, id) => t + g(grades, id), 0) >= 2;
   return o.when === 'always' ? true : o.when === 'marked' ? peak >= 3 : o.when === 'moderate' ? peak >= 2 : o.when === 'heavy' ? peak >= 3 || vals.filter((v) => v >= 2).length >= 3 : false;
 }
 // { amount (the clinic's estimate), sessions } for one treatment, from the grades.
@@ -68,7 +72,8 @@ export function dose(grades, layerId, o) {
   const l = layerOf(layerId), sums = Object.fromEntries(layerSummary(grades).map((s) => [s.id, s.sum]));
   if (o.kind === 'syringe') {
     let lo = 0, hi = 0;
-    for (const it of l.items) { const v = g(grades, it.id), q = ML[it.id]?.[v - 1]; if (!v || !q) continue; const m = MIDLINE.has(it.id) ? 1 : 2; lo += q[0] * m; hi += q[1] * m; }
+    const own = o.areas?.length ? o.areas : null, taken = own ? [] : TX[layerId].filter((x) => x.id !== o.id && x.kind === 'syringe' && x.areas?.length && suggests(grades, l, x)).flatMap((x) => x.areas);
+    for (const it of l.items) { const v = g(grades, it.id), q = ML[it.id]?.[v - 1]; if (!v || !q || (own ? !own.includes(it.id) : taken.includes(it.id))) continue; const m = MIDLINE.has(it.id) ? 1 : 2; lo += q[0] * m; hi += q[1] * m; }
     if (!hi) return { amount: '', sessions: '1 session' };
     const size = o.size || 1, a = Math.max(1, Math.ceil(lo / size - 0.15)), b = Math.max(a, Math.ceil(hi / size - 0.15));
     return { amount: `${a === b ? a : `${a} to ${b}`} syringe${b === 1 ? '' : 's'} (${size} mL), ${r1(lo)} to ${r1(hi)} mL`, sessions: '1 session' };
@@ -103,7 +108,7 @@ export function skinPlan(grades, skin = {}, flags = []) {
   const v = (id) => g(grades, id), mx = (...ids) => Math.max(0, ...ids.map(v));
   const st = skin.type || '', oily = st === 'Oily' || st === 'Combination' || v('s_oil') >= 2, dry = st === 'Dry' || v('s_dry') >= 2, sens = st === 'Sensitive' || v('s_sens') >= 2;
   const pig = mx('s_sun', 's_mel', 's_pih', 's_tone'), red = mx('s_red', 's_tel', 's_flush'), tex = mx('s_pores', 's_rough'), cong = mx('s_cong', 's_acne');
-  const dark = (+skin.fitz || 0) >= 4, preg = flags.includes('preg'), mel = v('s_mel') >= 1;
+  const dark = (+skin.fitz || 0) >= 4, preg = flags.includes('preg'), mel = v('s_mel') >= 1 || flags.includes('melasma');
   const am = [], pm = [], tx = [], notes = [];
   const cleanser = sens ? 'Soothing Cleanser' : red >= 2 || dry ? 'Gentle Cleanser' : oily || cong >= 1 || tex >= 1 ? 'LHA Cleanser' : 'Gentle Cleanser';
   am.push(cleanser); pm.push(cleanser);
@@ -120,7 +125,7 @@ export function skinPlan(grades, skin = {}, flags = []) {
     if (pig >= 2 && !mel) tx.push({ name: 'Superficial brightening peels', amount: '4 to 6 peels', sessions: 'Every 2 to 4 weeks' });
     if (mel) tx.push({ name: 'Gentle superficial peels', amount: '4 to 6 peels', sessions: 'Every 3 to 4 weeks' });
     if (cong >= 2) tx.push({ name: 'Salicylic acid peels', amount: '4 to 6 peels', sessions: 'Every 2 to 4 weeks' });
-    let u = 0; if (v('s_frown')) u += 20; if (v('s_crow')) u += 24; if (v('s_fore')) u += 15;
+    let u = [0, 20, 20, 25][v('s_frown')] + [0, 20, 24, 24][v('s_crow')] + [0, 10, 15, 20][v('s_fore')]; u = Math.round(u / 10) * 10; // units by grade, to the nearest ten
     if (u) tx.push({ name: 'Neurotoxin', amount: `About ${u} units (Botox-equivalent)`, sessions: '1 session, review at 2 weeks; repeat every 4 to 6 months' });
     if (v('s_lines') >= 2 || v('s_dehyd') >= 2) tx.push({ name: 'Skin booster', amount: '1 syringe per session', sessions: '3 sessions, 4 weeks apart' });
     if (tex >= 2 || v('s_scars') >= 1) tx.push({ name: 'Microneedling for texture', amount: 'Full face', sessions: '3 sessions, 4 to 6 weeks apart' });

@@ -736,11 +736,12 @@ function run() {
     const dot = (x) => { const n = el('span', 'pt-step', x.verb); n.dataset.layer = x.id; return n; }, card = (slug) => $(`template[data-product="${slug}"]`).content.cloneNode(true).firstElementChild;
     i('treatments').replaceChildren(...p.treatments.map((x) => {
       const li = card(x.slug), text = li.querySelector('.pt-idea-text'), steps = el('p', 'pt-idea-steps');
-      if (x.maybe) text.prepend(el('span', 'app-chip', 'Possibly')); if (x.where) text.append(el('p', '', x.where));
+      if (x.maybe) text.prepend(el('span', 'app-chip', 'Possibly')); if (x.amount) text.append(el('p', 'pt-idea-amount', x.amount)); if (x.where) text.append(el('p', '', x.where));
       steps.append(...x.steps.filter((y) => y.id !== 'skin').map(dot)); if (steps.childElementCount) text.append(steps); return li;
     }));
     i('steps').replaceChildren(...p.steps.map((x) => { const li = el('li'); li.append(dot(x), el('p', '', `${x.does}.`), el('p', 'pt-why-with', x.products.map((y) => card(y).dataset.name).join(', '))); return li; }));
     $('.pt-why').open = false;
+    i('amounts').hidden = !p.treatments.some((x) => x.amount);
     i('notes').hidden = !p.notes.length; i('notes').replaceChildren(...p.notes.map((t) => el('p', 'app-note', t)));
     i('book').textContent = bookWords(); i('done').hidden = !!unsent();
   }

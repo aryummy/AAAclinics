@@ -25,8 +25,9 @@ assert.deepEqual(FINDINGS.map((l) => l.id), ['lig', 'vol', 'ten', 'lift']);
 assert.deepEqual(FINDINGS.map((l) => l.items.length), [5, 6, 4, 4]);
 const itemIds = FINDINGS.flatMap((l) => l.items.map((i) => i.id)); assert.equal(new Set(itemIds).size, 19);
 for (const l of FINDINGS) { assert.ok(l.name && l.verb && l.sub); assert.equal(l.scale.length, 4); for (const it of l.items) { assert.deepEqual(Object.keys(it).sort(), ['id', 'name', 'note']); } }
-assert.equal(SAFETY.length, 8); for (const s of SAFETY) assert.equal(s.length, 3);
-assert.deepEqual(SAFETY_PATIENT.map((s) => s[0]), SAFETY.map((s) => s[0])); for (const s of SAFETY_PATIENT) assert.equal(s.length, 2);
+assert.equal(SAFETY.length, 11); for (const s of SAFETY) assert.equal(s.length, 3);
+assert.deepEqual(SAFETY.slice(8).map((s) => s[0]), ['recent', 'melasma', 'none'], 'added by the clinic on 2026-12-30');
+assert.deepEqual(SAFETY_PATIENT.map((s) => s[0]), SAFETY.map((s) => s[0]).filter((id) => id !== 'melasma' && id !== 'none'), 'the patient is not asked to judge melasma'); for (const s of SAFETY_PATIENT) assert.equal(s.length, 2);
 assert.deepEqual(Object.keys(PACKAGES), ['1', '2', '3', '4']); assert.equal(PACKAGES[1].pkg, 'Essence'); assert.equal(PACKAGES[4].pkg, 'Bespoke');
 assert.doesNotMatch(JSON.stringify([PACKAGES, FINDINGS, SAFETY_PATIENT]), /\$|price|\bml\b/i);
 

@@ -83,8 +83,14 @@ export const SAFETY = [
   ['iso', 'Isotretinoin now or < 6 months', 'Defer threads; conservative microneedling'],
   ['keloid', 'Keloid or raised scars', 'Test spot; caution with threads and microneedling'],
   ['infect', 'Active infection or open skin', 'Defer treatment in that area'],
+  ['recent', 'Filler or toxin in the last 2 weeks', 'Wait until 2 weeks have passed before treating that area'],
+  ['melasma', 'Melasma suspected', 'No heat-heavy settings; gentle peels only'],
+  ['none', 'None of the above', 'Screen completed, nothing found'],
 ];
-// The same eight, in the patient's words. No clinic note.
+// "None of the above" stands alone: ticking it clears the others, and ticking another clears it.
+export const SAFETY_NONE = 'none';
+// What a patient is asked, in the patient's words. No clinic note. Melasma is the clinic's to judge, and "None of these" is its own button.
+// OURS, for the clinic to approve: the wording, and asking the patient about recent filler or toxin at all.
 export const SAFETY_PATIENT = [
   ['preg', 'I am pregnant or breastfeeding'],
   ['thin', 'I take blood thinners, or I bleed or bruise easily'],
@@ -94,8 +100,9 @@ export const SAFETY_PATIENT = [
   ['iso', 'I take isotretinoin, or I stopped it less than 6 months ago'],
   ['keloid', 'I get keloids or raised scars'],
   ['infect', 'I have an infection or broken skin on my face now'],
+  ['recent', 'I had filler or Botox in the last 2 weeks'],
 ];
-const safetyIds = SAFETY.map((s) => s[0]);
+const safetyIds = SAFETY_PATIENT.map((s) => s[0]); // what a check-in may carry
 export const PACKAGES = {
   1: { pkg: 'Essence', name: 'Prevent and refresh' },
   2: { pkg: 'Signature', name: 'Restore and tighten' },

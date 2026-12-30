@@ -2,7 +2,7 @@
 // Everything it reads and writes goes through clinic-store.js, which talks to the clinic's online storage.
 // Anything that comes from a record reaches the page as text (textContent) or through a property, never as HTML.
 // The rules (suggested level, layer shares, slots) are data/app.js, unchanged; this file only shows them and saves what the clinician chose.
-import { FINDINGS, SAFETY, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, initials, levelName } from '../../data/app.js';
+import { FINDINGS, SAFETY, SAFETY_NONE, PACKAGES, VIEWS, STATUSES, STATUS_WORDS, LIMITS, PRIVATE_EMAIL_NOTE, isPrivateEmail, suggestedLevel, layerSummary, initials, levelName } from '../../data/app.js';
 import { SKIN, SKIN_SCALE, suggestPlan, cleanPlan, planDocument, skinPlan, skinSummary } from '../../data/plan.js';
 import { renderPlan, planPdf, pdfName, givePdf, loadImage } from './plan-view.js';
 import { loadDetector } from './scan.js';
@@ -12,6 +12,7 @@ import { clinics } from '../../data/site.js';
 import { about } from '../../data/selfcheck.js';
 import { readAnswers } from '../../data/lvl-check.js';
 import * as store from './clinic-store.js';
+import { wireQuick } from './clinic-quick.js';
 import { bar } from './shell.js';
 import { go, stagger, ring, result, bindIndicator, tabs, openSheet, closeSheet, toast, calm, replay, shake, EASE, TIME } from './motion.js';
 
@@ -101,7 +102,7 @@ const afterClose = (dialog, fn) => dialog.addEventListener('close', () => { cons
 // WHICH SCREEN. Staff sign in once in a tab (clinic-store.js keeps it there; the mark below only avoids a flash of the door on a reload); after that the address decides: #p=<id> is a check-in, anything else the inbox.
 // On a wide window the inbox and the check-in sit side by side; on a narrow one they take turns, like two screens.
 const DOOR = 'aaa-lvl-clinic';
-const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), joinForm = $('[data-screen="join"]'), mailForm = $('[data-screen="mail"]'), forgotForm = $('[data-screen="forgot"]'), resetForm = $('[data-screen="reset"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
+const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), joinForm = $('[data-screen="join"]'), mailForm = $('[data-screen="mail"]'), forgotForm = $('[data-screen="forgot"]'), resetForm = $('[data-screen="reset"]'), desk = $('[data-screen="desk"]'), quickBox = $('[data-screen="quick"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
 const menuBtn = $('[data-cl="menu"]'), blank = $('[data-p="blank"]'), chart = $('[data-p="chart"]');
 const wideMq = matchMedia('(min-width: 900px)');
 let ownerAsked = false, opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, mailTo = '', paneAt = null, booted = null, at = location.hash, skipHash = false;
@@ -111,7 +112,7 @@ const toInbox = () => { location.hash = '#inbox'; };
 
 // The sign-in has up to three screens: the password (door), then the app code (codeForm), or the first-time app setup (setupForm). doorAt is the one showing.
 function showDoor() {
-  const was = screen, from = was === 'desk' ? desk : doorAt !== door ? doorAt : null; screen = 'door'; paneAt = null; doorAt = door; setupId = null;
+  const was = screen, from = was === 'desk' ? desk : was === 'quick' ? quickBox : doorAt !== door ? doorAt : null; screen = 'door'; paneAt = null; doorAt = door; setupId = null;
   menuBtn.hidden = true; bar.title(''); bar.back(null); clearOops();
   if (was !== 'door' || from) go(from, door, from || was ? 'back' : 'fade', { focus: !!from });
 }
@@ -145,12 +146,20 @@ function showDesk(pane, dir = 'forward') {
   const head = pane === 'patient' ? $('#cl-h-patient') : $('#cl-h-inbox');
   if (was !== 'desk') {
     inboxPane.hidden = !wide && pane !== 'inbox'; chartPane.hidden = !wide && pane !== 'patient';
-    go(was === 'door' ? doorAt : null, desk, was ? 'forward' : 'fade', { focus: false }); doorAt = door;
+    go(was === 'door' ? doorAt : was === 'quick' ? quickBox : null, desk, was === 'quick' ? 'back' : was ? 'forward' : 'fade', { focus: false }); doorAt = door;
     if (was) focusOn(head);
   } else if (wide) {
     inboxPane.hidden = chartPane.hidden = false;
     if (wasPane !== pane) focusOn(head);
   } else if (wasPane !== pane || to.hidden) { go(from, to, dir, { focus: false }); focusOn(head); }
+}
+// The Quick pre-consult (clinic-quick.js): its own screen, reached from the menu and from the inbox, at #quick.
+let quick = null;
+function showQuick() {
+  const was = screen; screen = 'quick'; paneAt = null;
+  menuBtn.hidden = false; bar.title('Quick pre-consult'); bar.back(toInbox);
+  if (was !== 'quick') { go(was === 'desk' ? desk : was === 'door' ? doorAt : null, quickBox, was ? 'forward' : 'fade', { focus: false }); doorAt = door; focusOn($('#cl-h-quick')); }
+  quick?.enter();
 }
 // Turning an iPad, or dragging a window across the line: the panes go side by side or take turns again.
 wideMq.addEventListener?.('change', () => {
@@ -162,7 +171,7 @@ wideMq.addEventListener?.('change', () => {
 
 // Asks once, the first time a screen needs it, whether a member of staff is signed in here.
 const boot = () => (booted ||= (async () => { trusted ||= await store.staff(); })().catch((e) => { booted = null; throw e; }));
-function lock() { opened = trusted = false; booted = null; ownerAsked = false; $('[data-cl="people"]').hidden = true; pp('staff').replaceChildren(); pp('found').replaceChildren(); pp('log-rows').replaceChildren(); cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); v$('rows').replaceChildren(); v$('found').replaceChildren(); v$('waiting').hidden = true; }
+function lock() { quick?.clear(); opened = trusted = false; booted = null; ownerAsked = false; $('[data-cl="people"]').hidden = true; pp('staff').replaceChildren(); pp('found').replaceChildren(); pp('log-rows').replaceChildren(); cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); v$('rows').replaceChildren(); v$('found').replaceChildren(); v$('waiting').hidden = true; }
 async function route() {
   at = location.hash;
   if (!opened) { showDoor(); return; }
@@ -170,6 +179,7 @@ async function route() {
   try { await boot(); clearOops(); } catch (e) { showDesk('inbox', 'back'); oops(e); return; }
   if (!trusted) { lock(); showDoor(); return; }
   if (!ownerAsked) { ownerAsked = true; store.amOwner().then((yes) => { if (trusted) $('[data-cl="people"]').hidden = !yes; }); } // the owner's menu row; the database checks again on every use
+  if (location.hash === '#quick') { if (cur) { cur = null; dirty = false; chart.hidden = true; blank.hidden = false; } showQuick(); return; }
   if (id) await openPatient(id); else await openInbox();
 }
 function goInbox(note = '') { if (note) toast(note); dirty = false; if (wanted()) toInbox(); else route(); }
@@ -427,7 +437,7 @@ function fillReview() {
   const rv = cur.review || {}, grades = rv.grades || {}, saved = reviewed(cur);
   form.reset();
   for (const id of itemIds) { const v = grades[id]; if (Number.isInteger(v) && v >= 0 && v <= 3) form.elements[`g-${id}`].value = String(v); }
-  const told = Array.isArray(cur.safety) ? cur.safety : [], flags = saved ? (Array.isArray(rv.flags) ? rv.flags : []) : told;
+  const told = Array.isArray(cur.safety) ? cur.safety : [], has = saved ? (Array.isArray(rv.flags) ? rv.flags : []) : told, flags = has.some((f) => f !== SAFETY_NONE) ? has.filter((f) => f !== SAFETY_NONE) : has;
   for (const box of $$('input[name="flag"]', form)) box.checked = flags.includes(box.value);
   for (const n of $$('[data-told]', form)) n.hidden = !told.includes(n.dataset.told);
   form.elements.level.value = saved && rv.level !== suggestedLevel(grades) ? String(rv.level) : 'auto';
@@ -489,6 +499,8 @@ async function saveReview(e) {
 function wireReview() {
   levelSeg = bindIndicator($('[data-levels]')); bindIndicator($('[data-steps]'));
   const touched = () => { dirty = true; sync(); };
+  // "None of the above" and the other safety flags take each other's place.
+  form.addEventListener('change', (e) => { const b = e.target; if (b.name !== 'flag' || !b.checked) return; for (const x of $$('input[name="flag"]', form)) if (x !== b && (b.value === SAFETY_NONE || x.value === SAFETY_NONE)) x.checked = false; });
   form.addEventListener('change', touched); form.addEventListener('input', (e) => { if (e.target.matches('input[type="text"], textarea')) touched(); });
   // The plan's fields belong to the same form (form="cl-review") but sit on the Plan tab. A change by hand there stops the filling in from the grading.
   const planBox = $('[data-l="form"]');
@@ -751,6 +763,7 @@ function wireBooking() {
 // THE MENU, AND THE THINGS BEHIND A QUESTION
 async function closeSide(opener) {
   if (dirty && !(await ask({ title: 'Sign out without saving?', text: 'Your grading on this check-in is not saved yet.', yes: 'Sign out', no: 'Stay', opener }))) return;
+  if (!dirty && quick?.busy() && !(await ask({ title: 'Sign out and clear the pre-consults?', text: 'The pre-consult patients on this page are not stored. Copy or download today\u2019s list first if the nurse needs it.', yes: 'Sign out', no: 'Stay', opener }))) return;
   await store.signOut(); lock();
   if (location.hash) { skipHash = false; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
   route();
@@ -885,11 +898,12 @@ function wire() {
   $('[data-cl-act="copy-key"]').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(($('#cl-qr-key').textContent || '').replace(/\s+/g, '')); toast('Key copied.'); } catch { toast('Could not copy. Please type the key instead.'); }
   });
-  afterClose($('#cl-menu'), (v) => { if (v === 'close') closeSide(menuBtn); if (v === 'people') openPeople(menuBtn); });
+  afterClose($('#cl-menu'), (v) => { if (v === 'close') closeSide(menuBtn); if (v === 'people') openPeople(menuBtn); if (v === 'quick') location.hash = '#quick'; });
   $('[data-p="more"]').addEventListener('click', (e) => openSheet($('#cl-more'), { opener: e.currentTarget }));
   afterClose($('#cl-more'), (v) => { if (v === 'remove') removeThis($('[data-p="more"]')); });
   tabsCtl = tabs($('#cl-tabs'), { onChange: (tab) => { markTab(); toTabs(); if (tab.id === 'cl-t-answers' && cur) drawResult(); if (tab.id === 'cl-t-grade') levelSeg?.update(); if (tab.id === 'cl-t-plan') enterPlan(); if (tab.id === 'cl-t-overview') drawOverview(); } }); markTab();
   wireInbox(); wireVisits(); wirePeople(); wireViewer(); wireReview(); wireBooking();
+  quick = wireQuick({ root: document, packages: async () => { if (!packagesCache.length) packagesCache = await store.packages(); return packagesCache; } });
 
   // Leaving a check-in with grading that is not saved asks first.
   addEventListener('hashchange', async () => {
@@ -903,7 +917,7 @@ function wire() {
     if (cur && wanted() !== cur.id) dirty = false;
     route();
   });
-  addEventListener('beforeunload', (e) => { if (dirty && cur) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', (e) => { if ((dirty && cur) || quick?.busy()) { e.preventDefault(); e.returnValue = ''; } }); // the pre-consults are nowhere but this page
 
   // A check-in that arrives, or that someone else on staff changes, shows without a reload.
   let queued = false;

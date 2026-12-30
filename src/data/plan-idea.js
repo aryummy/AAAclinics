@@ -1,12 +1,17 @@
 // THE LIKELY PLAN a patient sees with their likely level: first the clinic's own treatments they would likely get, each named once, then the
 // steps behind them. Never a prescription. The steps and the thresholds are the clinic's (suggestTreatments in plan.js), on areas read from the answers (lvl-check.js).
-// Every treatment named is one the website sells (data/treatments.js, by slug). No amounts and no prices. The prescription ones are never named.
+// Every treatment named is one the website sells (data/treatments.js, by slug). No prices. The prescription ones are never named.
+// AMOUNTS: syringes, vials and threads are shown as an estimate, worked out from the answers by the clinic's Quick pre-consult rules
+// (pre-consult.js). The clinic chose to show them (30 December 2026). They are confirmed or changed at the assessment, and the screen says so.
 // Pure functions: node tests/lvl-check.test.mjs
 import { FINDINGS } from './app.js';
 import { VERSION, estimate } from './lvl-check.js';
 import { suggestTreatments } from './plan.js';
+import { quickEstimate } from './pre-consult.js';
 
 export const IDEA_NOTE = 'This is an idea based on your own answers, not a prescription. The clinic decides the plan with you, in person.';
+export const AMOUNT_NOTE = 'The amounts are an estimate. Treatments and amounts are confirmed or changed at your LVL assessment.';
+const some = (n, one, many) => `About ${n} ${n === '1' ? one : many}`;
 // How long each level usually takes, from the clinic's LVL Assessment file.
 const OVER = { 1: 'Usually over 2 to 3 months', 2: 'Usually over 3 to 6 months', 3: 'Usually over 6 to 9 months' };
 const DOES = { lig: 'Support at the points that hold the face up', vol: 'Give back what has been lost, and only that', ten: 'Firm the skin', lift: 'Move tissue back toward where it sat' };
@@ -17,8 +22,9 @@ const AREA = { medcheek: 'cheeks', tear: 'under the eyes', t_cheek: 'cheeks', mi
 const list = (a) => { const s = a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`; return s ? s[0].toUpperCase() + s.slice(1) : ''; };
 
 // null when there is nothing to show (an older check-in, no level, level 0, or no sign in the answers at all). Otherwise:
-// { level, over, treatments: [{ slug, where, steps: [{ id, verb }], maybe }], steps: [{ id, verb, does, areas, products: [slug], maybe }], notes: [] }.
+// { level, over, treatments: [{ slug, where, amount, steps: [{ id, verb }], maybe }], steps: [{ id, verb, does, areas, products: [slug], maybe }], notes: [] }.
 // treatments: what the screen leads with, in the clinic's order. maybe: outside this level, but it shows in the answers.
+// amount: '' or 'About 2 to 3 syringes', only on a treatment inside the level, and only where the estimate gives one.
 export function planIdea(rec) {
   if (rec?.answers?.v !== VERSION) return null;
   const { likely, grades, surface } = estimate(rec.answers), flags = Array.isArray(rec.safety) ? rec.safety : [];
@@ -41,9 +47,15 @@ export function planIdea(rec) {
     if (flags.includes('iso') && steps.some((s) => s.id === 'lift')) notes.push('You told us about isotretinoin. Threads usually wait until 6 months after stopping it.');
     if (flags.some((f) => f !== 'iso') || (flags.includes('iso') && !notes.length)) notes.push('Some of your safety answers may change this plan. The clinic goes through them with you first.');
   }
+  const est = quickEstimate(grades), per = est.threads.replace(/ per side$/, '');
+  const amount = {
+    'dermal-fillers': est.ha !== '0' ? some(est.ha, 'syringe', 'syringes') : '', radiesse: est.rad !== '0' ? some(est.rad, 'syringe', 'syringes') : '',
+    sculptra: est.scu !== '0' ? some(est.scu, 'vial', 'vials') : '', 'aptos-threads': est.thr === 'Yes' && per ? `${some(per, 'thread', 'threads')} per side` : '',
+  };
   const treatments = [...new Set(steps.flatMap((s) => s.products))].map((slug) => {
     const of = steps.filter((s) => s.products.includes(slug));
-    return { slug, where: list([...new Set(of.flatMap((s) => s.areas))]), steps: of.map(({ id, verb }) => ({ id, verb })), maybe: of.every((s) => s.maybe) };
+    const maybe = of.every((s) => s.maybe);
+    return { slug, where: list([...new Set(of.flatMap((s) => s.areas))]), amount: maybe ? '' : amount[slug] || '', steps: of.map(({ id, verb }) => ({ id, verb })), maybe };
   });
   return { level: likely, over: OVER[likely], treatments, steps, notes };
 }

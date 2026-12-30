@@ -25,6 +25,16 @@ t('the courses follow the clinic file', () => {
   assert.deepEqual(dose({ t_cheek: 1 }, 'ten', { kind: 'course_rf' }).sessions, '3 sessions, 4 to 6 weeks apart');
   assert.deepEqual(dose({ t_cheek: 3, t_lower: 3, t_neck: 2 }, 'ten', { kind: 'course_rf' }).sessions, '4 to 5 sessions, 4 to 6 weeks apart');
   assert.equal(dose({ jaw: 3 }, 'lift', { kind: 'threads' }).amount, '4 to 5 threads per side');
+  assert.equal(dose({ midface: 1 }, 'lift', { kind: 'threads' }).amount, '1 to 2 threads per side'); assert.equal(dose({ jaw: 1, neck: 3 }, 'lift', { kind: 'threads' }).amount, '4 to 8 threads per side');
+});
+t('Radiesse takes the lateral cheek, pre-jowl and chin once they add up to 2; HA takes the other areas', () => {
+  const names = (g) => suggestTreatments(g, 2).vol.lines.map((x) => x.name), ha = { id: 'ha_v', kind: 'syringe', size: 1 }, rad = { id: 'caha_v', kind: 'syringe', size: 1.5, areas: ['latcheek', 'prejowl', 'chin'] };
+  assert.deepEqual(names({ temple: 1, latcheek: 1 }), ['HA filler'], 'one point in its areas: HA only');
+  assert.deepEqual(names({ temple: 1, latcheek: 1, chin: 1 }), ['HA filler', 'CaHA (Radiesse)']);
+  assert.match(dose({ temple: 1, latcheek: 1 }, 'vol', ha).amount, /1\.2 to 2 mL$/, 'both areas, both sides');
+  assert.match(dose({ temple: 1, latcheek: 1, chin: 1 }, 'vol', ha).amount, /0\.6 to 1 mL$/, 'the temple only');
+  assert.match(dose({ temple: 1, latcheek: 1, chin: 1 }, 'vol', rad).amount, /^1 to 2 syringes \(1\.5 mL\), 1\.1 to 2 mL$/, 'lateral cheek both sides, chin once');
+  assert.equal(dose({ latcheek: 2 }, 'vol', ha).amount, '', 'nothing left for HA');
 });
 t('safety holds treatments back', () => {
   assert.deepEqual(suggestTreatments({ orbital: 2 }, 1, ['preg']).lig.lines, [], 'pregnancy: none');
@@ -34,7 +44,9 @@ t('safety holds treatments back', () => {
 t('the skin routine', () => {
   const sp = skinPlan({ s_sun: 2, s_frown: 1, s_crow: 2, s_fore: 1 }, { type: 'Dry', fitz: 4 });
   assert.equal(sp.am.at(-1), 'Physical Fusion UV Defense SPF 50'); assert.ok(sp.am.includes('TNXA-Shot')); assert.ok(sp.pm.includes('Triple Lipid Restore 2:4:2'));
-  assert.equal(sp.tx.find((x) => x.name === 'Neurotoxin').amount, 'About 59 units (Botox-equivalent)');
+  assert.equal(sp.tx.find((x) => x.name === 'Neurotoxin').amount, 'About 50 units (Botox-equivalent)', '20 + 24 + 10, to the nearest ten');
+  assert.equal(skinPlan({ s_frown: 3, s_crow: 3, s_fore: 3 }).tx[0].amount, 'About 70 units (Botox-equivalent)');
+  assert.ok(skinPlan({}, {}, ['melasma']).tx.some((x) => x.name === 'Gentle superficial peels'), 'the melasma flag counts as melasma'); assert.ok(skinPlan({}, {}, ['melasma']).notes.some((x) => /^Melasma/.test(x)));
   assert.ok(sp.notes.some((x) => /Fitzpatrick IV/.test(x)));
   assert.ok(!skinPlan({ s_lines: 2 }, { ret: true }).pm.some((x) => /Retinol/.test(x)), 'already on a retinoid');
   assert.deepEqual(skinSummary({ s_sun: 3, s_red: 3 }), { pct: 10, peak: 3, sum: 6 });

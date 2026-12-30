@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { AGE_Q, VERSION, checks, checkIds, estimate, gradesOf, readAnswers, readNew, selfScore, total } from '../src/data/lvl-check.js';
 import { AGES, FINDINGS, LIKELY_WORDS, SAFETY, makeRecord } from '../src/data/app.js';
-import { IDEA_NOTE, PLAN_SLUGS, planIdea } from '../src/data/plan-idea.js';
+import { IDEA_NOTE, AMOUNT_NOTE, PLAN_SLUGS, planIdea } from '../src/data/plan-idea.js';
 import { treatments } from '../src/data/treatments.js';
 import { products } from '../src/data/products.js';
 import { read } from '../src/data/selfcheck.js';
@@ -55,16 +55,23 @@ t('new and older check-ins both open, in one shape', () => {
   const old = { focus: 'shape', prior: [], weight: 'same', signs: { 's-jaw': 2, 's-down': 1, 's-back': 0, 'v-temple': 0, 'v-eye': 2, 'v-cheek': 1, 'f-cheek': 0, 'f-jaw': 0, 'f-brow': 0 } }, o = readAnswers(old);
   assert.deepEqual(o.layers, read(old).layers); assert.deepEqual(o.extra, []); assert.equal(planIdea({ answers: old, safety: [] }), null); assert.equal(readAnswers(undefined).layers.length, 3);
 });
-t('the likely plan names only what the website sells, never a prescription product, an amount or a price', () => {
+t('the likely plan names only what the website sells, never a prescription product or a price', () => {
   for (const s of PLAN_SLUGS) { const x = treatments.find((y) => y.slug === s); assert.ok(x, `${s} is on the website`); assert.ok(!x.rx, `${s} is not a prescription`); assert.ok(products[s], `${s} has a picture`); assert.ok(existsSync(new URL(`../public/img/products/${s}.webp`, import.meta.url))); }
-  for (const b of [1, 2, 3]) for (const f of [[], ['preg'], ['iso'], SAFETY.map((s) => s[0])]) { const p = planIdea({ answers: person({}, '', b), safety: f }); for (const s of p.steps) for (const x of s.products) assert.ok(PLAN_SLUGS.includes(x)); assert.doesNotMatch(JSON.stringify([p, IDEA_NOTE]), /\$|\bmL\b|syringe|vial|unit|Botox|Akef|\u2014|undefined/i); }
+  for (const b of [1, 2, 3]) for (const f of [[], ['preg'], ['iso'], SAFETY.map((s) => s[0])]) { const p = planIdea({ answers: person({}, '', b), safety: f }); for (const s of p.steps) for (const x of s.products) assert.ok(PLAN_SLUGS.includes(x)); assert.doesNotMatch(JSON.stringify([p, IDEA_NOTE, AMOUNT_NOTE]), /\$|\bmL\b|\bunits?\b|Botox|Akef|\u2014|undefined/i); for (const x of p.treatments) assert.match(x.amount, /^$|^About \d+( to \d+)? (syringes?|vials?|threads? per side)$/); }
 });
 t('the likely plan: the right steps and products for each level', () => {
   const idea = (o, safety = [], age, base) => planIdea({ answers: person(o, age, base), safety }), P = (p) => p.steps.map((s) => `${s.verb}: ${s.products.join(', ')}${s.maybe ? '?' : ''}`);
   assert.deepEqual(P(idea({}, [], '55 to 64', 3)), ['Anchor: dermal-fillers', 'Restore: dermal-fillers, sculptra', 'Tighten: microneedling, radiesse', 'Reposition: aptos-threads', 'Skin care: medical-skincare']);
   assert.deepEqual(P(idea({ tired: 1 }, [], '35 to 44')), ['Anchor: dermal-fillers']); assert.equal(idea({ jaw: 2 }, [], 'Under 35').steps.at(-1).maybe, true, 'outside the level shown');
   const top = idea({}, [], '55 to 64', 3).treatments; assert.deepEqual(top.map((x) => x.slug), ['dermal-fillers', 'sculptra', 'microneedling', 'radiesse', 'aptos-threads', 'medical-skincare'], 'each treatment once, in the clinic\u2019s order');
-  assert.deepEqual(top[0], { slug: 'dermal-fillers', where: 'Cheeks and under the eyes', steps: [{ id: 'lig', verb: 'Anchor' }, { id: 'vol', verb: 'Restore' }], maybe: false }); assert.equal(idea({ jaw: 2 }, [], 'Under 35').treatments.at(-1).maybe, true);
+  assert.deepEqual(top[0], { slug: 'dermal-fillers', where: 'Cheeks and under the eyes', amount: top[0].amount, steps: [{ id: 'lig', verb: 'Anchor' }, { id: 'vol', verb: 'Restore' }], maybe: false }); assert.equal(idea({ jaw: 2 }, [], 'Under 35').treatments.at(-1).maybe, true);
+  // The amounts: the Quick pre-consult's estimate on the areas read from the answers. Only on a treatment inside the level; never a price.
+  // Every answer 3, aged 55 to 64, reads as: ligaments 1, 2, 2, 2 (1.4 to 2.2 mL, both sides), medial cheek 3 and tear trough 3 (3 to 4.4 mL), midface 3 and jawline 3.
+  // HA: 4.4 to 6.6 mL in 1 mL syringes -> 5 to 7. Sculptra: a volume sum of 6 -> 3 to 4 vials. Threads: 3 to 4 and 4 to 5 -> 7 to 9 per side.
+  const AMOUNTS_3 = { 'dermal-fillers': 'About 5 to 7 syringes', sculptra: 'About 3 to 4 vials', microneedling: '', radiesse: '', 'aptos-threads': 'About 7 to 9 threads per side', 'medical-skincare': '' };
+  const A = (p) => Object.fromEntries(p.treatments.map((x) => [x.slug, x.amount]));
+  assert.deepEqual(A(idea({}, [], '55 to 64', 3)), AMOUNTS_3); assert.deepEqual(A(idea({ tired: 1 }, [], '35 to 44')), { 'dermal-fillers': 'About 1 syringe' });
+  assert.equal(idea({ jaw: 2 }, [], 'Under 35').treatments.at(-1).amount, '', 'a possible treatment shows no amount');
   assert.equal(idea({}), null, 'no sign in the answers, so no treatment is named'); assert.equal(planIdea(null), null); assert.equal(planIdea({}), null);
   assert.match(idea({}, ['preg'], '', 3).notes[0], /pregnant/); assert.match(idea({}, ['iso'], '', 3).notes[0], /Threads usually wait/); assert.equal(idea({}, ['hsv'], '', 3).notes.length, 1); assert.equal(idea({ pinch: 2 }, ['iso']).notes.length, 1);
   // level 3 always has its repositioning step, however it was reached

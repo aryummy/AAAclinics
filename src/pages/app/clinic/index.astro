@@ -9,6 +9,7 @@ import AppBar from '../../../components/app/AppBar.astro';
 import '../../../styles/app-clinic.css';
 import { FINDINGS, SAFETY, STATUSES, STATUS_WORDS, LIMITS, AGES } from '../../../data/app.js';
 import { SKIN_GROUPS, SKIN_SCALE, SKIN_TYPES, FITZ, PAY } from '../../../data/plan.js';
+import { QUICK_LAYERS, CONCERNS, GUIDE, QUICK_NOTE, QUICK_LIMITS } from '../../../data/pre-consult.js';
 import { clinics, deposit } from '../../../data/site.js';
 const steps = [...FINDINGS.map((l) => [l.id, l.name]), ['skin', 'Skin'], ['confirm', 'Confirm']];
 // The six parts of the grading have to fit one row on a phone, so the long names are cut there (the button keeps its full name for a screen reader).
@@ -181,7 +182,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
               <p class="app-sub" data-i="line" aria-live="polite"></p>
             </header>
             <!-- Visits booked by phone or on the website: staff confirm them here, then the patient's app asks for the scan. -->
-            <button class="app-btn soft small cl-confirm" type="button" data-cv="open">Confirm a booking</button>
+            <div class="app-row flow cl-confirm"><button class="app-btn soft small" type="button" data-cv="open">Confirm a booking</button><a class="app-btn soft small" href="#quick">Quick pre-consult</a></div>
             <div class="app-stack tight" data-cv="waiting" hidden><h2 class="cl-legend">Waiting for a scan</h2><ul class="app-list cl-waiting" data-cv="rows"></ul></div>
             <div class="cl-tools" data-i="tools">
               <label class="app-search"><span class="sr">Search by name</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.6" /><path d="M13.4 13.4L17 17" /></svg>
@@ -414,6 +415,87 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
           </div>
         </div>
       </section>
+
+      <!-- Quick pre-consult: a short LVL look for an event or a first chat (data/pre-consult.js). The clinician grades three layers; it gives an
+           estimated package and an estimate for the nurse. Nothing typed here is sent or stored: it lives on this page until the page is closed. -->
+      <section class="app-screen wide" data-screen="quick" aria-labelledby="cl-h-quick" hidden>
+        <div class="app-body cl-quick" data-lenis-prevent>
+          <form class="app-stack loose cl-quick-form" id="cl-quick" novalidate autocomplete="off">
+            <header class="app-stack tight">
+              <h1 class="app-title" id="cl-h-quick" tabindex="-1">Quick pre-consult</h1>
+              <p class="app-sub">A short LVL look. It gives an estimate of treatments and a package, before the full LVL assessment.</p>
+            </header>
+            <div class="app-card app-stack">
+              <div class="app-fields cl-quick-who">
+                <div class="app-field"><input id="cl-q-name" name="q-name" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.name} /><label for="cl-q-name">Patient</label></div>
+                <div class="app-field"><input id="cl-q-phone" name="q-phone" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.phone} /><label for="cl-q-phone">Phone or email</label></div>
+                <div class="app-field select"><select id="cl-q-age" name="q-age">{AGES.map((a, i) => <option value={a} selected={i === 2}>{a}</option>)}</select><label for="cl-q-age">Age group</label></div>
+              </div>
+              <fieldset class="app-stack tight"><legend class="cl-legend">What bothers them most</legend>
+                <div class="cl-picks">{CONCERNS.map((c) => <label><input type="checkbox" name="q-concern" value={c} /><span>{c}</span></label>)}</div>
+              </fieldset>
+            </div>
+            {QUICK_LAYERS.map((l) => <section class="app-card cl-layer" data-layer={l.id} aria-labelledby={`cl-qh-${l.id}`}>
+              <header class="app-row between"><h2 class="app-title s" id={`cl-qh-${l.id}`}>{l.name}</h2><span class="app-chip">{l.verb}</span></header>
+              <p class="app-fine">{l.sub}</p>
+              <ol class="cl-scale" aria-label="What each grade means">{l.scale.map((w, v) => <li><b>{v}</b>{w}</li>)}</ol>
+              <details class="cl-guide"><summary>How to assess {l.name.toLowerCase()}</summary>
+                <div class="app-stack tight">
+                  <p><b>Set-up.</b> {GUIDE[l.id].setup}</p>
+                  <p><b>Test.</b> {GUIDE[l.id].test}</p>
+                  <ul>{GUIDE[l.id].grades.map((t, v) => <li><b>{v} {l.scale[v]}:</b> {t}</li>)}</ul>
+                  <ul>{GUIDE[l.id].items.map(([name, t]) => <li><b>{name}:</b> {t}</li>)}</ul>
+                </div>
+              </details>
+              <div class="cl-finds">
+                {l.items.map((it) => <div class="cl-find" role="radiogroup" aria-labelledby={`cl-qf-${it.id}`}>
+                  <p id={`cl-qf-${it.id}`}><strong>{it.name}</strong><small>{it.note}</small><em class="cl-word" data-q-word={it.id}></em></p>
+                  <div class="app-grade">{l.scale.map((w, v) => <label><input type="radio" name={`q-${it.id}`} value={v} aria-label={`${v}, ${w}`} /><span>{v}</span></label>)}</div>
+                </div>)}
+              </div>
+              <button class="app-btn soft small cl-rest" type="button" data-q-zero={l.id}>Mark the rest as healthy</button>
+            </section>)}
+          </form>
+
+          <div class="app-stack loose cl-quick-side">
+            <div class="app-card app-stack">
+              <div class="app-stack tight" aria-live="polite">
+                <p class="app-fine" data-q="kind">Estimated package</p>
+                <h2 class="app-title cl-quick-lvl" data-q="lvl"></h2>
+                <p class="cl-quick-pkg"><b data-q="pkg"></b><span data-q="price"></span></p>
+              </div>
+              <div class="cl-bars" data-q="bars"></div>
+              <div class="app-field select"><select id="cl-q-level" name="q-level" form="cl-quick"><option value="auto">Suggested</option><option value="1">LVL 1</option><option value="2">LVL 2</option><option value="3">LVL 3</option><option value="4">LVL Bespoke</option><option value="0">No package for now</option></select><label for="cl-q-level">Package</label></div>
+              <div class="app-stack cl-quick-out" data-q="out"></div>
+            </div>
+            <div class="app-card app-stack">
+              <div class="app-stack tight"><h2 class="app-title s">Estimate for the nurse</h2><p class="app-fine">Filled in from your grades. Change any number before you hand over.</p></div>
+              <div class="app-fields cl-quick-n">
+                <div class="app-field"><input id="cl-q-ha" name="n-ha" form="cl-quick" data-qn="ha" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.n} /><label for="cl-q-ha">HA filler syringes</label></div>
+                <div class="app-field"><input id="cl-q-rad" name="n-rad" form="cl-quick" data-qn="rad" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.n} /><label for="cl-q-rad">Radiesse syringes</label></div>
+                <div class="app-field"><input id="cl-q-scu" name="n-scu" form="cl-quick" data-qn="scu" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.n} /><label for="cl-q-scu">Sculptra vials</label></div>
+                <div class="app-field select"><select id="cl-q-thr" name="n-thr" form="cl-quick" data-qn="thr"><option>No</option><option>Yes</option><option>Maybe</option></select><label for="cl-q-thr">Thread lift</label></div>
+              </div>
+              <div class="app-fields">
+                <div class="app-field"><input id="cl-q-thra" name="n-thra" form="cl-quick" data-qn="thra" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.n} /><label for="cl-q-thra">Thread areas</label></div>
+                <div class="app-field area"><textarea id="cl-q-summary" name="q-summary" form="cl-quick" placeholder=" " rows="3" maxlength={QUICK_LIMITS.summary} aria-describedby="cl-q-summary-msg"></textarea><label for="cl-q-summary">Your summary for the consultant</label><p class="app-field-msg hint" id="cl-q-summary-msg">For example: start with ligament support and cheeks, Sculptra in 2 sessions, threads for jowls in spring.</p></div>
+                <div class="app-field"><input id="cl-q-notes" name="q-notes" form="cl-quick" type="text" placeholder=" " autocomplete="off" maxlength={QUICK_LIMITS.notes} /><label for="cl-q-notes">Other notes</label></div>
+              </div>
+              <button class="app-link" type="button" data-q="reset" hidden>Back to the estimate from the grades</button>
+              <p class="app-note"><strong>{QUICK_NOTE[0]}</strong> {QUICK_NOTE[1]}</p>
+              <div class="app-row flow"><button class="app-btn" type="button" data-q="next">Save and next patient</button><button class="app-btn soft" type="button" data-q="copy">Copy for nurse</button><button class="app-btn soft" type="button" data-q="pdf">Download nurse sheet</button></div>
+              <p class="app-fine" data-q="status" role="status">Nothing here is stored. Save each patient to today’s list, and copy or download the list before you close this page.</p>
+              <textarea class="cl-quick-text" data-q="text" rows="8" aria-label="The text to copy" readonly hidden></textarea>
+            </div>
+            <div class="app-card app-stack">
+              <h2 class="app-title s">Today’s patients</h2>
+              <p class="app-fine" data-q="none">Patients you save appear here, for the nurse.</p>
+              <ol class="cl-day" data-q="day"></ol>
+              <div class="app-row flow"><button class="app-btn soft small" type="button" data-q="day-copy">Copy today’s list</button><button class="app-btn soft small" type="button" data-q="day-pdf">Download today’s list</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- The small menu behind the three dots in the bar -->
@@ -422,6 +504,7 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
       <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
       <h2 class="app-title s" id="cl-menu-h" tabindex="-1" data-sheet-focus>Clinic side</h2>
       <div class="app-list">
+        <button class="app-list-row tap" type="button" data-sheet-close="quick">Quick pre-consult</button>
         <button class="app-list-row tap" type="button" data-sheet-close="people" data-cl="people" hidden>Staff access</button>
         <button class="app-list-row tap" type="button" data-sheet-close="close">Sign out</button>
       </div>
