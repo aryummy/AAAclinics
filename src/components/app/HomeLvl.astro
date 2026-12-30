@@ -1,44 +1,14 @@
 ---
-// The LVL scene on the app's Home: the three words of the method with their capitals in bronze, and beside them the woman each layer is shown on,
-// with that layer marked on her skin. The pictures and the placements are the ones of the LVL part of the website (components/LvlCard.astro),
-// drawn simpler, because here she is about 240 px wide. LvlCard itself cannot be used in the app: its styles are global and one of its classes is "pt".
-// One layer is lit at a time. scripts/app/patient.js sets data-on on .pt-lvl and the class "on" on that layer's picture; styles are in app-patient.css.
-// It is decoration (the words say nothing the screen does not already say), so screen readers skip it.
-import LvlLetter from '../LvlLetter.astro';
+// The LVL scene on the app's Home, laid out like a magazine cover: LVL across the top in bronze, the clinic's model below and in front of it,
+// and the three words of the method beside her. The user chose this look on 2026-12-30 over a first one (three stacked words, a model with marks
+// on her skin, one layer lit at a time), which they did not find appealing. Keep it calm: no marks on the skin, one model.
+// It is decoration (the words say nothing the screen does not already say), so screen readers skip it. Styles: app-patient.css (.pt-lvl).
+// scripts/app/patient.js moves it beside the card on a tablet and adds .small when a check-in is waiting or sent.
 import { layers } from '../../data/lvl.js';
-const box = [-42, 10, 795, 780], vb = box.join(' '), f = (n) => +n.toFixed(1); // the part of the 740 x 925 picture she fills, so the marks keep LvlCard's coordinates
-// 1 ligaments: the eight anchors, and one fibre strung between each pair
-const pegs = [[340, 238], [356, 316], [258, 366], [222, 414], [345, 412], [270, 504], [268, 586], [440, 530]];
-const ties = [[0, 1, -9], [1, 4, -12], [4, 7, -24], [7, 6, -18], [6, 5, 9], [1, 2, -20], [2, 3, 5]].map(([a, b, bow]) => {
-  const [x0, y0] = pegs[a], [x1, y1] = pegs[b], l = Math.hypot(x1 - x0, y1 - y0);
-  return `M${x0} ${y0}Q${f((x0 + x1) / 2 - (y1 - y0) / l * bow)} ${f((y0 + y1) / 2 + (x1 - x0) / l * bow)} ${x1} ${y1}`;
-});
-// 2 volume: each area is a soft light on its high point, with its outline and one ring inside it
-const loop = (p) => p.map((b, i) => { const n = p.length, a = p[(i + n - 1) % n], c = p[(i + 1) % n], d = p[(i + 2) % n]; return `${i ? '' : `M${f(b[0])} ${f(b[1])}`}C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (d[0] - b[0]) / 6)} ${f(c[1] - (d[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; }).join('') + 'Z';
-const areas = [
-  [[262, 379], 46, [[208, 365], [240, 372], [276, 372], [308, 362], [322, 368], [300, 387], [262, 395], [226, 387]]], // under the eyes
-  [[194, 456], 30, [[184, 432], [197, 441], [209, 462], [211, 484], [201, 491], [190, 474], [182, 452]]], // around the nose
-  [[213, 549], 38, [[214, 524], [232, 535], [238, 560], [228, 586], [208, 598], [192, 589], [198, 566], [204, 542]]], // corner of the mouth and chin
-  [[344, 254], 38, [[338, 222], [358, 236], [365, 262], [356, 288], [338, 296], [326, 276], [328, 246]]], // temples
-  [[390, 448], 62, [[378, 404], [400, 412], [418, 444], [424, 484], [414, 522], [396, 534], [376, 510], [364, 470], [364, 432]]], // side of the face
-].map(([[px, py], r, pts]) => ({ px, py, r, rings: [1, .52].map((t) => loop(pts.map(([x, y]) => [px + (x - px) * t, py + (y - py) * t]))) }));
-// 3 lift: tail, bend, head. The arrow head follows the end of the curve.
-const arrows = [[214, 611, 345, 620, 448, 520], [296, 520, 372, 500, 424, 420], [232, 440, 312, 424, 380, 346], [236, 238, 292, 236, 330, 190]].map(([x0, y0, cx, cy, x1, y1]) => {
-  const t = Math.atan2(y1 - cy, x1 - cx), c = Math.cos(t), s = Math.sin(t), p = (along, out) => `${f(x1 + c * along - s * out)} ${f(y1 + s * along + c * out)}`;
-  return { run: `M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`, was: `M${x0} ${y0 + 20}Q${cx} ${cy + 16} ${x1} ${y1}`, head: `M${p(12, 0)}L${p(-17, 10)}L${p(-9, 0)}L${p(-17, -10)}Z` };
-});
-const d = (s) => `--d:${f(s)}s`;
 ---
-<div class="pt-lvl" data-h="scene" data-on="0" aria-hidden="true"><div class="pt-lvl-in">
-  <div class="pt-lvl-words">{layers.map((l, i) => <p class={`pt-lvl-w k${i}`}><LvlLetter letter={l.letter} id={`hl-${i}`} class="pt-lvl-cap" /><span>{l.name.slice(1)}</span></p>)}</div>
-  <div class="pt-lvl-who">{layers.map((l, i) => <div class={`pt-lvl-pic${i ? '' : ' on'}`}>
-    <img class="pt-lvl-shade" src={`/img/model/cut-${l.id}-shade.webp`} alt="" width="240" height="236" decoding="async" />
-    <img src={`/img/model/cut-${l.id}-s.webp`} alt="" width="760" height="746" decoding="async" />
-    <svg viewBox={vb}><defs><radialGradient id={`hl-glow${i}`}><stop offset="0" stop-color="#fffaf0" stop-opacity=".9" /><stop offset=".5" stop-color="#ffe9c0" stop-opacity=".42" /><stop offset="1" stop-color="#ffd998" stop-opacity="0" /></radialGradient></defs>
-      {i === 0 && <>{pegs.map(([x, y], n) => <circle class="pt-lvl-glow" cx={x} cy={y} r="34" fill="url(#hl-glow0)" style={d(.5 + n * .08)} />)}
-        {ties.map((t, n) => <path class="pt-lvl-ln" pathLength="1" d={t} style={d(n * .09)} />)}
-        {pegs.map(([x, y], n) => <circle class="pt-lvl-dot" cx={x} cy={y} r="8.5" style={d(.5 + n * .08)} />)}</>}
-      {i === 1 && areas.map((a, n) => <><circle class="pt-lvl-glow" cx={a.px} cy={a.py} r={a.r} fill="url(#hl-glow1)" style={d(n * .16)} />{a.rings.map((r, k) => <path class={`pt-lvl-ln ${k ? 'fine' : 'rim'}`} pathLength="1" d={r} style={d(.2 + n * .16 + k * .22)} />)}</>)}
-      {i === 2 && arrows.map((a, n) => <><path class="pt-lvl-was" d={a.was} style={d(n * .12)} /><path class="pt-lvl-ln" pathLength="1" d={a.run} style={d(.35 + n * .16)} /><path class="pt-lvl-dot head" d={a.head} style={d(1.15 + n * .16)} /></>)}
-    </svg></div>)}</div>
+<div class="pt-lvl" data-h="scene" aria-hidden="true"><div class="pt-lvl-in">
+  <p class="pt-lvl-mast">{layers.map((l) => <span>{l.letter}</span>)}</p>
+  <img class="pt-lvl-shade" src="/img/model/cut-volume-shade.webp" alt="" width="240" height="236" decoding="async" />
+  <img class="pt-lvl-her" src="/img/model/cut-volume-s.webp" alt="" width="760" height="746" decoding="async" />
+  <p class="pt-lvl-words">{layers.map((l) => <span>{l.name}</span>)}</p>
 </div></div>

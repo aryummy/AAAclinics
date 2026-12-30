@@ -420,17 +420,10 @@ function run() {
     return { r, shared: false, value: likely, of: 3, caption: 'Likely level', title: likely ? `Likely ${levelName(likely)}` : w.title, text: w.text, note: LIKELY_NOTE };
   }
   const START_SUB = h('start-sub').textContent;
-  // Home's LVL scene (components/app/HomeLvl.astro): one layer lit at a time, in the order of the method. It only changes while Home is showing,
-  // and with less motion it stays on one. On a phone it sits above the greeting; on a tablet it takes the place beside the card.
-  const scene = h('scene'), scenePics = $$('.pt-lvl-pic', scene), wideHome = matchMedia('(min-width: 900px)'); let sceneAt = 0, sceneTimer = 0;
-  const lightLayer = (n) => { sceneAt = n; scene.dataset.on = String(n); scenePics.forEach((p, i) => p.classList.toggle('on', i === n)); };
+  // Home's LVL scene (components/app/HomeLvl.astro). On a phone it sits above the greeting; on a tablet it takes the place beside the card.
+  const scene = h('scene'), wideHome = matchMedia('(min-width: 900px)');
   const placeScene = () => { const to = wideHome.matches ? h('steps').parentElement : h('name').closest('.app-stack'); if (scene.parentElement !== to) to.prepend(scene); };
   placeScene(); wideHome.addEventListener('change', placeScene);
-  function runScene() {
-    scene.classList.toggle('all', calm()); if (calm()) { clearInterval(sceneTimer); sceneTimer = 0; return lightLayer(1); }
-    if (sceneTimer) return;
-    sceneTimer = setInterval(() => { if (at !== 'home') { clearInterval(sceneTimer); sceneTimer = 0; return; } if (!document.hidden) lightLayer((sceneAt + 1) % scenePics.length); }, 4800);
-  }
   function paintHome() {
     h('name').textContent = `${firstName(acc.name) || 'there'}.`;
     const mine = unsent(), now = mine || rec, mode = mine ? 'ready' : d.started ? 'going' : rec ? 'sent' : 'start';
@@ -446,7 +439,7 @@ function run() {
     if (mode === 'ready') { const b = booking(); h('ready-sub').textContent = conf ? at2 : b ? 'It is not sent yet. Send it to the clinic, to go with the consultation you have booked.' : 'It is not sent yet. Book your consultation and the clinic gets your scan, your answers and your level.'; h('ready-book').textContent = conf ? 'Send your scan' : b ? 'Send it to the clinic' : 'Book your consultation'; }
     if (showSent) { const s = statusOf(shown); h('sent-title').textContent = s.booked ? 'Your consultation is booked.' : s.past ? statusLine(shown) : s.reviewed ? 'The clinic has reviewed it.' : 'The clinic has it.'; h('sent-sub').textContent = nextWords(shown); timeline(h('timeline'), shown); h('plan').hidden = !planRec; h('plan').textContent = planRec && planRec !== rec ? 'See your earlier plan' : 'See your plan'; h('book').textContent = conf ? 'See your booking' : s.booked ? 'Change your booking' : s.past ? 'Book another visit' : 'Book your consultation'; }
     // Beside the card on a tablet: the LVL scene, large until something is sent, then small above the steps and the result.
-    scene.classList.toggle('small', !!now); runScene(); h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
+    scene.classList.toggle('small', !!now); h('steps').hidden = !rec; if (rec) timeline(h('timeline-wide'), shown);
     h('result').hidden = !now; h('again').hidden = !rec || d.started || !!conf;
     if (now) { const l = levelOf(now); h('result-title').textContent = l.title; ring(h('result-ring'), l.value === null ? 0 : l.value / l.of, { label: l.value === null ? '?' : String(l.value) }); }
   }
