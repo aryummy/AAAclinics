@@ -15,6 +15,7 @@ import { clinicNow } from '../src/scripts/app/patient-flow.js';
 const CODES = process.env.CODES === '1', PHONE = process.env.PHONE === '1', sent = new Map(); // to -> the latest code
 const PORT = Number(process.env.PORT) || 54399, users = new Map(), tokens = new Map(), aals = new Map(), staff = new Set(), checkins = new Map(), reviews = new Map(), files = new Map(), devices = new Map(), notices = []; let down = false, pushSays = '', hlSays = '';
 const waiting = new Map(); // confirmed_visits: patient id -> row
+let owner = null; const staffLog = []; // private.owner and private.staff_log (migrations/20261229000001_lvl_owner.sql); POST /test/owner {email} names the owner
 const hl = fakeHighLevel(), held = new Map(); // a made-up HighLevel account; /test/highlevel {answer} makes the calendar function say something else, {close: 'YYYY-MM-DDTHH:MM', clinic} takes a time there
 // The packages are made up here: the real ones, with the clinic's prices, are only in the database.
 const PACKAGES = [1, 2, 3, 4].map((level) => ({ level, pkg: ['', 'Essence', 'Signature', 'Couture', 'Bespoke'][level], name: 'Test package', sessions: 'Over a few months', price: level < 4 ? `$${level},000` : '', value: level < 4 ? `$${level + 1},000` : '', includes: level < 4 ? ['Test item one', 'Test item two'] : [] }));
@@ -36,6 +37,7 @@ createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(200);
   let j = {}; try { if (/json/.test(req.headers['content-type'] || '')) j = JSON.parse(raw.toString() || '{}'); } catch {}
   if (p === '/test/staff') { const u = [...users.values()].find((x) => (j.email && x.email === j.email) || (j.phone && x.phone === j.phone)); if (u) staff.add(u.id); return send(u ? 200 : 404, {}); }
+  if (p === '/test/owner') { const u = [...users.values()].find((x) => j.email && x.email === j.email); if (u) { owner = u.id; staff.add(u.id); } return send(u ? 200 : 404, {}); }
   if (p === '/test/fail') { down = !!j.on; return send(200, {}); }
   if (p === '/test/push') { pushSays = j.answer || ''; return send(200, {}); }
   if (p === '/test/highlevel') { if ('answer' in j) hlSays = j.answer; if (j.close) hl.closed.add(`${j.calendar} ${j.close}`); return send(200, { events: hl.events, contacts: hl.contacts }); }
@@ -43,7 +45,7 @@ createServer(async (req, res) => {
   if (p === '/auth/v1/settings') return send(200, { external: { email: true, phone: PHONE }, disable_signup: false, mailer_autoconfirm: !CODES, phone_autoconfirm: !CODES });
   if (p === '/test/state') return send(200, { users: users.size, checkins: [...checkins.values()].map((c) => rowOf(c)), reviews: [...reviews.values()], files: [...files].map(([k, v]) => [k, v.length]), devices: [...devices].map(([token, d]) => ({ token, ...d })), notices });
   if (down) return req.socket.destroy();
-  const tok = (req.headers.authorization || '').replace('Bearer ', ''), uid = tokens.get(tok), me = users.get(uid), aal = aals.get(tok), onList = staff.has(uid), isStaff = onList && aal === 'aal2';
+  const tok = (req.headers.authorization || '').replace('Bearer ', ''), uid = tokens.get(tok), me = users.get(uid), aal = aals.get(tok), onList = staff.has(uid), isStaff = onList && aal === 'aal2', isOwner = !!me && owner === uid && aal === 'aal2' && me.confirmed;
   // Signing up: with CODES on, the account waits for its code (no sign-in yet), as in Supabase. A second sign-up with a taken email gets back a user
   // with no identities and no code (Supabase does this so nobody can learn which emails have accounts); a taken number is refused.
   const code6 = (to) => { const c = String(100000 + (randomBytes(4).readUInt32BE() % 900000)); sent.set(to, c); return c; };
@@ -152,6 +154,24 @@ createServer(async (req, res) => {
     if (fn === 'delete_my_account') { for (const [id, x] of checkins) if (x.patient_id === uid) checkins.delete(id); if ([...files.keys()].some((k) => k.startsWith(`${uid}/`))) return send(400, { code: 'P0003', message: 'photos first' }); users.delete(uid); staff.delete(uid); return send(204); }
     if (fn === 'save_my_device') { if (!me || !/^[0-9a-f]{32,400}$/.test(j.p_token || '')) return send(400, { code: '23514', message: 'bad device' }); devices.set(j.p_token, { user: uid, app: j.p_app, sandbox: j.p_sandbox }); return send(204); }
     if (fn === 'forget_my_device') { if (devices.get(j.p_token)?.user === uid) devices.delete(j.p_token); return send(204); }
+    // The owner decides who is staff: am_owner, staff_people, set_staff, staff_changes.
+    if (fn === 'am_owner') return send(200, isOwner);
+    if (['staff_people', 'set_staff', 'staff_changes'].includes(fn) && !isOwner) return send(403, { code: '42501', message: 'not allowed' });
+    if (fn === 'staff_people') {
+      const s = String(j.p_q || '').trim().toLowerCase(), n = s.replace(/\D/g, ''), row = (u, on) => ({ id: u.id, name: u.profile.name, email: u.email, phone: u.profile.phone || u.phone, staff: on, owner: u.id === owner, two_step: (u.factors || []).some((x) => x.status === 'verified'), added_at: on ? u.created_at : null });
+      const others = s.length < 2 ? [] : [...users.values()].filter((u) => !staff.has(u.id) && u.confirmed && (u.profile.name.toLowerCase().includes(s) || u.email.toLowerCase().includes(s) || (n.length >= 4 && !/[a-z]/.test(s) && (u.profile.phone || u.phone).replace(/\D/g, '').includes(n)))).slice(0, 8);
+      return send(200, [...[...staff].map((id) => users.get(id)).filter(Boolean).map((u) => row(u, true)), ...others.map((u) => row(u, false))]);
+    }
+    if (fn === 'set_staff') {
+      const u = users.get(j.p_user); if (!j.p_user || typeof j.p_on !== 'boolean') return send(400, { code: '22023', message: 'who, and on or off' });
+      if (!u) return send(404, { code: 'P0002', message: 'no such account' });
+      if (j.p_on && !u.confirmed) return send(400, { code: '22023', message: 'account not confirmed' });
+      if (!j.p_on && u.id === owner) return send(403, { code: '42501', message: 'the owner stays' });
+      const changed = j.p_on ? !staff.has(u.id) : staff.has(u.id); if (j.p_on) staff.add(u.id); else staff.delete(u.id);
+      if (changed) staffLog.push({ at: now(), action: j.p_on ? 'added' : 'removed', name: u.profile.name, contact: u.email || u.phone, actor: uid });
+      return send(200, changed);
+    }
+    if (fn === 'staff_changes') return send(200, staffLog.slice(-30).reverse().map(({ at, action, name, contact }) => ({ at, action, name, contact })));
     if (fn === 'find_patients') { if (!isStaff) return send(403, { code: '42501', message: 'not allowed' }); const s = String(j.p_q || '').trim().toLowerCase(), n = s.replace(/\D/g, ''); return send(200, s.length < 2 ? [] : [...users.values()].filter((u) => !staff.has(u.id)).map((u) => u.profile).filter((x) => x.name.toLowerCase().includes(s) || x.email.toLowerCase().includes(s) || (n.length >= 4 && !/[a-z]/.test(s) && x.phone.replace(/\D/g, '').includes(n))).slice(0, 8).map(({ id, name, email, phone }) => ({ id, name, email, phone }))); }
     if (fn === 'confirm_visit') {
       if (!isStaff) return send(403, { code: '42501', message: 'not allowed' }); if (!j.p_date) { waiting.delete(j.p_patient); return send(204); }

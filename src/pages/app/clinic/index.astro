@@ -422,7 +422,30 @@ const X = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
       <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
       <h2 class="app-title s" id="cl-menu-h" tabindex="-1" data-sheet-focus>Clinic side</h2>
       <div class="app-list">
+        <button class="app-list-row tap" type="button" data-sheet-close="people" data-cl="people" hidden>Staff access</button>
         <button class="app-list-row tap" type="button" data-sheet-close="close">Sign out</button>
+      </div>
+    </dialog>
+
+    <!-- The owner only: who has staff access. The database refuses everyone else (supabase/migrations/20261229000001_lvl_owner.sql). -->
+    <dialog class="app-sheet" id="cl-people" aria-labelledby="cl-people-h">
+      <span class="app-sheet-grab" aria-hidden="true"></span>
+      <button class="app-sheet-x" type="button" data-sheet-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={X} /></svg></button>
+      <h2 class="app-title s" id="cl-people-h" tabindex="-1" data-sheet-focus>Staff access</h2>
+      <div class="app-stack" data-pp="list">
+        <p class="app-sub">These people can open the clinic side: every patient’s photos, answers and bookings. Only you can change who is here.</p>
+        <p class="app-fine" role="status" data-pp="wait">One moment.</p>
+        <div class="app-list" data-pp="staff" hidden></div>
+        <h3 class="cl-legend cl-pp-h">Give someone access</h3>
+        <div class="app-field"><input id="cl-pp-q" type="text" placeholder=" " autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="100" /><label for="cl-pp-q">Name, email or phone</label></div>
+        <p class="app-fine" role="status" data-pp="say">They need an account first. New staff make one with “New staff? Create an account” on the sign-in page.</p>
+        <div class="app-list" data-pp="found" hidden></div>
+        <div class="app-stack tight" data-pp="log" hidden><h3 class="cl-legend cl-pp-h">Changes</h3><ul class="cl-pp-log" data-pp="log-rows"></ul></div>
+      </div>
+      <div class="app-stack" data-pp="sure" hidden>
+        <p class="app-sub" data-pp="sure-text"></p>
+        <p class="app-field-msg" role="alert" data-pp="err"></p>
+        <div class="app-sheet-actions"><button class="app-btn block" type="button" data-pp="yes"></button><button class="app-btn soft block" type="button" data-pp="no">Back</button></div>
       </div>
     </dialog>
 

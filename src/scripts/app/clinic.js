@@ -104,7 +104,7 @@ const DOOR = 'aaa-lvl-clinic';
 const door = $('[data-screen="door"]'), codeForm = $('[data-screen="code"]'), setupForm = $('[data-screen="setup"]'), joinForm = $('[data-screen="join"]'), mailForm = $('[data-screen="mail"]'), forgotForm = $('[data-screen="forgot"]'), resetForm = $('[data-screen="reset"]'), desk = $('[data-screen="desk"]'), inboxPane = $('[data-pane="inbox"]'), chartPane = $('[data-pane="patient"]');
 const menuBtn = $('[data-cl="menu"]'), blank = $('[data-p="blank"]'), chart = $('[data-p="chart"]');
 const wideMq = matchMedia('(min-width: 900px)');
-let opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, mailTo = '', paneAt = null, booted = null, at = location.hash, skipHash = false;
+let ownerAsked = false, opened = false, trusted = false, screen = door.hidden ? null : 'door', doorAt = door, setupId = null, mailTo = '', paneAt = null, booted = null, at = location.hash, skipHash = false;
 try { opened = sessionStorage.getItem(DOOR) === '1'; } catch {}
 const wanted = () => { const m = /^#p=(.+)$/.exec(location.hash); if (!m) return null; try { return decodeURIComponent(m[1]); } catch { return null; } };
 const toInbox = () => { location.hash = '#inbox'; };
@@ -162,13 +162,14 @@ wideMq.addEventListener?.('change', () => {
 
 // Asks once, the first time a screen needs it, whether a member of staff is signed in here.
 const boot = () => (booted ||= (async () => { trusted ||= await store.staff(); })().catch((e) => { booted = null; throw e; }));
-function lock() { opened = trusted = false; booted = null; cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); v$('rows').replaceChildren(); v$('found').replaceChildren(); v$('waiting').hidden = true; }
+function lock() { opened = trusted = false; booted = null; ownerAsked = false; $('[data-cl="people"]').hidden = true; pp('staff').replaceChildren(); pp('found').replaceChildren(); pp('log-rows').replaceChildren(); cur = null; dirty = false; try { sessionStorage.removeItem(DOOR); } catch {} chart.hidden = true; $('[data-i="rows"]').replaceChildren(); v$('rows').replaceChildren(); v$('found').replaceChildren(); v$('waiting').hidden = true; }
 async function route() {
   at = location.hash;
   if (!opened) { showDoor(); return; }
   const id = wanted();
   try { await boot(); clearOops(); } catch (e) { showDesk('inbox', 'back'); oops(e); return; }
   if (!trusted) { lock(); showDoor(); return; }
+  if (!ownerAsked) { ownerAsked = true; store.amOwner().then((yes) => { if (trusted) $('[data-cl="people"]').hidden = !yes; }); } // the owner's menu row; the database checks again on every use
   if (id) await openPatient(id); else await openInbox();
 }
 function goInbox(note = '') { if (note) toast(note); dirty = false; if (wanted()) toInbox(); else route(); }
@@ -249,6 +250,51 @@ async function findNow() {
   }));
 }
 async function afterVisit(fn) { await closeSheet(visitBox); fn?.(); }
+
+// STAFF ACCESS (the owner only). The list of staff, a search for an account to add, one question before each change, and the record of changes.
+const peopleBox = $('#cl-people'), pp = (k) => $(`[data-pp="${k}"]`);
+let ppFinding = 0, ppTimer = 0, ppFor = null; // ppFor: { id, name, on } the change being asked about
+const ppName = (p) => p.name || (isPrivateEmail(p.email) ? '' : p.email) || p.phone || 'No name given';
+const ppLine = (p) => [isPrivateEmail(p.email) ? 'Email hidden with Apple' : p.email, p.phone, p.staff && !p.two_step ? 'no authenticator app yet' : ''].filter(Boolean).join(', ') || 'No email or phone';
+const ppRow = (p) => (p.owner
+  ? el('div', { class: 'app-list-row' }, el('span', { class: 'cl-wait' }, el('strong', { text: ppName(p) }), el('small', { text: ppLine(p) })), el('span', { class: 'cl-pp-you', text: 'You, the owner' }))
+  : el('button', { class: 'app-list-row tap', type: 'button', onclick: () => ppAsk(p) }, el('span', { class: 'cl-wait' }, el('strong', { text: ppName(p) }), el('small', { text: ppLine(p) }))));
+function ppShow(list) { pp('list').hidden = !list; pp('sure').hidden = list; if (list) { ppFor = null; $('#cl-people-h').textContent = 'Staff access'; } }
+function ppAsk(p) {
+  ppFor = { id: p.id, name: ppName(p), on: !p.staff }; pp('err').textContent = ''; $('#cl-people-h').textContent = ppFor.name;
+  pp('sure-text').textContent = ppFor.on
+    ? 'Give this person staff access? They will see every patient’s photos, answers and bookings, and can book visits. The first time they sign in, they set up an authenticator app.'
+    : 'Remove this person’s staff access? They can no longer open the clinic side. Their account stays, and you can give access back later.';
+  const y = pp('yes'); y.textContent = ppFor.on ? 'Give staff access' : 'Remove access'; y.classList.toggle('danger', !ppFor.on);
+  ppShow(false); $('#cl-people-h').textContent = ppFor.name; $('#cl-people-h').focus();
+}
+async function ppDraw() {
+  const q = $('#cl-pp-q').value.trim(), mineNow = ++ppFinding;
+  let all, log; try { [all, log] = await Promise.all([store.staffPeople(q), store.staffChanges()]); } catch (e) { if (mineNow === ppFinding) { pp('wait').hidden = false; pp('wait').textContent = e.message; } return; }
+  if (mineNow !== ppFinding) return;
+  const on = all.filter((p) => p.staff).sort((a, b) => (b.owner - a.owner) || ppName(a).localeCompare(ppName(b))), off = all.filter((p) => !p.staff);
+  pp('wait').hidden = true; pp('staff').hidden = false; pp('staff').replaceChildren(...on.map(ppRow));
+  pp('found').hidden = !off.length; pp('found').replaceChildren(...off.map(ppRow));
+  pp('say').textContent = q.length < 2 ? 'They need an account first. New staff make one with “New staff? Create an account” on the sign-in page.' : off.length ? '' : 'No other account found with a confirmed email or phone.';
+  pp('log').hidden = !log.length;
+  pp('log-rows').replaceChildren(...log.map((c) => el('li', { text: `${c.action === 'added' ? 'Access given to' : 'Access removed from'} ${c.name || c.contact || 'an account'}${c.name && c.contact && !isPrivateEmail(c.contact) ? ` (${c.contact})` : ''}, ${new Date(c.at).toLocaleString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}` })));
+}
+function openPeople(opener) { $('#cl-pp-q').value = ''; pp('wait').hidden = false; pp('wait').textContent = 'One moment.'; pp('staff').hidden = true; pp('found').hidden = true; pp('log').hidden = true; ppShow(true); openSheet(peopleBox, { opener }); ppDraw(); }
+function wirePeople() {
+  $('#cl-pp-q').addEventListener('input', () => { clearTimeout(ppTimer); ppTimer = setTimeout(ppDraw, 300); });
+  pp('no').addEventListener('click', () => { ppShow(true); $('#cl-people-h').focus(); });
+  pp('yes').addEventListener('click', async (e) => {
+    const b = e.currentTarget, change = ppFor; if (!change || b.getAttribute('aria-busy')) return;
+    b.setAttribute('aria-busy', 'true'); pp('err').textContent = '';
+    try {
+      const res = await store.setStaff(change.id, change.on);
+      if (!res.ok) { pp('err').textContent = res.error; shake(b); return; }
+      toast(change.on ? `${change.name} now has staff access.` : `${change.name} no longer has staff access.`);
+      $('#cl-pp-q').value = ''; ppShow(true); $('#cl-people-h').focus(); await ppDraw();
+    } catch (err) { pp('err').textContent = err?.code === 'storage' ? err.message : 'Something went wrong. Please try again.'; }
+    finally { b.removeAttribute('aria-busy'); }
+  });
+}
 // Saves or takes back the visit, tells the patient's phone, and says here whether that worked, so staff know when to call.
 async function sendVisit(btn, v) {
   if (!whoFor || btn.hasAttribute('aria-busy')) return; const { id, had } = whoFor; btn.setAttribute('aria-busy', 'true'); v$('err').textContent = '';
@@ -839,11 +885,11 @@ function wire() {
   $('[data-cl-act="copy-key"]').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(($('#cl-qr-key').textContent || '').replace(/\s+/g, '')); toast('Key copied.'); } catch { toast('Could not copy. Please type the key instead.'); }
   });
-  afterClose($('#cl-menu'), (v) => { if (v === 'close') closeSide(menuBtn); });
+  afterClose($('#cl-menu'), (v) => { if (v === 'close') closeSide(menuBtn); if (v === 'people') openPeople(menuBtn); });
   $('[data-p="more"]').addEventListener('click', (e) => openSheet($('#cl-more'), { opener: e.currentTarget }));
   afterClose($('#cl-more'), (v) => { if (v === 'remove') removeThis($('[data-p="more"]')); });
   tabsCtl = tabs($('#cl-tabs'), { onChange: (tab) => { markTab(); toTabs(); if (tab.id === 'cl-t-answers' && cur) drawResult(); if (tab.id === 'cl-t-grade') levelSeg?.update(); if (tab.id === 'cl-t-plan') enterPlan(); if (tab.id === 'cl-t-overview') drawOverview(); } }); markTab();
-  wireInbox(); wireVisits(); wireViewer(); wireReview(); wireBooking();
+  wireInbox(); wireVisits(); wirePeople(); wireViewer(); wireReview(); wireBooking();
 
   // Leaving a check-in with grading that is not saved asks first.
   addEventListener('hashchange', async () => {

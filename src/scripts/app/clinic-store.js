@@ -186,6 +186,27 @@ export async function saveBooking(id, b) {
   catch (e) { if (e?.cause?.code !== 'LV002') throw e; const no = new Error('Another patient already has that time. Please choose another.'); no.code = 'storage'; no.kind = 'slot'; throw no; }
   return fresh(id);
 }
+// THE OWNER DECIDES WHO IS STAFF (migrations/20261229000001_lvl_owner.sql). One account, named in the database and nowhere here, can give staff
+// access to an account or take it away. The database checks it on every call: for anyone else these answer "not allowed", whatever this page shows.
+// True when the owner is signed in here with both steps. Any trouble reads as no.
+export const amOwner = async () => { try { return (await ask(db().rpc('am_owner'))) === true; } catch { return false; } };
+// Everyone on the staff list, then (with two or more letters) up to eight other accounts: [{ id, name, email, phone, staff, owner, two_step, added_at }].
+export const staffPeople = async (q = '') => (await ask(db().rpc('staff_people', { p_q: q }))) || [];
+// Gives (on) or takes away staff access. { ok: true, changed } or { ok: false, error }.
+export async function setStaff(id, on) {
+  try { return { ok: true, changed: (await ask(db().rpc('set_staff', { p_user: id, p_on: !!on }))) === true }; }
+  catch (e) {
+    const m = String(e?.cause?.message || e?.message || '');
+    if (/the owner stays/.test(m)) return { ok: false, error: 'Your own access stays, so the clinic always has an owner.' };
+    if (/not confirmed/.test(m)) return { ok: false, error: 'This account has not confirmed its email or phone yet.' };
+    if (/no such account/.test(m)) return { ok: false, error: 'This account is gone. Close this and open it again.' };
+    if (/not allowed/.test(m)) return { ok: false, error: 'Only the owner can change this. Sign out and in again.' };
+    throw e;
+  }
+}
+// The last thirty changes, newest first: [{ at, action: 'added' | 'removed', name, contact }].
+export const staffChanges = async () => (await ask(db().rpc('staff_changes'))) || [];
+
 // VISITS CONFIRMED BEFORE THE SCAN (confirmed_visits). Someone who booked by phone or on the website: staff find their account and save the visit, the
 // app then asks for the scan, and the scan arrives with the visit on it.
 // Up to eight accounts by part of a name, email or phone number: [{ id, name, email, phone }].

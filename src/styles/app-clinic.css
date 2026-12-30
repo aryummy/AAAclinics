@@ -128,6 +128,9 @@ dialog.cl-zoom::backdrop { background: rgb(13 8 5 / .92); animation: app-fade va
 
 /* The staff sign-in on the door */
 .cl .cl-fields { width: 100%; max-width: 420px; margin: var(--a3) auto 0; text-align: left; } .cl .cl-forgot { margin: 0; text-align: center; }
+/* Staff access (the owner only): the list, the search, and the record of changes */
+.cl .cl-pp-h { margin: var(--a3) 0 0; } .cl .cl-pp-log { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .9rem; line-height: 1.4; color: var(--fg-2); overflow-wrap: anywhere; }
+.cl .app-list-row .cl-wait { flex: 1 1 auto; } .cl .app-list-row .cl-pp-you { flex: none; margin-left: auto; font-size: .9rem; color: var(--fg-2); }
 .cl [data-screen='door'] .cl-art { width: min(34vw, 130px); }
 @media (max-height: 760px) { .cl [data-screen='door'] .cl-art { display: none; } .cl [data-screen='door'] .app-title { font-size: 2.6rem; } }
 /* The second step: the app code, and the one-time setup with the picture to scan */
